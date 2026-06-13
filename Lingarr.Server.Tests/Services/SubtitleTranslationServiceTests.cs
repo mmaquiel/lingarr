@@ -148,12 +148,13 @@ public class SubtitleTranslationServiceTests
             preserveLineBreaks: false,
             contextBefore: 0,
             contextAfter: 0,
+            translatedBefore: 0,
             CancellationToken.None);
 
         // Assert
         Assert.Equal(["hola"], subtitles[0].TranslatedLines);
         harness.TranslationServiceMock.Verify(
-            t => t.TranslateAsync("hello", "en", "es", null, null, It.IsAny<CancellationToken>()),
+            t => t.TranslateAsync("hello", "en", "es", null, null, null, It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -175,6 +176,7 @@ public class SubtitleTranslationServiceTests
             preserveLineBreaks: false,
             contextBefore: 0,
             contextAfter: 0,
+            translatedBefore: 0,
             CancellationToken.None);
 
         // Assert
@@ -185,6 +187,7 @@ public class SubtitleTranslationServiceTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
+                It.IsAny<List<string>?>(),
                 It.IsAny<List<string>?>(),
                 It.IsAny<List<string>?>(),
                 It.IsAny<CancellationToken>()),
@@ -204,6 +207,7 @@ public class SubtitleTranslationServiceTests
             preserveLineBreaks: false,
             contextBefore: 0,
             contextAfter: 0,
+            translatedBefore: 0,
             CancellationToken.None);
 
         // Assert
@@ -230,6 +234,7 @@ public class SubtitleTranslationServiceTests
             preserveLineBreaks: true,
             contextBefore: 0,
             contextAfter: 0,
+            translatedBefore: 0,
             CancellationToken.None);
 
         // Assert
@@ -240,6 +245,7 @@ public class SubtitleTranslationServiceTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
+                It.IsAny<List<string>?>(),
                 It.IsAny<List<string>?>(),
                 It.IsAny<List<string>?>(),
                 It.IsAny<CancellationToken>()),
@@ -260,6 +266,7 @@ public class SubtitleTranslationServiceTests
             preserveLineBreaks: true,
             contextBefore: 0,
             contextAfter: 0,
+            translatedBefore: 0,
             CancellationToken.None);
 
         // Assert
@@ -284,6 +291,7 @@ public class SubtitleTranslationServiceTests
             preserveLineBreaks: true,
             contextBefore: 0,
             contextAfter: 0,
+            translatedBefore: 0,
             CancellationToken.None);
 
         // Assert
@@ -317,6 +325,7 @@ public class SubtitleTranslationServiceTests
             preserveLineBreaks: false,
             contextBefore: 0,
             contextAfter: 0,
+            translatedBefore: 0,
             CancellationToken.None);
 
         // Assert
@@ -343,6 +352,7 @@ public class SubtitleTranslationServiceTests
             preserveLineBreaks: false,
             contextBefore: 0,
             contextAfter: 0,
+            translatedBefore: 0,
             CancellationToken.None);
 
         // Assert
@@ -368,6 +378,7 @@ public class SubtitleTranslationServiceTests
             preserveLineBreaks: false,
             contextBefore: 0,
             contextAfter: 0,
+            translatedBefore: 0,
             CancellationToken.None);
 
         // Assert
@@ -395,10 +406,113 @@ public class SubtitleTranslationServiceTests
             preserveLineBreaks: false,
             contextBefore: 0,
             contextAfter: 0,
+            translatedBefore: 0,
             CancellationToken.None);
 
         // Assert
         Assert.Equal(["Run!", "Watch out!"], captured);
+    }
+
+    [Fact]
+    public async Task TranslateSubtitles_WithTranslatedBefore_PassesPriorTranslatedLines()
+    {
+        // Arrange — translate each line to "<text>_t"; capture translatedLinesBefore for the 3rd line ("c")
+        var translationServiceMock = new Mock<ITranslationService>();
+        translationServiceMock
+            .Setup(t => t.GetLanguagePair(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string source, string target, CancellationToken _) =>
+                new LanguagePair { Source = source, Target = target, Tier = MatchTier.Exact });
+
+        List<string>? capturedForC = null;
+        translationServiceMock
+            .Setup(t => t.TranslateAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<List<string>?>(), It.IsAny<List<string>?>(),
+                It.IsAny<List<string>?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string text, string _, string _,
+                List<string>? _, List<string>? _, List<string>? translatedBefore, CancellationToken _) =>
+            {
+                if (text == "c")
+                {
+                    capturedForC = translatedBefore;
+                }
+                return text + "_t";
+            });
+
+        var progressServiceMock = new Mock<IProgressService>();
+        progressServiceMock.Setup(p => p.Emit(It.IsAny<TranslationRequest>(), It.IsAny<int>())).Returns(Task.CompletedTask);
+        progressServiceMock.Setup(p => p.EmitLine(
+            It.IsAny<TranslationRequest>(), It.IsAny<int>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<LanguagePair?>())).Returns(Task.CompletedTask);
+
+        var service = new SubtitleTranslationService(
+            [new TranslationServiceEntry("test", translationServiceMock.Object, null)],
+            NullLogger.Instance,
+            progressServiceMock.Object);
+
+        var subtitles = new List<SubtitleItem>
+        {
+            Subtitle(1, "a"), Subtitle(2, "b"), Subtitle(3, "c")
+        };
+
+        // Act
+        await service.TranslateSubtitles(subtitles, NewRequest(),
+            stripSubtitleFormatting: false, preserveLineBreaks: false,
+            contextBefore: 0, contextAfter: 0, translatedBefore: 2,
+            CancellationToken.None);
+
+        // Assert — "c" sees the two already-translated prior lines, oldest first
+        Assert.Equal(["a_t", "b_t"], capturedForC);
+    }
+
+    [Fact]
+    public async Task TranslateSubtitles_WithTranslatedBeforeZero_PassesNoTranslatedLines()
+    {
+        // Arrange
+        List<string>? capturedForB = null;
+        var translationServiceMock = new Mock<ITranslationService>();
+        translationServiceMock
+            .Setup(t => t.GetLanguagePair(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string source, string target, CancellationToken _) =>
+                new LanguagePair { Source = source, Target = target, Tier = MatchTier.Exact });
+        translationServiceMock
+            .Setup(t => t.TranslateAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<List<string>?>(), It.IsAny<List<string>?>(),
+                It.IsAny<List<string>?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string text, string _, string _,
+                List<string>? _, List<string>? _, List<string>? translatedBefore, CancellationToken _) =>
+            {
+                if (text == "b")
+                {
+                    capturedForB = translatedBefore;
+                }
+                return text + "_t";
+            });
+
+        var progressServiceMock = new Mock<IProgressService>();
+        progressServiceMock.Setup(p => p.Emit(It.IsAny<TranslationRequest>(), It.IsAny<int>())).Returns(Task.CompletedTask);
+        progressServiceMock.Setup(p => p.EmitLine(
+            It.IsAny<TranslationRequest>(), It.IsAny<int>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<LanguagePair?>())).Returns(Task.CompletedTask);
+
+        var service = new SubtitleTranslationService(
+            [new TranslationServiceEntry("test", translationServiceMock.Object, null)],
+            NullLogger.Instance,
+            progressServiceMock.Object);
+
+        var subtitles = new List<SubtitleItem> { Subtitle(1, "a"), Subtitle(2, "b") };
+
+        // Act
+        await service.TranslateSubtitles(subtitles, NewRequest(),
+            stripSubtitleFormatting: false, preserveLineBreaks: false,
+            contextBefore: 0, contextAfter: 0, translatedBefore: 0,
+            CancellationToken.None);
+
+        // Assert — null or empty: no translated context requested
+        Assert.True(capturedForB == null || capturedForB.Count == 0);
     }
 
     #endregion
@@ -526,8 +640,9 @@ public class SubtitleTranslationServiceTests
             .ReturnsAsync(pair);
         mock.Setup(service => service.TranslateAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<List<string>?>(), It.IsAny<List<string>?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((string text, string _, string _, List<string>? _, List<string>? _, CancellationToken _) => translate(text));
+                It.IsAny<List<string>?>(), It.IsAny<List<string>?>(),
+                It.IsAny<List<string>?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string text, string _, string _, List<string>? _, List<string>? _, List<string>? _, CancellationToken _) => translate(text));
         return mock;
     }
 
@@ -609,6 +724,7 @@ public class SubtitleTranslationServiceTests
             preserveLineBreaks: false,
             contextBefore: 0,
             contextAfter: 0,
+            translatedBefore: 0,
             CancellationToken.None);
 
         // Assert

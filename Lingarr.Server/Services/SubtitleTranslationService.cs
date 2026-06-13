@@ -48,6 +48,7 @@ public class SubtitleTranslationService
     /// <param name="preserveLineBreaks">When true, multi-line subtitles are translated keeping their line breaks intact</param>
     /// <param name="contextBefore">Amount of context before the subtitle line</param>
     /// <param name="contextAfter">Amount of context after the subtitle line</param>
+    /// <param name="translatedBefore">Number of preceding already-translated lines to pass as translated context</param>
     /// <param name="cancellationToken">Token to support cancellation of the translation operation.</param>
     public async Task<List<SubtitleItem>> TranslateSubtitles(
         List<SubtitleItem> subtitles,
@@ -56,6 +57,7 @@ public class SubtitleTranslationService
         bool preserveLineBreaks,
         int contextBefore,
         int contextAfter,
+        int translatedBefore,
         CancellationToken cancellationToken)
     {
         if (_progressService == null)
@@ -103,6 +105,7 @@ public class SubtitleTranslationService
 
             var contextLinesBefore = BuildContext(subtitles, index, contextBefore, stripSubtitleFormatting, true);
             var contextLinesAfter = BuildContext(subtitles, index, contextAfter, stripSubtitleFormatting, false);
+            var translatedLinesBefore = BuildTranslatedContext(subtitles, index, translatedBefore);
 
             var contentLines = stripSubtitleFormatting ? subtitle.PlaintextLines : subtitle.Lines;
             var subtitleLines = preserveLineBreaks && contentLines.Count > 1
@@ -133,7 +136,8 @@ public class SubtitleTranslationService
                     SourceLanguage = translationRequest.SourceLanguage,
                     TargetLanguage = translationRequest.TargetLanguage,
                     ContextLinesBefore = contextLinesBefore.Count > 0 ? contextLinesBefore : null,
-                    ContextLinesAfter = contextLinesAfter.Count > 0 ? contextLinesAfter : null
+                    ContextLinesAfter = contextLinesAfter.Count > 0 ? contextLinesAfter : null,
+                    TranslatedLinesBefore = translatedLinesBefore.Count > 0 ? translatedLinesBefore : null
                 }, cancellationToken);
                 translationCache[cacheKey] = result.Translation;
                 translatedLines.Add(result.Translation);
@@ -200,6 +204,7 @@ public class SubtitleTranslationService
                     candidate.Pair.Target,
                     translateAbleSubtitle.ContextLinesBefore,
                     translateAbleSubtitle.ContextLinesAfter,
+                    translateAbleSubtitle.TranslatedLinesBefore,
                     cancellationToken);
                 LogFallback(candidate, translateAbleSubtitle.SourceLanguage, translateAbleSubtitle.TargetLanguage);
                 return (translated, candidate.Entry.Name, candidate.Pair);
@@ -520,6 +525,38 @@ public class SubtitleTranslationService
         }
 
         return context.Count > 0 ? context : [];
+    }
+
+    /// <summary>
+    /// Builds the list of already-translated lines immediately preceding a subtitle index,
+    /// in chronological order (oldest first). Because translation is sequential and in order,
+    /// every prior subtitle already has its <see cref="SubtitleItem.TranslatedLines"/> populated.
+    /// </summary>
+    /// <param name="subtitles">The list of subtitle items.</param>
+    /// <param name="startIndex">The index of the line being translated.</param>
+    /// <param name="count">How many preceding translated lines to include.</param>
+    private static List<string> BuildTranslatedContext(
+        List<SubtitleItem> subtitles,
+        int startIndex,
+        int count)
+    {
+        if (count <= 0)
+        {
+            return [];
+        }
+
+        List<string> translated = [];
+        var start = Math.Max(0, startIndex - count);
+        for (var i = start; i < startIndex; i++)
+        {
+            var line = string.Join(" ", subtitles[i].TranslatedLines);
+            if (!string.IsNullOrWhiteSpace(line))
+            {
+                translated.Add(line);
+            }
+        }
+
+        return translated;
     }
 
     /// <summary>

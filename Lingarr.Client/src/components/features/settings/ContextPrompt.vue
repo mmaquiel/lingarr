@@ -38,6 +38,13 @@
                         :validation-type="INPUT_VALIDATION_TYPE.NUMBER"
                         label="Context after"
                         @update:validation="(val) => (isValid.contextAfter = val)" />
+                    <InputComponent
+                        v-if="aiContextPromptEnabled == 'true'"
+                        v-model="translatedBefore"
+                        :type="INPUT_TYPE.NUMBER"
+                        :validation-type="INPUT_VALIDATION_TYPE.NUMBER"
+                        label="Translated lines before"
+                        @update:validation="(val) => (isValid.translatedBefore = val)" />
                 </div>
                 <div v-else class="text-xs">
                     Context prompt is not supported and has been disabled when sending subtitles in
@@ -61,7 +68,8 @@ const settingsStore = useSettingStore()
 const saveNotification = ref<InstanceType<typeof SaveNotification> | null>(null)
 const isValid = reactive({
     contextBefore: true,
-    contextAfter: true
+    contextAfter: true,
+    translatedBefore: true
 })
 
 const useBatchTranslation = computed(
@@ -91,6 +99,20 @@ const contextAfter = computed({
     set: (newValue: string) => {
         settingsStore.updateSetting(SETTINGS.AI_CONTEXT_AFTER, newValue, isValid.contextAfter)
         if (isValid.contextAfter) {
+            saveNotification.value?.show()
+        }
+    }
+})
+
+const translatedBefore = computed({
+    get: () => settingsStore.getSetting(SETTINGS.AI_TRANSLATED_BEFORE) as string,
+    set: (newValue: string) => {
+        settingsStore.updateSetting(
+            SETTINGS.AI_TRANSLATED_BEFORE,
+            newValue,
+            isValid.translatedBefore
+        )
+        if (isValid.translatedBefore) {
             saveNotification.value?.show()
         }
     }

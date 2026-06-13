@@ -65,8 +65,9 @@ public class SubtitleTranslationServiceTests
                 It.IsAny<string>(),
                 It.IsAny<List<string>?>(),
                 It.IsAny<List<string>?>(),
+                It.IsAny<List<string>?>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((string text, string _, string _, List<string>? _, List<string>? _, CancellationToken _) => translate(text));
+            .ReturnsAsync((string text, string _, string _, List<string>? _, List<string>? _, List<string>? _, CancellationToken _) => translate(text));
 
         var progressServiceMock = new Mock<IProgressService>();
         progressServiceMock

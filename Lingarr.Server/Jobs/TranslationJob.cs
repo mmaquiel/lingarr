@@ -92,6 +92,7 @@ public class TranslationJob
                 SettingKeys.Translation.AiContextPromptEnabled,
                 SettingKeys.Translation.AiContextBefore,
                 SettingKeys.Translation.AiContextAfter,
+                SettingKeys.Translation.AiTranslatedBefore,
                 SettingKeys.Translation.UseBatchTranslation,
                 SettingKeys.Translation.MaxBatchSize,
                 SettingKeys.Translation.RemoveLanguageTag,
@@ -109,6 +110,7 @@ public class TranslationJob
 
             var contextBefore = 0;
             var contextAfter = 0;
+            var translatedBefore = 0;
             if (contextPromptEnabled)
             {
                 contextBefore = int.TryParse(settings[SettingKeys.Translation.AiContextBefore],
@@ -118,6 +120,10 @@ public class TranslationJob
                 contextAfter = int.TryParse(settings[SettingKeys.Translation.AiContextAfter],
                     out var linesAfter)
                     ? linesAfter
+                    : 0;
+                translatedBefore = int.TryParse(settings[SettingKeys.Translation.AiTranslatedBefore],
+                    out var linesTranslatedBefore)
+                    ? linesTranslatedBefore
                     : 0;
             }
 
@@ -238,6 +244,7 @@ public class TranslationJob
                     preserveLineBreaks,
                     contextBefore,
                     contextAfter,
+                    translatedBefore,
                     cancellationToken
                 );
             }

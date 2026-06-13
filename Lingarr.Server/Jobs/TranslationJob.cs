@@ -92,12 +92,12 @@ public class TranslationJob
                 SettingKeys.Translation.AiContextPromptEnabled,
                 SettingKeys.Translation.AiContextBefore,
                 SettingKeys.Translation.AiContextAfter,
+                SettingKeys.Translation.AiTranslatedBefore,
                 SettingKeys.Translation.UseBatchTranslation,
                 SettingKeys.Translation.MaxBatchSize,
                 SettingKeys.Translation.RemoveLanguageTag,
                 SettingKeys.Translation.UseSubtitleTagging,
-                SettingKeys.Translation.SubtitleTag,
-                SettingKeys.Translation.MaxConcurrentRequests
+                SettingKeys.Translation.SubtitleTag
             ]);
             var serviceNames = TranslationServices.Parse(settings[SettingKeys.Translation.ServiceType]);
             var serviceType = serviceNames[0];
@@ -110,6 +110,7 @@ public class TranslationJob
 
             var contextBefore = 0;
             var contextAfter = 0;
+            var translatedBefore = 0;
             if (contextPromptEnabled)
             {
                 contextBefore = int.TryParse(settings[SettingKeys.Translation.AiContextBefore],
@@ -120,11 +121,11 @@ public class TranslationJob
                     out var linesAfter)
                     ? linesAfter
                     : 0;
+                translatedBefore = int.TryParse(settings[SettingKeys.Translation.AiTranslatedBefore],
+                    out var linesTranslatedBefore)
+                    ? linesTranslatedBefore
+                    : 0;
             }
-
-            var maxConcurrentRequests = int.TryParse(settings[SettingKeys.Translation.MaxConcurrentRequests], out var concurrency)
-                ? Math.Max(1, concurrency)
-                : 1;
 
             // validate subtitles
             if (validateSubtitles)
@@ -179,7 +180,7 @@ public class TranslationJob
                 throw new TranslationException($"No usable translation services configured: [{string.Join(", ", serviceNames)}]");
             }
             var translationService = services[0].Service;
-            using var translator = new SubtitleTranslationService(services, _logger, _progressService, maxConcurrentRequests);
+            var translator = new SubtitleTranslationService(services, _logger, _progressService);
             var subtitles = await _subtitleService.ReadSubtitles(request.SubtitleToTranslate);
 
             // subtitle already carries a translation from an earlier prior run.
@@ -243,6 +244,7 @@ public class TranslationJob
                     preserveLineBreaks,
                     contextBefore,
                     contextAfter,
+                    translatedBefore,
                     cancellationToken
                 );
             }

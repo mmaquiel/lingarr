@@ -132,6 +132,7 @@ public class LibreService : BaseLanguageService
         string targetLanguage,
         List<string>? contextLinesBefore,
         List<string>? contextLinesAfter,
+        List<string>? translatedLinesBefore,
         CancellationToken cancellationToken)
     {
         await InitializeAsync();

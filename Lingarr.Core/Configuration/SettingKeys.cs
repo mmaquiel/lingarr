@@ -75,6 +75,7 @@ public static class SettingKeys
         public const string AiContextPrompt = "ai_context_prompt";
         public const string AiContextBefore = "ai_context_before";
         public const string AiContextAfter = "ai_context_after";
+        public const string AiTranslatedBefore = "ai_translated_before";
         public const string FixOverlappingSubtitles = "fix_overlapping_subtitles";
         public const string StripSubtitleFormatting = "strip_subtitle_formatting";
         public const string PreserveLineBreaks = "preserve_line_breaks";
@@ -89,7 +90,6 @@ public static class SettingKeys
         public const string MaxRetries = "max_retries";
         public const string RetryDelay = "retry_delay";
         public const string RetryDelayMultiplier = "retry_delay_multiplier";
-        public const string MaxConcurrentRequests = "max_concurrent_requests";
         public const string NavigateToDetailsOnRequest = "navigate_to_details_on_request";
         public const string LanguageCodeFormat = "language_code_format";
     }

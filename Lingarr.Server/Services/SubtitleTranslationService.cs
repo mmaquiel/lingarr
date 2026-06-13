@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Lingarr.Core.Entities;
 using Lingarr.Core.Enum;
 using Lingarr.Server.Exceptions;
@@ -12,26 +11,22 @@ using Lingarr.Server.Services.Subtitle;
 
 namespace Lingarr.Server.Services;
 
-public class SubtitleTranslationService : IDisposable
+public class SubtitleTranslationService
 {
     private const int MaxLineLength = 42;
     private int _lastProgression = -1;
     private readonly IReadOnlyList<TranslationServiceEntry> _services;
     private readonly IProgressService? _progressService;
     private readonly ILogger _logger;
-    private readonly ConcurrentDictionary<int, (string Service, LanguagePair Pair)> _translationByPosition = new();
-    private readonly ConcurrentDictionary<string, byte> _loggedSkips = new();
-    private readonly ConcurrentDictionary<TranslationCandidate, byte> _loggedFallbacks = new();
-    private readonly ConcurrentDictionary<(string Source, string Target), IReadOnlyList<TranslationCandidate>> _candidatesByPair = new();
-    private readonly SemaphoreSlim _semaphore;
-
-    private record TranslationResult(List<string> Lines, string? Service, LanguagePair? Pair);
+    private readonly Dictionary<int, (string Service, LanguagePair Pair)> _translationByPosition = [];
+    private readonly HashSet<string> _loggedSkips = [];
+    private readonly HashSet<TranslationCandidate> _loggedFallbacks = [];
+    private readonly Dictionary<(string Source, string Target), IReadOnlyList<TranslationCandidate>> _candidatesByPair = [];
 
     public SubtitleTranslationService(
         IReadOnlyList<TranslationServiceEntry> services,
         ILogger logger,
-        IProgressService? progressService = null,
-        int maxConcurrentRequests = 1)
+        IProgressService? progressService = null)
     {
         if (services.Count == 0)
         {
@@ -40,7 +35,6 @@ public class SubtitleTranslationService : IDisposable
         _services = services;
         _progressService = progressService;
         _logger = logger;
-        _semaphore = new SemaphoreSlim(maxConcurrentRequests, maxConcurrentRequests);
     }
 
     private readonly record struct TranslationCandidate(TranslationServiceEntry Entry, LanguagePair Pair, int ChainIndex);
@@ -54,6 +48,7 @@ public class SubtitleTranslationService : IDisposable
     /// <param name="preserveLineBreaks">When true, multi-line subtitles are translated keeping their line breaks intact</param>
     /// <param name="contextBefore">Amount of context before the subtitle line</param>
     /// <param name="contextAfter">Amount of context after the subtitle line</param>
+    /// <param name="translatedBefore">Number of preceding already-translated lines to pass as translated context</param>
     /// <param name="cancellationToken">Token to support cancellation of the translation operation.</param>
     public async Task<List<SubtitleItem>> TranslateSubtitles(
         List<SubtitleItem> subtitles,
@@ -62,6 +57,7 @@ public class SubtitleTranslationService : IDisposable
         bool preserveLineBreaks,
         int contextBefore,
         int contextAfter,
+        int translatedBefore,
         CancellationToken cancellationToken)
     {
         if (_progressService == null)
@@ -69,19 +65,28 @@ public class SubtitleTranslationService : IDisposable
             throw new TranslationException("Subtitle translator could not be initialized, progress service is null.");
         }
 
+        var iteration = 0;
         var totalSubtitles = subtitles.Count;
-        var translationCache = new ConcurrentDictionary<string, string>();
 
-        // Dispatch phase — fire all tasks concurrently, semaphore-gated
-        var tasks = new Task<TranslationResult>[totalSubtitles];
+        // Many fansub .ass files stack multiple Dialogue lines at the same
+        // timestamp with identical plaintext (shadow, glow, border, main
+        // layers). Translate each unique (Start, End, plaintext) once per
+        // file and reuse the result for the rest. SRT/VTT files almost never
+        // share timestamps, so this is a no-op there.
+        var translationCache = new Dictionary<string, string>();
+
         for (var index = 0; index < totalSubtitles; index++)
         {
-            cancellationToken.ThrowIfCancellationRequested();
             var subtitle = subtitles[index];
+
+            if (cancellationToken.IsCancellationRequested)
+            {
+                _lastProgression = -1;
+                break;
+            }
 
             if (subtitle.TranslatedLines.Count > 0)
             {
-                // Populate cache from already-translated entries
                 var existingContentLines = stripSubtitleFormatting ? subtitle.PlaintextLines : subtitle.Lines;
                 if (!(preserveLineBreaks && existingContentLines.Count > 1))
                 {
@@ -92,74 +97,16 @@ public class SubtitleTranslationService : IDisposable
                         translationCache.TryAdd(cacheKey, string.Join(" ", subtitle.TranslatedLines));
                     }
                 }
-                tasks[index] = Task.FromResult(new TranslationResult(subtitle.TranslatedLines, null, null));
+
+                iteration++;
+                await EmitProgress(translationRequest, iteration, totalSubtitles);
                 continue;
             }
 
             var contextLinesBefore = BuildContext(subtitles, index, contextBefore, stripSubtitleFormatting, true);
             var contextLinesAfter = BuildContext(subtitles, index, contextAfter, stripSubtitleFormatting, false);
+            var translatedLinesBefore = BuildTranslatedContext(subtitles, index, translatedBefore);
 
-            tasks[index] = DispatchSubtitleTask(
-                subtitle,
-                translationRequest,
-                stripSubtitleFormatting,
-                preserveLineBreaks,
-                contextLinesBefore,
-                contextLinesAfter,
-                translationCache,
-                cancellationToken);
-        }
-
-        // Drain phase — await in order to preserve progress emission sequence
-        var iteration = 0;
-        for (var index = 0; index < totalSubtitles; index++)
-        {
-            var result = await tasks[index];
-            var subtitle = subtitles[index];
-
-            if (subtitle.TranslatedLines.Count == 0)
-            {
-                subtitle.TranslatedLines = result.Lines;
-            }
-
-            if (result.Service != null && result.Pair != null)
-            {
-                _translationByPosition[subtitle.Position] = (result.Service, result.Pair);
-            }
-
-            var contentLines = stripSubtitleFormatting ? subtitle.PlaintextLines : subtitle.Lines;
-            var sourceText = string.Join(" ", contentLines);
-            var translatedText = string.Join(" ", subtitle.TranslatedLines);
-
-            await _progressService!.EmitLine(
-                translationRequest,
-                subtitle.Position,
-                sourceText,
-                translatedText,
-                result.Service,
-                result.Pair);
-
-            iteration++;
-            await EmitProgress(translationRequest, iteration, totalSubtitles);
-        }
-
-        _lastProgression = -1;
-        return subtitles;
-    }
-
-    private async Task<TranslationResult> DispatchSubtitleTask(
-        SubtitleItem subtitle,
-        TranslationRequest translationRequest,
-        bool stripSubtitleFormatting,
-        bool preserveLineBreaks,
-        List<string> contextLinesBefore,
-        List<string> contextLinesAfter,
-        ConcurrentDictionary<string, string> translationCache,
-        CancellationToken cancellationToken)
-    {
-        await _semaphore.WaitAsync(cancellationToken);
-        try
-        {
             var contentLines = stripSubtitleFormatting ? subtitle.PlaintextLines : subtitle.Lines;
             var subtitleLines = preserveLineBreaks && contentLines.Count > 1
                 ? contentLines
@@ -168,7 +115,6 @@ public class SubtitleTranslationService : IDisposable
             var translatedLines = new List<string>(subtitleLines.Count);
             string? service = null;
             LanguagePair? pair = null;
-
             foreach (var subtitleLine in subtitleLines)
             {
                 if (string.IsNullOrWhiteSpace(subtitleLine))
@@ -190,50 +136,40 @@ public class SubtitleTranslationService : IDisposable
                     SourceLanguage = translationRequest.SourceLanguage,
                     TargetLanguage = translationRequest.TargetLanguage,
                     ContextLinesBefore = contextLinesBefore.Count > 0 ? contextLinesBefore : null,
-                    ContextLinesAfter = contextLinesAfter.Count > 0 ? contextLinesAfter : null
+                    ContextLinesAfter = contextLinesAfter.Count > 0 ? contextLinesAfter : null,
+                    TranslatedLinesBefore = translatedLinesBefore.Count > 0 ? translatedLinesBefore : null
                 }, cancellationToken);
-
                 translationCache[cacheKey] = result.Translation;
                 translatedLines.Add(result.Translation);
                 service ??= result.Service;
                 pair ??= result.Pair;
             }
 
-            var finalLines = translatedLines.Count > 1
+            subtitle.TranslatedLines = translatedLines.Count > 1
                 ? translatedLines
                 : ToSubtitleLines(translatedLines[0], contentLines.Count, preserveLineBreaks, stripSubtitleFormatting, subtitle.Position);
 
-            return new TranslationResult(finalLines, service, pair);
-        }
-        finally
-        {
-            _semaphore.Release();
-        }
-    }
+            var sourceText = string.Join(" ", contentLines);
+            var translatedText = string.Join(" ", subtitle.TranslatedLines);
+            if (service != null && pair != null)
+            {
+                _translationByPosition[subtitle.Position] = (service, pair);
+            }
 
-    private async Task<List<SubtitleItem>> DispatchBatchChunkTask(
-        List<SubtitleItem> currentBatch,
-        string sourceLanguage,
-        string targetLanguage,
-        bool stripSubtitleFormatting,
-        bool preserveLineBreaks,
-        CancellationToken cancellationToken)
-    {
-        await _semaphore.WaitAsync(cancellationToken);
-        try
-        {
-            return await ProcessSubtitleBatch(
-                currentBatch,
-                sourceLanguage,
-                targetLanguage,
-                stripSubtitleFormatting,
-                preserveLineBreaks,
-                cancellationToken);
+            await _progressService!.EmitLine(
+                translationRequest,
+                subtitle.Position,
+                sourceText,
+                translatedText,
+                service,
+                pair);
+
+            iteration++;
+            await EmitProgress(translationRequest, iteration, totalSubtitles);
         }
-        finally
-        {
-            _semaphore.Release();
-        }
+
+        _lastProgression = -1;
+        return subtitles;
     }
 
     /// <summary>
@@ -268,6 +204,7 @@ public class SubtitleTranslationService : IDisposable
                     candidate.Pair.Target,
                     translateAbleSubtitle.ContextLinesBefore,
                     translateAbleSubtitle.ContextLinesAfter,
+                    translateAbleSubtitle.TranslatedLinesBefore,
                     cancellationToken);
                 LogFallback(candidate, translateAbleSubtitle.SourceLanguage, translateAbleSubtitle.TargetLanguage);
                 return (translated, candidate.Entry.Name, candidate.Pair);
@@ -305,7 +242,7 @@ public class SubtitleTranslationService : IDisposable
             var pair = await entry.Service.GetLanguagePair(sourceLanguage, targetLanguage, cancellationToken);
             if (pair is null)
             {
-                if (_loggedSkips.TryAdd(entry.Name, 0))
+                if (_loggedSkips.Add(entry.Name))
                 {
                     _logger.LogInformation(
                         "Skipping {Kind}translation service {Service}: no support for {Source}->{Target}.",
@@ -321,7 +258,8 @@ public class SubtitleTranslationService : IDisposable
             .ThenBy(candidate => candidate.ChainIndex)
             .ToList();
 
-        return _candidatesByPair.GetOrAdd((sourceLanguage, targetLanguage), sorted);
+        _candidatesByPair[(sourceLanguage, targetLanguage)] = sorted;
+        return sorted;
     }
 
     private void LogFallback(TranslationCandidate candidate, string requestedSource, string requestedTarget)
@@ -330,7 +268,7 @@ public class SubtitleTranslationService : IDisposable
         {
             return;
         }
-        if (!_loggedFallbacks.TryAdd(candidate, 0))
+        if (!_loggedFallbacks.Add(candidate))
         {
             return;
         }
@@ -367,27 +305,8 @@ public class SubtitleTranslationService : IDisposable
         }
 
         var totalBatches = (int)Math.Ceiling((double)subtitles.Count / batchSize);
-
-        // Dispatch phase — fire all chunk tasks concurrently, semaphore-gated
-        var chunkTasks = new Task<List<SubtitleItem>>[totalBatches];
-        for (var batchIndex = 0; batchIndex < totalBatches; batchIndex++)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var currentBatch = subtitles
-                .Skip(batchIndex * batchSize)
-                .Take(batchSize)
-                .ToList();
-            chunkTasks[batchIndex] = DispatchBatchChunkTask(
-                currentBatch,
-                translationRequest.SourceLanguage,
-                translationRequest.TargetLanguage,
-                stripSubtitleFormatting,
-                preserveLineBreaks,
-                cancellationToken);
-        }
-
-        // Drain phase — await chunks in order, emit progress sequentially
         var processedSubtitles = 0;
+
         for (var batchIndex = 0; batchIndex < totalBatches; batchIndex++)
         {
             if (cancellationToken.IsCancellationRequested)
@@ -396,7 +315,18 @@ public class SubtitleTranslationService : IDisposable
                 break;
             }
 
-            var newlyTranslated = await chunkTasks[batchIndex];
+            var currentBatch = subtitles
+                .Skip(batchIndex * batchSize)
+                .Take(batchSize)
+                .ToList();
+
+            var newlyTranslated = await ProcessSubtitleBatch(
+                currentBatch,
+                translationRequest.SourceLanguage,
+                translationRequest.TargetLanguage,
+                stripSubtitleFormatting,
+                preserveLineBreaks,
+                cancellationToken);
 
             if (newlyTranslated.Count > 0)
             {
@@ -415,7 +345,7 @@ public class SubtitleTranslationService : IDisposable
                 await _progressService!.EmitLines(translationRequest, lineData);
             }
 
-            processedSubtitles += Math.Min(batchSize, subtitles.Count - batchIndex * batchSize);
+            processedSubtitles += currentBatch.Count;
             await EmitProgress(translationRequest, processedSubtitles, subtitles.Count);
         }
 
@@ -571,10 +501,10 @@ public class SubtitleTranslationService : IDisposable
     /// <param name="stripSubtitleFormatting">Whether to strip formatting from subtitles.</param>
     /// <param name="isBeforeContext">If true, builds context before the index; otherwise, builds after.</param>
     private static List<string> BuildContext(
-        List<SubtitleItem> subtitles, 
-        int startIndex, 
+        List<SubtitleItem> subtitles,
+        int startIndex,
         int count,
-        bool stripSubtitleFormatting, 
+        bool stripSubtitleFormatting,
         bool isBeforeContext)
     {
         List<string> context = [];
@@ -598,6 +528,38 @@ public class SubtitleTranslationService : IDisposable
     }
 
     /// <summary>
+    /// Builds the list of already-translated lines immediately preceding a subtitle index,
+    /// in chronological order (oldest first). Because translation is sequential and in order,
+    /// every prior subtitle already has its <see cref="SubtitleItem.TranslatedLines"/> populated.
+    /// </summary>
+    /// <param name="subtitles">The list of subtitle items.</param>
+    /// <param name="startIndex">The index of the line being translated.</param>
+    /// <param name="count">How many preceding translated lines to include.</param>
+    private static List<string> BuildTranslatedContext(
+        List<SubtitleItem> subtitles,
+        int startIndex,
+        int count)
+    {
+        if (count <= 0)
+        {
+            return [];
+        }
+
+        List<string> translated = [];
+        var start = Math.Max(0, startIndex - count);
+        for (var i = start; i < startIndex; i++)
+        {
+            var line = string.Join(" ", subtitles[i].TranslatedLines);
+            if (!string.IsNullOrWhiteSpace(line))
+            {
+                translated.Add(line);
+            }
+        }
+
+        return translated;
+    }
+
+    /// <summary>
     /// Emits translation progress updates if progress has changed since the last emission.
     /// </summary>
     /// <param name="request">The translation request being processed.</param>
@@ -613,10 +575,5 @@ public class SubtitleTranslationService : IDisposable
             await _progressService!.Emit(request, progress);
             _lastProgression = progress;
         }
-    }
-
-    public void Dispose()
-    {
-        _semaphore.Dispose();
     }
 }

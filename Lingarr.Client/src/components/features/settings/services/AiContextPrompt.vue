@@ -40,6 +40,14 @@
                 description:
                     'Subtitles after the provided subtitle line that can be used as context',
                 required: false
+            },
+            {
+                placeholder: '{translatedBefore}',
+                placeholderText: 'insert {translatedBefore}',
+                title: 'Translated context',
+                description:
+                    'Previously translated lines preceding the current line, in the target language',
+                required: false
             }
         ]"
         @update:validation="(val) => (isValid = val)" />

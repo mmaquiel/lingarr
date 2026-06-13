@@ -42,6 +42,7 @@ export const SETTINGS = {
     AI_CONTEXT_PROMPT: 'ai_context_prompt',
     AI_CONTEXT_BEFORE: 'ai_context_before',
     AI_CONTEXT_AFTER: 'ai_context_after',
+    AI_TRANSLATED_BEFORE: 'ai_translated_before',
     USE_BATCH_TRANSLATION: 'use_batch_translation',
     MAX_BATCH_SIZE: 'max_batch_size',
     USE_SUBTITLE_TAGGING: 'use_subtitle_tagging',
@@ -52,7 +53,6 @@ export const SETTINGS = {
     MAX_RETRIES: 'max_retries',
     RETRY_DELAY: 'retry_delay',
     RETRY_DELAY_MULTIPLIER: 'retry_delay_multiplier',
-    MAX_CONCURRENT_REQUESTS: 'max_concurrent_requests',
     AUTH_ENABLED: 'auth_enabled',
     ONBOARDING_COMPLETED: 'onboarding_completed',
     TELEMETRY_ENABLED: 'telemetry_enabled',
@@ -108,6 +108,7 @@ export interface ISettings {
     ai_context_prompt: string
     ai_context_before: string
     ai_context_after: string
+    ai_translated_before: string
     use_batch_translation: string
     max_batch_size: string
     use_subtitle_tagging: string
@@ -118,7 +119,6 @@ export interface ISettings {
     max_retries: string
     retry_delay: string
     retry_delay_multiplier: string
-    max_concurrent_requests: string
     auth_enabled: string
     onboarding_completed: string
     telemetry_enabled: string

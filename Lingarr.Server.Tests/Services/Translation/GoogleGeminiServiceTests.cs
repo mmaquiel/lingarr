@@ -331,7 +331,7 @@ public class GoogleGeminiServiceTests
         });
 
         // Act
-        var result = await _service.TranslateAsync("Source Text", "en", "es", null, null, CancellationToken.None);
+        var result = await _service.TranslateAsync("Source Text", "en", "es", null, null, null, CancellationToken.None);
 
         // Assert
         Assert.Equal("Translated Text", result);
@@ -398,7 +398,7 @@ public class GoogleGeminiServiceTests
 
         // Act & Assert
         var ex = await Assert.ThrowsAsync<TranslationException>(
-            () => _service.TranslateAsync("Source Text", "en", "es", null, null, CancellationToken.None));
+            () => _service.TranslateAsync("Source Text", "en", "es", null, null, null, CancellationToken.None));
 
         Assert.Contains("Retry limit reached", ex.Message);
         Assert.IsType<HttpRequestException>(ex.InnerException);
@@ -515,6 +515,58 @@ public class GoogleGeminiServiceTests
         // Assert
         Assert.Single(result);
         Assert.Equal("Our love.\nIt is beautiful.", result[89]);
+    }
+
+    [Fact]
+    public async Task TranslateAsync_WithContextEnabled_SubstitutesTranslatedBeforePlaceholder()
+    {
+        // Arrange
+        var settings = new Dictionary<string, string>
+        {
+            { SettingKeys.Translation.Gemini.ApiKey, "test-api-key" },
+            { SettingKeys.Translation.Gemini.Model, "gemini-pro" },
+            { SettingKeys.Translation.AiPrompt, "Translate this." },
+            { SettingKeys.Translation.AiContextPrompt, "PRIOR: {translatedBefore} ::: LINE: {lineToTranslate}" },
+            { SettingKeys.Translation.AiContextPromptEnabled, "true" },
+            { SettingKeys.Translation.Gemini.RequestTemplate, "" },
+            { SettingKeys.Translation.RequestTimeout, "30" },
+            { SettingKeys.Translation.MaxRetries, "3" },
+            { SettingKeys.Translation.RetryDelay, "1000" },
+            { SettingKeys.Translation.RetryDelayMultiplier, "2" },
+            { SettingKeys.Translation.LanguageCodeFormat, "false" }
+        };
+        _settingsMock.Setup(s => s.GetSettings(It.IsAny<IEnumerable<string>>())).ReturnsAsync(settings);
+
+        string capturedBody = string.Empty;
+        _httpMessageHandlerMock
+            .Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>())
+            .Returns(async (HttpRequestMessage req, CancellationToken _) =>
+            {
+                capturedBody = req.Content == null ? string.Empty : await req.Content.ReadAsStringAsync();
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"hola\"}]}}]}",
+                        Encoding.UTF8, "application/json")
+                };
+            });
+
+        // Act
+        await _service.TranslateAsync(
+            "hello",
+            "en",
+            "es",
+            contextLinesBefore: null,
+            contextLinesAfter: null,
+            translatedLinesBefore: new List<string> { "buenas tardes" },
+            CancellationToken.None);
+
+        // Assert
+        Assert.Contains("buenas tardes", capturedBody);
     }
 
     // Helper to keep the tests clean

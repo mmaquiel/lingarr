@@ -46,9 +46,10 @@ public abstract class BaseLanguageService : BaseTranslationService
     }
 
     protected string ApplyContextIfEnabled(
-        string text, 
-        List<string>? contextLinesBefore, 
-        List<string>? contextLinesAfter)
+        string text,
+        List<string>? contextLinesBefore,
+        List<string>? contextLinesAfter,
+        List<string>? translatedLinesBefore)
     {
         if (_contextPromptEnabled != "true" || string.IsNullOrEmpty(_contextPrompt))
         {
@@ -58,6 +59,7 @@ public abstract class BaseLanguageService : BaseTranslationService
         _replacements["contextBefore"] = string.Join("\n", contextLinesBefore ?? []);
         _replacements["lineToTranslate"] = text;
         _replacements["contextAfter"] = string.Join("\n", contextLinesAfter ?? []);
+        _replacements["translatedBefore"] = string.Join("\n", translatedLinesBefore ?? []);
         return ReplacePlaceholders(_contextPrompt, _replacements);
     }
 

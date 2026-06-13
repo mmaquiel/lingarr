@@ -89,6 +89,7 @@ public class GTranslatorService<T> : BaseLanguageService where T : ITranslator
         string targetLanguage,
         List<string>? contextLinesBefore,
         List<string>? contextLinesAfter,
+        List<string>? translatedLinesBefore,
         CancellationToken cancellationToken)
     {
         await InitializeAsync();

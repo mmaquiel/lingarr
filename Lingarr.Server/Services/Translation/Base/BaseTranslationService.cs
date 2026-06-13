@@ -31,6 +31,7 @@ public abstract class BaseTranslationService : ITranslationService
         string targetLanguage,
         List<string>? contextLinesBefore,
         List<string>? contextLinesAfter,
+        List<string>? translatedLinesBefore,
         CancellationToken cancellationToken);
 
     /// <inheritdoc />

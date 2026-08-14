@@ -32,6 +32,26 @@ public class CacheTests : MkvSubtitleExtractorTestBase
     }
 
     [Fact]
+    public async Task ExtractSubtitles_ProbesSubtitleStreamsOnlyOncePerMkv()
+    {
+        const string mkvPath = "/media/movies/Movie/Movie.mkv";
+        FfmpegWrapperMock.Setup(f => f.GetSubtitleStreamsAsync(mkvPath))
+            .ReturnsAsync(new List<SubtitleStreamInfo> { new(3, "subrip", "eng") });
+        FfmpegWrapperMock
+            .Setup(f => f.ExtractSubtitleStreamAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
+            .Returns(Task.CompletedTask);
+
+        var first = await Extractor.ExtractSubtitles(mkvPath, "Movie");
+        var second = await Extractor.ExtractSubtitles(mkvPath, "Movie");
+
+        FfmpegWrapperMock.Verify(f => f.GetSubtitleStreamsAsync(mkvPath), Times.Once);
+        Assert.Single(first);
+        Assert.Single(second);
+        Assert.Equal(first[0].Path, second[0].Path);
+        Assert.Equal(first[0].Language, second[0].Language);
+    }
+
+    [Fact]
     public async Task ExtractSubtitles_CreatesOutputDirectoryIfMissing()
     {
         const string mkvPath = "/media/movies/NewMovie/NewMovie.mkv";

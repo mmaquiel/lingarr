@@ -1,14 +1,18 @@
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Models.FileSystem;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 
 namespace Lingarr.Server.Services;
 
 public class MkvSubtitleExtractor : IMkvSubtitleExtractor
 {
+    private static readonly TimeSpan StreamCacheLifetime = TimeSpan.FromMinutes(10);
+
     private readonly ILogger<MkvSubtitleExtractor> _logger;
     private readonly IFfmpegWrapper _ffmpegWrapper;
     private readonly LanguageCodeService _languageCodeService;
+    private readonly IMemoryCache _memoryCache;
     private readonly string _cacheRoot;
 
     private static readonly Dictionary<string, string> SupportedCodecs =
@@ -23,11 +27,13 @@ public class MkvSubtitleExtractor : IMkvSubtitleExtractor
         ILogger<MkvSubtitleExtractor> logger,
         IFfmpegWrapper ffmpegWrapper,
         LanguageCodeService languageCodeService,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IMemoryCache memoryCache)
     {
         _logger = logger;
         _ffmpegWrapper = ffmpegWrapper;
         _languageCodeService = languageCodeService;
+        _memoryCache = memoryCache;
         _cacheRoot = configuration["SubtitleCache:RootPath"] ?? "/app/subtitle-cache";
     }
 
@@ -35,7 +41,7 @@ public class MkvSubtitleExtractor : IMkvSubtitleExtractor
     {
         try
         {
-            var streams = await _ffmpegWrapper.GetSubtitleStreamsAsync(mkvPath);
+            var streams = await GetSubtitleStreamsCachedAsync(mkvPath);
             var result = new List<Subtitles>();
             var seenLanguages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var mediaDir = Path.GetDirectoryName(mkvPath) ?? string.Empty;
@@ -106,5 +112,28 @@ public class MkvSubtitleExtractor : IMkvSubtitleExtractor
             _logger.LogWarning(ex, "Failed to probe subtitle streams from {MkvPath}", mkvPath);
             return [];
         }
+    }
+
+    /// <summary>
+    /// Probes the subtitle streams of an mkv, reusing a recent result when available. Probing spawns
+    /// an ffprobe process and is repeated for every list render, so the result is memoized briefly.
+    /// The last write time is part of the key, so a replaced media file is probed again.
+    /// </summary>
+    private async Task<IReadOnlyList<SubtitleStreamInfo>> GetSubtitleStreamsCachedAsync(string mkvPath)
+    {
+        var cacheKey = $"mkv-subtitle-streams::{mkvPath}::{File.GetLastWriteTimeUtc(mkvPath).Ticks}";
+        if (_memoryCache.TryGetValue(cacheKey, out IReadOnlyList<SubtitleStreamInfo>? cachedStreams)
+            && cachedStreams is not null)
+        {
+            return cachedStreams;
+        }
+
+        var streams = await _ffmpegWrapper.GetSubtitleStreamsAsync(mkvPath);
+        _memoryCache.Set(
+            cacheKey,
+            streams,
+            new MemoryCacheEntryOptions { SlidingExpiration = StreamCacheLifetime });
+
+        return streams;
     }
 }

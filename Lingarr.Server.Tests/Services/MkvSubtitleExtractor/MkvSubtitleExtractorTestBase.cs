@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Services;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -34,7 +35,8 @@ public abstract class MkvSubtitleExtractorTestBase : IDisposable
             LoggerMock.Object,
             FfmpegWrapperMock.Object,
             LanguageCodeService,
-            configMock.Object);
+            configMock.Object,
+            new MemoryCache(new MemoryCacheOptions()));
     }
 
     public void Dispose()

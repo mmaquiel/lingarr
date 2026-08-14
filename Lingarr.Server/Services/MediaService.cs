@@ -81,7 +81,7 @@ public class MediaService : IMediaService
                 continue;
             }
 
-            var subtitles = await _subtitleService.GetAllSubtitles(movie.Path);
+            var subtitles = await _subtitleService.GetSubtitles(movie.Path);
             var enrichedMovie = new MovieResponse
             {
                 Id = movie.Id,

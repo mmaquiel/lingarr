@@ -74,4 +74,19 @@ public class StreamSelectionTests : MkvSubtitleExtractorTestBase
         Assert.Equal(".ass", result[0].Format);
         Assert.Equal("Movie.en", result[0].FileName);
     }
+
+    [Fact]
+    public async Task ExtractSubtitles_SetsIsEmbeddedTrueForExtractedSubtitles()
+    {
+        FfmpegWrapperMock.Setup(f => f.GetSubtitleStreamsAsync(It.IsAny<string>()))
+            .ReturnsAsync(new List<SubtitleStreamInfo> { new(5, "subrip", "eng") });
+        FfmpegWrapperMock
+            .Setup(f => f.ExtractSubtitleStreamAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
+            .Returns(Task.CompletedTask);
+
+        var result = await Extractor.ExtractSubtitles("/media/Movie.mkv", "Movie");
+
+        Assert.Single(result);
+        Assert.True(result[0].IsEmbedded);
+    }
 }

@@ -7,4 +7,5 @@ public class Subtitles
     public string Language { get; set; } = string.Empty;
     public string Caption { get; set; } = string.Empty;
     public string Format { get; set; } = string.Empty;
+    public bool IsEmbedded { get; set; } = false;
 }

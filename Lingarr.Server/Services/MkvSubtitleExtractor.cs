@@ -94,7 +94,8 @@ public class MkvSubtitleExtractor : IMkvSubtitleExtractor
                     FileName = $"{mediaFileName}.{normalizedLang}",
                     Language = normalizedLang,
                     Caption = string.Empty,
-                    Format = ext
+                    Format = ext,
+                    IsEmbedded = true
                 });
             }
 

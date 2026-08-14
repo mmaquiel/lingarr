@@ -13,7 +13,7 @@ This change wires the existing extraction pipeline into the two list-view endpoi
 
 1. **Extraction timing:** list views trigger the same real ffmpeg extraction pipeline used by the background translation job (not a cheaper probe-only path). The first time a page of movies (or an expanded show season) contains not-yet-cached MKVs, that request pays the one-time ffmpeg extraction cost; results are cached to disk (`SubtitleCache:RootPath`) so subsequent loads only pay the cheap ffprobe stream-discovery cost. This keeps every subtitle pill immediately backed by a real, translatable file — no separate on-demand-extraction path needs to be added to the translate flow.
 2. **No persistence:** embedded-subtitle detection stays ephemeral/derived, consistent with today's model. No new DB table or migration.
-3. **Visual distinction:** embedded pills use a different badge color (`tertiary` theme tokens, currently unused by `BadgeComponent` call sites) so users can tell at a glance that a subtitle came from inside the MKV rather than being a standalone file.
+3. **Visual distinction:** embedded pills use a different badge color so users can tell at a glance that a subtitle came from inside the MKV rather than being a standalone file. `tertiary` was considered but rejected — it's already used as a background surface (`EpisodeTable.vue`'s container, `MoviePage.vue`'s header bar), so a `bg-tertiary` pill would nearly disappear against those surfaces. `accent` is the one token every theme preset (`style.css`) treats as a bold, distinct color, and it's already the default pill's border color, so a solid `bg-accent text-accent-content` fill for embedded pills is clearly different from the default subtle `bg-secondary` pill while staying theme-consistent.
 
 ## Architecture
 
@@ -107,7 +107,7 @@ The `BadgeComponent` wrapping each subtitle pill (around line 90) gets a conditi
 <BadgeComponent
     :classes="
         subtitle.isEmbedded
-            ? 'cursor-pointer text-tertiary-content border-accent bg-tertiary'
+            ? 'cursor-pointer text-accent-content border-accent bg-accent'
             : undefined
     ">
 ```

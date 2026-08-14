@@ -27,7 +27,7 @@ public class SubtitleController : ControllerBase
     [HttpPost("all")]
     public async Task<ActionResult<List<Subtitles>>> GetAllSubtitles([FromBody] SubtitlePath subtitlePath)
     {
-        var value = await _subtitleService.GetAllSubtitles(subtitlePath.Path);
+        var value = await _subtitleService.GetSubtitles(subtitlePath.Path);
         return Ok(value);
     }
 }

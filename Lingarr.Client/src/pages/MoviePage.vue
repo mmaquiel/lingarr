@@ -87,7 +87,12 @@
                             :media="item"
                             :media-type="MEDIA_TYPE.MOVIE"
                             @update:toggle="toggleMovie(item)">
-                            <BadgeComponent>
+                            <BadgeComponent
+                                :classes="
+                                    subtitle.isEmbedded
+                                        ? 'cursor-pointer text-accent-content border-accent bg-accent'
+                                        : undefined
+                                ">
                                 {{ subtitle.language.toUpperCase() }}
                                 <span v-if="subtitle.caption" class="text-primary-content/50">
                                     - {{ subtitle.caption.toUpperCase() }}

@@ -7,6 +7,7 @@ using Lingarr.Server.Interfaces.Services.Subtitle;
 using Lingarr.Server.Interfaces.Services.Translation;
 using Lingarr.Server.Models.FileSystem;
 using Lingarr.Server.Services.Subtitle;
+using Microsoft.Extensions.Configuration;
 using SubtitleValidationOptions = Lingarr.Server.Models.SubtitleValidationOptions;
 
 namespace Lingarr.Server.Services;
@@ -20,15 +21,18 @@ public class SubtitleService : ISubtitleService
     private readonly ILogger<SubtitleService> _logger;
     private readonly LanguageCodeService _languageCodeService;
     private readonly IMkvSubtitleExtractor _mkvSubtitleExtractor;
+    private readonly string _subtitleCacheRoot;
 
     public SubtitleService(
         ILogger<SubtitleService> logger,
         LanguageCodeService languageCodeService,
-        IMkvSubtitleExtractor mkvSubtitleExtractor)
+        IMkvSubtitleExtractor mkvSubtitleExtractor,
+        IConfiguration configuration)
     {
         _logger = logger;
         _languageCodeService = languageCodeService;
         _mkvSubtitleExtractor = mkvSubtitleExtractor;
+        _subtitleCacheRoot = configuration["SubtitleCache:RootPath"] ?? "/app/subtitle-cache";
     }
 
     /// <inheritdoc />
@@ -177,8 +181,25 @@ public class SubtitleService : ISubtitleService
         
         // Build new file name and path
         var newFileName = string.Join(".", newParts) + extension;
-        var directory = Path.GetDirectoryName(originalPath) ?? string.Empty;
+        var directory = ResolveOutputDirectory(originalPath);
         return Path.Combine(directory, newFileName);
+    }
+
+    /// <summary>
+    /// Resolves the directory a translated subtitle should be written to. Embedded subtitles are
+    /// extracted into the subtitle cache, so their path has to be mapped back onto the real media
+    /// directory it mirrors; every other path is used as-is.
+    /// </summary>
+    private string ResolveOutputDirectory(string originalPath)
+    {
+        var directory = Path.GetDirectoryName(originalPath) ?? string.Empty;
+        if (!directory.StartsWith(_subtitleCacheRoot, StringComparison.OrdinalIgnoreCase))
+        {
+            return directory;
+        }
+
+        var relative = Path.GetRelativePath(_subtitleCacheRoot, directory);
+        return Path.Combine(Path.DirectorySeparatorChar.ToString(), relative);
     }
 
     /// <inheritdoc />

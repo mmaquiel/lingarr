@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Models.FileSystem;
 using Lingarr.Server.Services;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Xunit;
@@ -22,8 +23,10 @@ public class DirectoryEmbeddedSubtitleTests : IDisposable
         _mkvExtractorMock = new Mock<IMkvSubtitleExtractor>();
         var loggerMock = new Mock<ILogger<Lingarr.Server.Services.SubtitleService>>();
         var languageCodeService = new LanguageCodeService();
+        var configMock = new Mock<IConfiguration>();
+        configMock.Setup(c => c["SubtitleCache:RootPath"]).Returns("/app/subtitle-cache");
         _service = new Lingarr.Server.Services.SubtitleService(
-            loggerMock.Object, languageCodeService, _mkvExtractorMock.Object);
+            loggerMock.Object, languageCodeService, _mkvExtractorMock.Object, configMock.Object);
         _tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(_tempDir);
     }

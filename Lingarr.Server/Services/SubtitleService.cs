@@ -562,6 +562,33 @@ public class SubtitleService : ISubtitleService
     }
 
     /// <inheritdoc />
+    public async Task<List<Subtitles>> GetSubtitles(string path)
+    {
+        if (!Directory.Exists(path))
+        {
+            return [];
+        }
+
+        var mkvFiles = Directory.GetFiles(path, "*.mkv", SearchOption.AllDirectories);
+        var embeddedSubtitles = new List<Subtitles>();
+        foreach (var mkvFile in mkvFiles)
+        {
+            var mediaFileName = Path.GetFileNameWithoutExtension(mkvFile);
+            embeddedSubtitles.AddRange(await _mkvSubtitleExtractor.ExtractSubtitles(mkvFile, mediaFileName));
+        }
+
+        var fsSubtitles = await GetAllSubtitles(path);
+        var embeddedKeys = embeddedSubtitles
+            .Select(s => (s.FileName, s.Language))
+            .ToHashSet();
+
+        var remainingFsSubtitles = fsSubtitles
+            .Where(s => !embeddedKeys.Contains((s.FileName, s.Language)));
+
+        return embeddedSubtitles.Concat(remainingFsSubtitles).ToList();
+    }
+
+    /// <inheritdoc />
     public SelectedSourceSubtitle? SelectSourceSubtitle(
         List<Subtitles> matchingSubtitles,
         HashSet<string> sourceCodes,

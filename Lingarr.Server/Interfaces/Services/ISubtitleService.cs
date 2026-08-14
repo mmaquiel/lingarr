@@ -75,6 +75,15 @@ public interface ISubtitleService
     Task<List<Subtitles>> GetSubtitles(string path, string fileName);
 
     /// <summary>
+    /// Collects subtitles for every media file in a directory, merging embedded MKV tracks
+    /// (extracted via <see cref="IMkvSubtitleExtractor"/>) with filesystem sidecar files.
+    /// Embedded tracks take priority over a filesystem file for the same media file + language.
+    /// </summary>
+    /// <param name="path">The directory to scan (movie folder or show season folder).</param>
+    /// <returns>Merged list of <see cref="Subtitles"/>, embedded entries flagged via IsEmbedded.</returns>
+    Task<List<Subtitles>> GetSubtitles(string path);
+
+    /// <summary>
     /// Selects the source subtitle from matching subtitles by finding the first available source language
     /// and selecting the appropriate subtitle file, respecting the ignoreCaptions setting.
     /// </summary>

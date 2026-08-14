@@ -166,3 +166,9 @@ GetSubtitles(path)                                   [NEW - directory-level]
 ## Prerequisites
 
 None beyond what [[2026-06-01-mkv-subtitle-extraction-design]] already introduced (ffmpeg/ffprobe in the container, `FFMpegCore` package) — this change only adds new call sites for the existing pipeline.
+
+## Known Limitations
+
+Surfaced by the final whole-branch review after implementation; accepted as out of scope for this change rather than fixed, per an explicit decision at review time.
+
+- **Movies can show extras/featurettes' embedded tracks as pills on the main movie row.** `MediaService.GetMovies` uses the directory-level `GetSubtitles(path)` overload, which recursively scans the entire movie folder for `.mkv` files — including any `Extras/`, `Featurettes/`, or `Behind The Scenes/` subfolder. Filesystem sidecar scanning already swept these subfolders before this change (pre-existing `GetAllSubtitles` behavior), but extras rarely ship sidecar files while routinely shipping embedded tracks, so this change measurably increases how often an extra's subtitle track appears as a stray pill on the movie's row. A fix exists (scope the scan to the movie's own file via the pre-existing per-file `GetSubtitles(path, fileName)` overload, matching how the TV Shows episode table already filters per-episode) but was deferred — it would also tighten filesystem sidecar matching for movies beyond this change's intended scope.

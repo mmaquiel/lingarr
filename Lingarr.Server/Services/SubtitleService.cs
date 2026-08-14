@@ -591,22 +591,61 @@ public class SubtitleService : ISubtitleService
         }
 
         var mkvFiles = Directory.GetFiles(path, "*.mkv", SearchOption.AllDirectories);
+
+        // Probing/extracting is a subprocess call per file; run a few at a time instead of
+        // fully serializing a season folder. Results are written to distinct slots so the
+        // original directory ordering is preserved.
+        var extractedPerFile = new List<Subtitles>[mkvFiles.Length];
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, mkvFiles.Length),
+            new ParallelOptions { MaxDegreeOfParallelism = 4 },
+            async (index, _) =>
+            {
+                var mediaFileName = Path.GetFileNameWithoutExtension(mkvFiles[index]);
+                extractedPerFile[index] =
+                    await _mkvSubtitleExtractor.ExtractSubtitles(mkvFiles[index], mediaFileName);
+            });
+
         var embeddedSubtitles = new List<Subtitles>();
-        foreach (var mkvFile in mkvFiles)
+        var embeddedKeys = new List<(string MediaBaseName, string Language)>();
+        for (var index = 0; index < mkvFiles.Length; index++)
         {
-            var mediaFileName = Path.GetFileNameWithoutExtension(mkvFile);
-            embeddedSubtitles.AddRange(await _mkvSubtitleExtractor.ExtractSubtitles(mkvFile, mediaFileName));
+            var extracted = extractedPerFile[index] ?? [];
+            var mediaFileName = Path.GetFileNameWithoutExtension(mkvFiles[index]);
+
+            embeddedSubtitles.AddRange(extracted);
+            embeddedKeys.AddRange(extracted.Select(subtitle => (mediaFileName, subtitle.Language)));
         }
 
         var fsSubtitles = await GetAllSubtitles(path);
-        var embeddedKeys = embeddedSubtitles
-            .Select(s => (s.FileName, s.Language))
-            .ToHashSet();
-
         var remainingFsSubtitles = fsSubtitles
-            .Where(s => !embeddedKeys.Contains((s.FileName, s.Language)));
+            .Where(subtitle => !IsSupersededByEmbedded(subtitle, embeddedKeys));
 
         return embeddedSubtitles.Concat(remainingFsSubtitles).ToList();
+    }
+
+    /// <summary>
+    /// Determines whether a filesystem sidecar subtitle is already covered by an embedded track.
+    /// A sidecar is superseded when it carries no caption, its file name belongs to an mkv that
+    /// produced embedded tracks (matched on the "{mediaBaseName}." prefix, case-insensitively) and
+    /// its normalized language matches that embedded track. Matching on the media base name rather
+    /// than the full file name means differently spelled language codes (Movie.eng.srt against an
+    /// embedded Movie.en) and casing variants are recognized as the same track.
+    /// </summary>
+    private static bool IsSupersededByEmbedded(
+        Subtitles subtitle,
+        List<(string MediaBaseName, string Language)> embeddedKeys)
+    {
+        if (!string.IsNullOrEmpty(subtitle.Caption))
+        {
+            return false;
+        }
+
+        // Accepted edge case: a media base name that is a dotted prefix of an unrelated file
+        // (e.g. "Show.S01E01" against "Show.S01E01.Extended.en.srt") can over-match.
+        return embeddedKeys.Any(key =>
+            subtitle.FileName.StartsWith(key.MediaBaseName + ".", StringComparison.OrdinalIgnoreCase)
+            && subtitle.Language.Equals(key.Language, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <inheritdoc />

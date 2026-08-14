@@ -75,6 +75,54 @@ public class DirectoryEmbeddedSubtitleTests : IDisposable
     }
 
     [Fact]
+    public async Task GetSubtitles_Directory_EmbeddedWinsOverDifferentlySpelledLanguageSidecar()
+    {
+        var mkvPath = Path.Combine(_tempDir, "Movie.mkv");
+        await File.WriteAllTextAsync(mkvPath, string.Empty);
+        // Three letter language code sidecar, a common Bazarr/manual download convention
+        await File.WriteAllTextAsync(
+            Path.Combine(_tempDir, "Movie.eng.srt"),
+            "1\n00:00:01,000 --> 00:00:02,000\nFilesystem\n");
+
+        _mkvExtractorMock
+            .Setup(e => e.ExtractSubtitles(mkvPath, "Movie"))
+            .ReturnsAsync(new List<Subtitles>
+            {
+                new() { Path = "/cache/Movie.en.srt", FileName = "Movie.en", Language = "en", Format = ".srt", Caption = "", IsEmbedded = true }
+            });
+
+        var result = await _service.GetSubtitles(_tempDir);
+
+        Assert.Single(result);
+        Assert.True(result[0].IsEmbedded);
+        Assert.Equal("en", result[0].Language);
+        Assert.Equal("/cache/Movie.en.srt", result[0].Path);
+    }
+
+    [Fact]
+    public async Task GetSubtitles_Directory_KeepsSidecarForEpisodeWithoutEmbeddedTrack()
+    {
+        var mkvPath = Path.Combine(_tempDir, "Show.S01E01.mkv");
+        await File.WriteAllTextAsync(mkvPath, string.Empty);
+        await File.WriteAllTextAsync(
+            Path.Combine(_tempDir, "Show.S01E02.en.srt"),
+            "1\n00:00:01,000 --> 00:00:02,000\nEpisode two\n");
+
+        _mkvExtractorMock
+            .Setup(e => e.ExtractSubtitles(mkvPath, "Show.S01E01"))
+            .ReturnsAsync(new List<Subtitles>
+            {
+                new() { Path = "/cache/Show.S01E01.en.srt", FileName = "Show.S01E01.en", Language = "en", Format = ".srt", Caption = "", IsEmbedded = true }
+            });
+
+        var result = await _service.GetSubtitles(_tempDir);
+
+        Assert.Equal(2, result.Count);
+        Assert.Contains(result, s => s.IsEmbedded && s.FileName == "Show.S01E01.en");
+        Assert.Contains(result, s => !s.IsEmbedded && s.FileName == "Show.S01E02.en");
+    }
+
+    [Fact]
     public async Task GetSubtitles_Directory_KeepsCaptionSuffixedSidecarAlongsideEmbedded()
     {
         var mkvPath = Path.Combine(_tempDir, "Movie.mkv");

@@ -58,4 +58,16 @@ public class CreateFilePathTests
         Assert.Equal(Path.Combine("/media", "tv", "Show"), Path.GetDirectoryName(result));
         Assert.Equal("Show.S01E01.nl.forced.lingarr.srt", Path.GetFileName(result));
     }
+
+    [Fact]
+    public void CreateFilePath_KeepsDirectorySharingAPrefixWithTheCacheRoot()
+    {
+        var siblingRoot = CacheRoot + "-old";
+        var originalPath = Path.Combine(siblingRoot, "media", "movies", "Movie (2023)", "Movie.en.srt");
+
+        var result = _service.CreateFilePath(originalPath, "nl", string.Empty);
+
+        Assert.Equal(Path.Combine(siblingRoot, "media", "movies", "Movie (2023)"), Path.GetDirectoryName(result));
+        Assert.Equal("Movie.nl.srt", Path.GetFileName(result));
+    }
 }

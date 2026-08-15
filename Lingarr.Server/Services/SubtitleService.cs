@@ -193,7 +193,9 @@ public class SubtitleService : ISubtitleService
     private string ResolveOutputDirectory(string originalPath)
     {
         var directory = Path.GetDirectoryName(originalPath) ?? string.Empty;
-        if (!directory.StartsWith(_subtitleCacheRoot, StringComparison.OrdinalIgnoreCase))
+        var cacheRootPrefix =
+            _subtitleCacheRoot.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (!directory.StartsWith(cacheRootPrefix, StringComparison.OrdinalIgnoreCase))
         {
             return directory;
         }

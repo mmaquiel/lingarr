@@ -299,11 +299,81 @@ public class SubtitleTranslationServiceTests
         Assert.Equal(1, translatedCalls);
     }
 
+    [Fact]
+    public async Task TranslateSubtitles_FullyBlankSubtitle_DoesNotEmitLineButAdvancesProgress()
+    {
+        // Arrange - a subtitle whose only line is blank (e.g. a spacer/typesetting-only Dialogue
+        // entry) has nothing translated for it and should not show up as a row in the "Translated
+        // Lines" feed, but progress must still advance so percentages stay accurate.
+        var translatedCalls = 0;
+        var harness = CreatePerLineHarness(_ => { translatedCalls++; return "should not be called"; });
+        var subtitles = new List<SubtitleItem>
+        {
+            Subtitle(1, "hello"),
+            Subtitle(2, "   ")
+        };
+
+        // Act
+        await harness.Service.TranslateSubtitles(subtitles, NewRequest(),
+            stripSubtitleFormatting: false,
+            preserveLineBreaks: false,
+            contextBefore: 0,
+            contextAfter: 0,
+            translatedBefore: 0,
+            CancellationToken.None);
+
+        // Assert
+        Assert.Equal(1, translatedCalls);
+        harness.ProgressServiceMock.Verify(p => p.EmitLine(
+            It.IsAny<TranslationRequest>(), 2, It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string?>(), It.IsAny<LanguagePair?>()), Times.Never);
+        harness.ProgressServiceMock.Verify(p => p.Emit(It.IsAny<TranslationRequest>(), 100), Times.Once);
+    }
+
+    [Fact]
+    public async Task TranslateSubtitles_ExcludedFromTranslation_SkipsTranslationPassesThroughAndAdvancesProgress()
+    {
+        // Arrange - a subtitle SsaParser flagged as a karaoke syllable fragment must not be sent
+        // to the translation service, must keep its original text, and shouldn't show up as a
+        // row in the "Translated Lines" feed, but progress must still advance.
+        var translatedCalls = 0;
+        var harness = CreatePerLineHarness(_ => { translatedCalls++; return "should not be called"; });
+        var subtitles = new List<SubtitleItem>
+        {
+            Subtitle(1, "hello"),
+            new()
+            {
+                Position = 2,
+                Lines = ["sto"],
+                PlaintextLines = ["sto"],
+                ExcludeFromTranslation = true
+            }
+        };
+
+        // Act
+        await harness.Service.TranslateSubtitles(subtitles, NewRequest(),
+            stripSubtitleFormatting: false,
+            preserveLineBreaks: false,
+            contextBefore: 0,
+            contextAfter: 0,
+            translatedBefore: 0,
+            CancellationToken.None);
+
+        // Assert
+        Assert.Equal(1, translatedCalls);
+        Assert.Equal(["sto"], subtitles[1].TranslatedLines);
+        harness.ProgressServiceMock.Verify(p => p.EmitLine(
+            It.IsAny<TranslationRequest>(), 2, It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string?>(), It.IsAny<LanguagePair?>()), Times.Never);
+        harness.ProgressServiceMock.Verify(p => p.Emit(It.IsAny<TranslationRequest>(), 100), Times.Once);
+    }
+
     // ===== Per-file dedup =====
-    // Many fansub .ass files stack multiple Dialogue lines at the same timestamp
-    // with byte-identical plaintext (shadow/glow/border/main rendered as separate
-    // entries). The service caches by (StartTime, EndTime, plaintext) and reuses
-    // the translation for the duplicates.
+    // Many fansub .ass files stack multiple Dialogue lines with byte-identical
+    // plaintext back-to-back: shadow/glow/border/main layers at the same timestamp,
+    // and karaoke sweep-highlight chains with staggered, contiguous timestamps. The
+    // service caches by plaintext and reuses the translation as long as the gap
+    // since the line's last occurrence stays within DuplicateChainGapMs.
 
     [Fact]
     public async Task TranslateSubtitles_StackedDuplicates_TranslatesOnceAndReusesResult()
@@ -336,7 +406,7 @@ public class SubtitleTranslationServiceTests
     [Fact]
     public async Task TranslateSubtitles_SameTextDifferentTimes_TranslatesEachIndependently()
     {
-        // Arrange - same plaintext at different timestamps are different scenes; each must be translated
+        // Arrange - same plaintext minutes apart are different scenes (gap exceeds the chain window); each must be translated
         var captured = new List<string>();
         var harness = CreatePerLineHarness(text => { captured.Add(text); return "si"; });
         var subtitles = new List<SubtitleItem>
@@ -357,6 +427,39 @@ public class SubtitleTranslationServiceTests
 
         // Assert
         Assert.Equal(3, captured.Count);
+    }
+
+    [Fact]
+    public async Task TranslateSubtitles_KaraokeSweepChain_TranslatesOnceAndReusesResult()
+    {
+        // Arrange - karaoke .ass lyric lines: one real Dialogue plus a chain of back-to-back
+        // sub-line duplicates (syllable sweep-highlight effect) with identical plaintext but
+        // staggered, contiguous timestamps. Start/End never repeats exactly, so the old
+        // (Start, End, plaintext) cache key never hit these; the chain must still collapse to
+        // a single translation call even though the first and last entries are seconds apart.
+        var captured = new List<string>();
+        var harness = CreatePerLineHarness(text => { captured.Add(text); return "que no tiene uso"; });
+        var subtitles = new List<SubtitleItem>
+        {
+            new() { Position = 1, StartTime = 0, EndTime = 3800, Lines = ["tsukaimichi ga nai"], PlaintextLines = ["tsukaimichi ga nai"] },
+            new() { Position = 2, StartTime = 0, EndTime = 40, Lines = ["tsukaimichi ga nai"], PlaintextLines = ["tsukaimichi ga nai"] },
+            new() { Position = 3, StartTime = 40, EndTime = 90, Lines = ["tsukaimichi ga nai"], PlaintextLines = ["tsukaimichi ga nai"] },
+            new() { Position = 4, StartTime = 90, EndTime = 3750, Lines = ["tsukaimichi ga nai"], PlaintextLines = ["tsukaimichi ga nai"] },
+            new() { Position = 5, StartTime = 3750, EndTime = 3800, Lines = ["tsukaimichi ga nai"], PlaintextLines = ["tsukaimichi ga nai"] }
+        };
+
+        // Act
+        await harness.Service.TranslateSubtitles(subtitles, NewRequest(),
+            stripSubtitleFormatting: false,
+            preserveLineBreaks: false,
+            contextBefore: 0,
+            contextAfter: 0,
+            translatedBefore: 0,
+            CancellationToken.None);
+
+        // Assert
+        Assert.Single(captured);
+        Assert.All(subtitles, s => Assert.Equal(["que no tiene uso"], s.TranslatedLines));
     }
 
     [Fact]
@@ -411,6 +514,90 @@ public class SubtitleTranslationServiceTests
 
         // Assert
         Assert.Equal(["Run!", "Watch out!"], captured);
+    }
+
+    [Fact]
+    public async Task TranslateSubtitles_ContextWindows_SkipDuplicateChainNeighbors()
+    {
+        // Arrange - reproduces the reported bug: 5 karaoke lyric lines, each stacked as a
+        // duplicate pair (main + sweep-highlight layer, contiguous/identical timestamps). The
+        // duplicate-chain dedup in the translation cache stops repeat *translation calls*, but
+        // BuildContext/BuildTranslatedContext walked the raw subtitle list by index and counted
+        // each duplicate layer as its own context slot — so a request for 2 lines of context
+        // came back with the SAME logical line twice (or even the target's own duplicate)
+        // instead of 2 distinct neighboring lines. Context/translatedBefore must count only
+        // distinct logical lines.
+        List<string>? capturedContextBefore = null;
+        List<string>? capturedContextAfter = null;
+        List<string>? capturedTranslatedBefore = null;
+
+        var translationServiceMock = new Mock<ITranslationService>();
+        translationServiceMock
+            .Setup(t => t.GetLanguagePair(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string source, string target, CancellationToken _) =>
+                new LanguagePair { Source = source, Target = target, Tier = MatchTier.Exact });
+        translationServiceMock
+            .Setup(t => t.TranslateAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<List<string>?>(), It.IsAny<List<string>?>(),
+                It.IsAny<List<string>?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string text, string _, string _,
+                List<string>? ctxBefore, List<string>? ctxAfter, List<string>? translatedBefore, CancellationToken _) =>
+            {
+                if (text == "himitsu ni shite mamoru no ga iin janai")
+                {
+                    capturedContextBefore = ctxBefore;
+                    capturedContextAfter = ctxAfter;
+                    capturedTranslatedBefore = translatedBefore;
+                }
+                return "tr:" + text;
+            });
+
+        var progressServiceMock = new Mock<IProgressService>();
+        progressServiceMock.Setup(p => p.Emit(It.IsAny<TranslationRequest>(), It.IsAny<int>())).Returns(Task.CompletedTask);
+        progressServiceMock.Setup(p => p.EmitLine(
+            It.IsAny<TranslationRequest>(), It.IsAny<int>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<LanguagePair?>())).Returns(Task.CompletedTask);
+
+        var service = new SubtitleTranslationService(
+            [new TranslationServiceEntry("test", translationServiceMock.Object, null)],
+            NullLogger.Instance,
+            progressServiceMock.Object);
+
+        string[] lyrics =
+        [
+            "kage ni sotto kakureyou ga iin janai",
+            "tsubomi no you na hana datte an janai",
+            "himitsu ni shite mamoru no ga iin janai",
+            "dare ni mo jama sarezu karei ni saiteru",
+            "amai nigai ni hamannai"
+        ];
+
+        var subtitles = new List<SubtitleItem>();
+        var position = 1;
+        var time = 0;
+        foreach (var lyric in lyrics)
+        {
+            subtitles.Add(new SubtitleItem { Position = position++, StartTime = time, EndTime = time + 2000, Lines = [lyric], PlaintextLines = [lyric] });
+            subtitles.Add(new SubtitleItem { Position = position++, StartTime = time + 2000, EndTime = time + 2000, Lines = [lyric], PlaintextLines = [lyric] });
+            time += 2000;
+        }
+
+        // Act - target is "himitsu...", the 3rd lyric, with 2 distinct lyrics on either side
+        await service.TranslateSubtitles(subtitles, NewRequest(),
+            stripSubtitleFormatting: false,
+            preserveLineBreaks: false,
+            contextBefore: 2,
+            contextAfter: 2,
+            translatedBefore: 2,
+            CancellationToken.None);
+
+        // Assert - 2 distinct neighboring lyrics, not the target's own duplicate or a repeated neighbor
+        Assert.Equal(["kage ni sotto kakureyou ga iin janai", "tsubomi no you na hana datte an janai"], capturedContextBefore);
+        Assert.Equal(["dare ni mo jama sarezu karei ni saiteru", "amai nigai ni hamannai"], capturedContextAfter);
+        Assert.Equal(
+            ["tr:kage ni sotto kakureyou ga iin janai", "tr:tsubomi no you na hana datte an janai"],
+            capturedTranslatedBefore);
     }
 
     [Fact]

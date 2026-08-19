@@ -14,6 +14,24 @@ public class SsaParser : ISubtitleParser
     private const string DIALOGUE_PREFIX = "Dialogue:";
     private const string WRAP_STYLE_PREFIX = "WrapStyle:";
 
+    // Per-syllable karaoke typesetting effects position each syllable of a lyric line as its
+    // own Dialogue entry - either sharing one outer (Style, Start, End) window per lyric phrase
+    // (per-syllable timing embedded in inner \t() offsets), or staggered with each syllable's
+    // own outer window chained back-to-back by Start time ("Effector"-style rigs: a "hi-light"
+    // text layer plus "lead-in"/"lead-out" glow-echo layers, verified against a real file). A
+    // group with at least this many distinct non-blank text fragments is treated as such an
+    // effect and excluded from translation, since fragments carry no reliable word-boundary
+    // signal and translating them in isolation produces nonsense.
+    private const int KaraokeFragmentDistinctTextThreshold = 3;
+
+    // Max gap (ms) between consecutive fragments' Start times for a staggered-timing run to be
+    // treated as one continuous karaoke chain. Chosen from real inter-syllable/inter-word gaps
+    // (observed ~130-540ms) with margin, while staying well under the gap between genuinely
+    // separate dialogue lines in properly-timed subtitles. Keyed on Start-to-Start proximity
+    // (not End proximity) since some layers (e.g. a "lead-out" glow tail) have long individual
+    // durations but are still chained close together by when each syllable's highlight passes.
+    private const int KaraokeStartGapThresholdMs = 700;
+
     public List<SubtitleItem> ParseStream(Stream ssaStream, Encoding encoding)
     {
         if (!ssaStream.CanRead || !ssaStream.CanSeek)
@@ -91,7 +109,66 @@ public class SsaParser : ISubtitleParser
             throw new ArgumentException("No valid subtitles found in SSA format");
         }
 
+        MarkKaraokeFragmentGroups(items);
+
         return items;
+    }
+
+    /// <summary>
+    /// Finds maximal runs of consecutive same-style items that are either stacked at an
+    /// identical (Start, End) or chained by Start-time proximity, and marks a run as karaoke
+    /// syllable fragments - excluded from translation - when it contains at least
+    /// <see cref="KaraokeFragmentDistinctTextThreshold"/> distinct non-blank text values.
+    /// Each item is compared against its immediate predecessor (not a fixed run anchor) so a
+    /// long staggered chain isn't cut short by cumulative drift from the first fragment.
+    /// </summary>
+    private static void MarkKaraokeFragmentGroups(List<SubtitleItem> items)
+    {
+        var groupStart = 0;
+        for (var index = 1; index <= items.Count; index++)
+        {
+            var sameGroup = index < items.Count && IsSameGroup(items[index - 1], items[index]);
+            if (sameGroup)
+            {
+                continue;
+            }
+
+            MarkGroupIfKaraokeFragments(items, groupStart, index);
+            groupStart = index;
+        }
+    }
+
+    private static bool IsSameGroup(SubtitleItem a, SubtitleItem b)
+    {
+        if (a.SsaDialogue?.Style != b.SsaDialogue?.Style)
+        {
+            return false;
+        }
+
+        return Math.Abs(b.StartTime - a.StartTime) <= KaraokeStartGapThresholdMs;
+    }
+
+    private static void MarkGroupIfKaraokeFragments(List<SubtitleItem> items, int start, int endExclusive)
+    {
+        var distinctTexts = new HashSet<string>();
+        for (var index = start; index < endExclusive; index++)
+        {
+            var text = string.Join(" ", items[index].PlaintextLines).Trim();
+            if (!string.IsNullOrEmpty(text))
+            {
+                distinctTexts.Add(text);
+            }
+        }
+
+        if (distinctTexts.Count < KaraokeFragmentDistinctTextThreshold)
+        {
+            return;
+        }
+
+        for (var index = start; index < endExclusive; index++)
+        {
+            items[index].ExcludeFromTranslation = true;
+        }
     }
 
     private static List<string> SplitTextByWrapStyle(string text, SsaWrapStyle wrapStyle)

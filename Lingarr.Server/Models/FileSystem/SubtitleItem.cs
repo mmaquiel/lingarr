@@ -46,6 +46,13 @@ public class SubtitleItem
     }
     
     /// <summary>
+    /// True when this subtitle was detected as part of a per-syllable karaoke typesetting
+    /// effect (many distinct short text fragments sharing one Style/Start/End) and should be
+    /// left untranslated in the output rather than sent to a translation service.
+    /// </summary>
+    public bool ExcludeFromTranslation { get; set; }
+
+    /// <summary>
     /// Contains the SSA dialogue information
     /// </summary>
     public SsaDialogue? SsaDialogue { get; set; }

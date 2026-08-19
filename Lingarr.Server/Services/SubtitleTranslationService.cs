@@ -14,6 +14,15 @@ namespace Lingarr.Server.Services;
 public class SubtitleTranslationService
 {
     private const int MaxLineLength = 42;
+
+    /// <summary>
+    /// Max gap (ms) between the end of the last occurrence of a plaintext line and the
+    /// start of the next one for them to be treated as the same duplicate-line chain.
+    /// Covers back-to-back karaoke sweep-highlight sub-lines (contiguous, near-zero gap)
+    /// and stacked shadow/glow/border layers (identical Start/End) without merging
+    /// genuinely repeated dialogue that recurs minutes apart in different scenes.
+    /// </summary>
+    private const int DuplicateChainGapMs = 1000;
     private int _lastProgression = -1;
     private readonly IReadOnlyList<TranslationServiceEntry> _services;
     private readonly IProgressService? _progressService;
@@ -68,12 +77,17 @@ public class SubtitleTranslationService
         var iteration = 0;
         var totalSubtitles = subtitles.Count;
 
-        // Many fansub .ass files stack multiple Dialogue lines at the same
-        // timestamp with identical plaintext (shadow, glow, border, main
-        // layers). Translate each unique (Start, End, plaintext) once per
-        // file and reuse the result for the rest. SRT/VTT files almost never
-        // share timestamps, so this is a no-op there.
-        var translationCache = new Dictionary<string, string>();
+        // Many fansub .ass files stack multiple Dialogue lines with identical
+        // plaintext back-to-back: shadow/glow/border/main layers at the same
+        // timestamp, and karaoke sweep-highlight effects that split a single
+        // lyric line into a chain of sub-lines with staggered, contiguous
+        // timestamps. Translate each plaintext line once and reuse the result
+        // for later occurrences as long as the gap since the last occurrence
+        // stays within DuplicateChainGapMs, so the chain collapses to one
+        // translation call without merging genuinely repeated dialogue that
+        // recurs far apart in different scenes. SRT/VTT files rarely repeat
+        // lines back-to-back, so this is close to a no-op there.
+        var translationCache = new Dictionary<string, (string Translation, int LastEndTime)>();
 
         for (var index = 0; index < totalSubtitles; index++)
         {
@@ -93,8 +107,7 @@ public class SubtitleTranslationService
                     var sourceLine = string.Join(" ", existingContentLines);
                     if (!string.IsNullOrWhiteSpace(sourceLine))
                     {
-                        var cacheKey = $"{subtitle.StartTime}|{subtitle.EndTime}|{sourceLine}";
-                        translationCache.TryAdd(cacheKey, string.Join(" ", subtitle.TranslatedLines));
+                        translationCache[sourceLine] = (string.Join(" ", subtitle.TranslatedLines), subtitle.EndTime);
                     }
                 }
 
@@ -103,9 +116,17 @@ public class SubtitleTranslationService
                 continue;
             }
 
+            if (subtitle.ExcludeFromTranslation)
+            {
+                subtitle.TranslatedLines = stripSubtitleFormatting ? subtitle.PlaintextLines : subtitle.Lines;
+                iteration++;
+                await EmitProgress(translationRequest, iteration, totalSubtitles);
+                continue;
+            }
+
             var contextLinesBefore = BuildContext(subtitles, index, contextBefore, stripSubtitleFormatting, true);
             var contextLinesAfter = BuildContext(subtitles, index, contextAfter, stripSubtitleFormatting, false);
-            var translatedLinesBefore = BuildTranslatedContext(subtitles, index, translatedBefore);
+            var translatedLinesBefore = BuildTranslatedContext(subtitles, index, translatedBefore, stripSubtitleFormatting);
 
             var contentLines = stripSubtitleFormatting ? subtitle.PlaintextLines : subtitle.Lines;
             var subtitleLines = preserveLineBreaks && contentLines.Count > 1
@@ -123,10 +144,11 @@ public class SubtitleTranslationService
                     continue;
                 }
 
-                var cacheKey = $"{subtitle.StartTime}|{subtitle.EndTime}|{subtitleLine}";
-                if (translationCache.TryGetValue(cacheKey, out var cachedTranslation))
+                if (translationCache.TryGetValue(subtitleLine, out var cached) &&
+                    subtitle.StartTime - cached.LastEndTime <= DuplicateChainGapMs)
                 {
-                    translatedLines.Add(cachedTranslation);
+                    translatedLines.Add(cached.Translation);
+                    translationCache[subtitleLine] = (cached.Translation, subtitle.EndTime);
                     continue;
                 }
 
@@ -139,7 +161,7 @@ public class SubtitleTranslationService
                     ContextLinesAfter = contextLinesAfter.Count > 0 ? contextLinesAfter : null,
                     TranslatedLinesBefore = translatedLinesBefore.Count > 0 ? translatedLinesBefore : null
                 }, cancellationToken);
-                translationCache[cacheKey] = result.Translation;
+                translationCache[subtitleLine] = (result.Translation, subtitle.EndTime);
                 translatedLines.Add(result.Translation);
                 service ??= result.Service;
                 pair ??= result.Pair;
@@ -156,13 +178,16 @@ public class SubtitleTranslationService
                 _translationByPosition[subtitle.Position] = (service, pair);
             }
 
-            await _progressService!.EmitLine(
-                translationRequest,
-                subtitle.Position,
-                sourceText,
-                translatedText,
-                service,
-                pair);
+            if (!string.IsNullOrWhiteSpace(sourceText))
+            {
+                await _progressService!.EmitLine(
+                    translationRequest,
+                    subtitle.Position,
+                    sourceText,
+                    translatedText,
+                    service,
+                    pair);
+            }
 
             iteration++;
             await EmitProgress(translationRequest, iteration, totalSubtitles);
@@ -493,11 +518,33 @@ public class SubtitleTranslationService
     }
 
     /// <summary>
-    /// Builds a list of subtitle text strings as context around a given subtitle index.
+    /// Whether two subtitles are the same logical line duplicated across Dialogue entries
+    /// (fansub shadow/glow/border layers or karaoke sweep-highlight chains): identical
+    /// plaintext with a gap no larger than <see cref="DuplicateChainGapMs"/>. Mirrors the
+    /// identity used by the per-file translation cache in <see cref="TranslateSubtitles"/>.
+    /// </summary>
+    private static bool IsDuplicateChainNeighbor(SubtitleItem a, SubtitleItem b, bool stripSubtitleFormatting)
+    {
+        var textA = string.Join(" ", stripSubtitleFormatting ? a.PlaintextLines : a.Lines);
+        var textB = string.Join(" ", stripSubtitleFormatting ? b.PlaintextLines : b.Lines);
+        if (textA != textB)
+        {
+            return false;
+        }
+
+        var gap = Math.Max(a.StartTime, b.StartTime) - Math.Min(a.EndTime, b.EndTime);
+        return gap <= DuplicateChainGapMs;
+    }
+
+    /// <summary>
+    /// Builds a list of subtitle text strings as context around a given subtitle index,
+    /// skipping duplicate-chain neighbors of the anchor subtitle (and of each other) so
+    /// that a request for N lines of context returns N distinct logical lines rather than
+    /// repeats of the same karaoke/shadow-layer duplicate.
     /// </summary>
     /// <param name="subtitles">The list of subtitle items.</param>
     /// <param name="startIndex">The index around which to build context.</param>
-    /// <param name="count">The number of subtitles to include before or after the index.</param>
+    /// <param name="count">The number of distinct subtitles to include before or after the index.</param>
     /// <param name="stripSubtitleFormatting">Whether to strip formatting from subtitles.</param>
     /// <param name="isBeforeContext">If true, builds context before the index; otherwise, builds after.</param>
     private static List<string> BuildContext(
@@ -507,38 +554,55 @@ public class SubtitleTranslationService
         bool stripSubtitleFormatting,
         bool isBeforeContext)
     {
-        List<string> context = [];
-
-        var start = isBeforeContext
-            ? Math.Max(0, startIndex - count)
-            : startIndex + 1;
-
-        var end = isBeforeContext
-            ? startIndex
-            : Math.Min(subtitles.Count, startIndex + 1 + count);
-
-        for (var i = start; i < end; i++)
+        if (count <= 0)
         {
-            var contextSubtitle = subtitles[i];
-            context.Add(string.Join(" ",
-                stripSubtitleFormatting ? contextSubtitle.PlaintextLines : contextSubtitle.Lines));
+            return [];
         }
 
-        return context.Count > 0 ? context : [];
+        List<string> context = [];
+        var step = isBeforeContext ? -1 : 1;
+        var previous = subtitles[startIndex];
+
+        for (var i = startIndex + step; i >= 0 && i < subtitles.Count && context.Count < count; i += step)
+        {
+            var candidate = subtitles[i];
+            if (IsDuplicateChainNeighbor(candidate, previous, stripSubtitleFormatting))
+            {
+                previous = candidate;
+                continue;
+            }
+
+            var line = string.Join(" ", stripSubtitleFormatting ? candidate.PlaintextLines : candidate.Lines);
+            if (isBeforeContext)
+            {
+                context.Insert(0, line);
+            }
+            else
+            {
+                context.Add(line);
+            }
+            previous = candidate;
+        }
+
+        return context;
     }
 
     /// <summary>
     /// Builds the list of already-translated lines immediately preceding a subtitle index,
-    /// in chronological order (oldest first). Because translation is sequential and in order,
-    /// every prior subtitle already has its <see cref="SubtitleItem.TranslatedLines"/> populated.
+    /// in chronological order (oldest first), skipping duplicate-chain neighbors so each
+    /// slot is a distinct prior line rather than a repeat of the same duplicated entry.
+    /// Because translation is sequential and in order, every prior subtitle already has its
+    /// <see cref="SubtitleItem.TranslatedLines"/> populated.
     /// </summary>
     /// <param name="subtitles">The list of subtitle items.</param>
     /// <param name="startIndex">The index of the line being translated.</param>
-    /// <param name="count">How many preceding translated lines to include.</param>
+    /// <param name="count">How many distinct preceding translated lines to include.</param>
+    /// <param name="stripSubtitleFormatting">Whether to strip formatting from subtitles.</param>
     private static List<string> BuildTranslatedContext(
         List<SubtitleItem> subtitles,
         int startIndex,
-        int count)
+        int count,
+        bool stripSubtitleFormatting)
     {
         if (count <= 0)
         {
@@ -546,14 +610,25 @@ public class SubtitleTranslationService
         }
 
         List<string> translated = [];
-        var start = Math.Max(0, startIndex - count);
-        for (var i = start; i < startIndex; i++)
+        var previous = subtitles[startIndex];
+        var slotsVisited = 0;
+
+        for (var i = startIndex - 1; i >= 0 && slotsVisited < count; i--)
         {
-            var line = string.Join(" ", subtitles[i].TranslatedLines);
+            var candidate = subtitles[i];
+            if (IsDuplicateChainNeighbor(candidate, previous, stripSubtitleFormatting))
+            {
+                previous = candidate;
+                continue;
+            }
+
+            slotsVisited++;
+            var line = string.Join(" ", candidate.TranslatedLines);
             if (!string.IsNullOrWhiteSpace(line))
             {
-                translated.Add(line);
+                translated.Insert(0, line);
             }
+            previous = candidate;
         }
 
         return translated;

@@ -259,6 +259,164 @@ public class SsaParserTests
         Assert.All(item.PlaintextLines, p => Assert.Equal(string.Empty, p));
     }
 
+    // ===== Karaoke syllable-fragment detection =====
+    // Some fansub karaoke effects (e.g. [Anitsu]'s Frieren S01E01 OP-E style) position each
+    // syllable of a lyric line as its own Dialogue entry - two duplicate layers (fill + outline)
+    // per syllable, all sharing the exact same (Style, Start, End), with the per-syllable sweep
+    // timing embedded in \t() tags rather than in the outer timestamps. Translating each of
+    // these fragments in isolation produces nonsense ("sto" -> "historia", "ry" -> "ria" instead
+    // of "story" -> "historia"), and there's no reliable way to reconstruct correct word
+    // boundaries from the file alone (verified: neither \pos gaps nor \t() sweep-timing gaps
+    // separate word-boundary transitions from mid-word ones - both have exact collisions).
+    //
+    // Instead, a (Style, Start, End) group containing 3+ *distinct* non-blank text fragments is
+    // marked ExcludeFromTranslation: that pattern is specific to per-syllable karaoke (many
+    // different short fragments sharing one timestamp) and doesn't occur for ordinary duplicate
+    // layers (fill/outline/shadow/glow), which all repeat the *same* single text and are left
+    // translatable as before.
+
+    [Fact]
+    public void ParseStream_KaraokeSyllableFragmentsSharingSameTiming_AllMarkedExcludedFromTranslation()
+    {
+        // The same 24 raw Dialogue lines verified against the real file (tmp/frieren_s01e01_en.ass:69-92).
+        var ssa = """
+            [Script Info]
+            Title: Test
+            ScriptType: v4.00+
+
+            [V4+ Styles]
+            Format: Name, Fontname, Fontsize
+            Style: Default,Arial,20
+
+            [Events]
+            Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+            Dialogue: 6,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(638.3203125, 1023.5)\bord0\blur0.75\fad(100, 100)}
+            Dialogue: 5,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(638.3203125, 1023.5)\bord2.5\blur2\fad(100, 100)}
+            Dialogue: 6,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(666.3359375, 1023.5)\bord0\blur0.75\fad(100, 100)\t(365, 365, \1c&HF1C472&)\t(365, 1120, \1c&HFFFFFF&)}It's
+            Dialogue: 5,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(666.3359375, 1023.5)\bord2.5\blur2\fad(100, 100)\t(365, 365, \1c&HF1C472&)\t(365, 1120, \1c&HFFFFFF&)}It's
+            Dialogue: 6,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(718.6875, 1023.5)\bord0\blur0.75\fad(100, 100)\t(485, 485, \1c&HF1C472&)\t(485, 1240, \1c&HFFFFFF&)}a
+            Dialogue: 5,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(718.6875, 1023.5)\bord2.5\blur2\fad(100, 100)\t(485, 485, \1c&HF1C472&)\t(485, 1240, \1c&HFFFFFF&)}a
+            Dialogue: 6,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(771.8203125, 1023.5)\bord0\blur0.75\fad(100, 100)\t(645, 645, \1c&HF1C472&)\t(645, 1400, \1c&HFFFFFF&)}sto
+            Dialogue: 5,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(771.8203125, 1023.5)\bord2.5\blur2\fad(100, 100)\t(645, 645, \1c&HF1C472&)\t(645, 1400, \1c&HFFFFFF&)}sto
+            Dialogue: 6,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(822.3359375, 1023.5)\bord0\blur0.75\fad(100, 100)\t(915, 915, \1c&HF1C472&)\t(915, 1670, \1c&HFFFFFF&)}ry
+            Dialogue: 5,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(822.3359375, 1023.5)\bord2.5\blur2\fad(100, 100)\t(915, 915, \1c&HF1C472&)\t(915, 1670, \1c&HFFFFFF&)}ry
+            Dialogue: 6,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(910.0078125, 1023.5)\bord0\blur0.75\fad(100, 100)\t(1065, 1065, \1c&HF1C472&)\t(1065, 1820, \1c&HFFFFFF&)}that's
+            Dialogue: 5,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(910.0078125, 1023.5)\bord2.5\blur2\fad(100, 100)\t(1065, 1065, \1c&HF1C472&)\t(1065, 1820, \1c&HFFFFFF&)}that's
+            Dialogue: 6,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(1013.140625, 1023.5)\bord0\blur0.75\fad(100, 100)\t(1225, 1225, \1c&HF1C472&)\t(1225, 1980, \1c&HFFFFFF&)}like
+            Dialogue: 5,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(1013.140625, 1023.5)\bord2.5\blur2\fad(100, 100)\t(1225, 1225, \1c&HF1C472&)\t(1225, 1980, \1c&HFFFFFF&)}like
+            Dialogue: 6,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(1074.65625, 1023.5)\bord0\blur0.75\fad(100, 100)\t(1495, 1495, \1c&HF1C472&)\t(1495, 2250, \1c&HFFFFFF&)}a
+            Dialogue: 5,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(1074.65625, 1023.5)\bord2.5\blur2\fad(100, 100)\t(1495, 1495, \1c&HF1C472&)\t(1495, 2250, \1c&HFFFFFF&)}a
+            Dialogue: 6,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(1125.4296875, 1023.5)\bord0\blur0.75\fad(100, 100)\t(1735, 1735, \1c&HF1C472&)\t(1735, 2490, \1c&HFFFFFF&)}fai
+            Dialogue: 5,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(1125.4296875, 1023.5)\bord2.5\blur2\fad(100, 100)\t(1735, 1735, \1c&HF1C472&)\t(1735, 2490, \1c&HFFFFFF&)}fai
+            Dialogue: 6,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(1173.5859375, 1023.5)\bord0\blur0.75\fad(100, 100)\t(2085, 2085, \1c&HF1C472&)\t(2085, 2840, \1c&HFFFFFF&)}ry
+            Dialogue: 5,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(1173.5859375, 1023.5)\bord2.5\blur2\fad(100, 100)\t(2085, 2085, \1c&HF1C472&)\t(2085, 2840, \1c&HFFFFFF&)}ry
+            Dialogue: 6,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(1244.7734375, 1023.5)\bord0\blur0.75\fad(100, 100)\t(2295, 2295, \1c&HF1C472&)\t(2295, 3050, \1c&HFFFFFF&)}tale
+            Dialogue: 5,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(1244.7734375, 1023.5)\bord2.5\blur2\fad(100, 100)\t(2295, 2295, \1c&HF1C472&)\t(2295, 3050, \1c&HFFFFFF&)}tale
+            Dialogue: 6,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(1281.6796875, 1023.5)\bord0\blur0.75\fad(100, 100)}
+            Dialogue: 5,0:00:00.54,0:00:03.15,OP-E,,0,0,0,fx,{\an5\pos(1281.6796875, 1023.5)\bord2.5\blur2\fad(100, 100)}
+            """;
+
+        var items = _parser.ParseStream(ToStream(ssa), Encoding.UTF8);
+
+        Assert.Equal(24, items.Count);
+        Assert.All(items, i => Assert.True(i.ExcludeFromTranslation));
+        Assert.Equal(["It's"], items[2].PlaintextLines);
+        Assert.Equal(["sto"], items[6].PlaintextLines);
+        Assert.Equal(["ry"], items[8].PlaintextLines);
+    }
+
+    [Fact]
+    public void ParseStream_StackedDuplicateLayers_NotMarkedExcludedFromTranslation()
+    {
+        // Ordinary fansub shadow/glow/border duplicate layers: same (Style, Start, End) as each
+        // other, but only ONE distinct text value - not a karaoke syllable split.
+        var ssa = MinimalHeader + "\n" +
+                  "Dialogue: 0,0:00:01.00,0:00:04.00,Default,,0,0,0,,Hello\n" +
+                  "Dialogue: 1,0:00:01.00,0:00:04.00,Default,,0,0,0,,Hello\n" +
+                  "Dialogue: 2,0:00:01.00,0:00:04.00,Default,,0,0,0,,Hello\n";
+
+        var items = _parser.ParseStream(ToStream(ssa), Encoding.UTF8);
+
+        Assert.Equal(3, items.Count);
+        Assert.All(items, i => Assert.False(i.ExcludeFromTranslation));
+    }
+
+    [Fact]
+    public void ParseStream_TwoDistinctFragmentsSharingSameTiming_BelowThreshold_NotMarkedExcludedFromTranslation()
+    {
+        // Below the 3-distinct-fragment threshold: e.g. overlapping dual-speaker dialogue that
+        // happens to share a timestamp and style - must not be mistaken for karaoke.
+        var ssa = MinimalHeader + "\n" +
+                  "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Run!\n" +
+                  "Dialogue: 1,0:00:01.00,0:00:02.00,Default,,0,0,0,,Watch out!\n";
+
+        var items = _parser.ParseStream(ToStream(ssa), Encoding.UTF8);
+
+        Assert.Equal(2, items.Count);
+        Assert.All(items, i => Assert.False(i.ExcludeFromTranslation));
+    }
+
+    // ===== Staggered per-syllable karaoke (distinct outer timestamp per syllable) =====
+    // Some "Effector"-style karaoke rigs (verified against a real file: The Apothecary Diaries
+    // S02E01 ED, style ED1-R) give each syllable its own outer (Start, End) window instead of
+    // sharing one per lyric phrase - the per-syllable "hi-light" text layer, plus "lead-in"/
+    // "lead-out" glow-echo layers of the same letter, are chained back-to-back by Start time
+    // rather than by identical timestamps. The exact-match grouping above never catches this:
+    // every fragment forms its own group of one and is translated in isolation.
+
+    [Fact]
+    public void ParseStream_StaggeredPerSyllableKaraoke_AllMarkedExcludedFromTranslation()
+    {
+        // Real syllable timestamps and text from the reference file (ED1-R, "hi-light" layer):
+        // na/ze/ki/mi, chained with sub-second gaps between consecutive Start times.
+        var ssa = MinimalHeader + "\n" +
+                  "Dialogue: 10,0:22:16.29,0:22:16.46,ED1-R,hi-light,0,0,0,Effector [fx],{\\an5\\pos(513.45,55)}na\n" +
+                  "Dialogue: 10,0:22:16.46,0:22:16.63,ED1-R,hi-light,0,0,0,Effector [fx],{\\an5\\pos(562.35,55)}ze\n" +
+                  "Dialogue: 10,0:22:16.63,0:22:16.96,ED1-R,hi-light,0,0,0,Effector [fx],{\\an5\\pos(625.13,55)}ki\n" +
+                  "Dialogue: 10,0:22:16.96,0:22:17.13,ED1-R,hi-light,0,0,0,Effector [fx],{\\an5\\pos(686.91,55)}mi\n";
+
+        var items = _parser.ParseStream(ToStream(ssa), Encoding.UTF8);
+
+        Assert.Equal(4, items.Count);
+        Assert.All(items, i => Assert.True(i.ExcludeFromTranslation));
+    }
+
+    [Fact]
+    public void ParseStream_StaggeredKaraokeWithLongTailLeadOutLayer_StillGroupedByStartProximity()
+    {
+        // Modeled on the reference file's "lead-out" glow-echo layer: each fragment's own
+        // duration is long (a multi-second fade tail via inner \t() timing), but consecutive
+        // fragments' Start times are still closely spaced, matching the syllable cadence.
+        // Grouping must key off Start proximity, not End proximity, or these long individual
+        // durations would break the chain and let each single-letter echo through untranslated.
+        var ssa = MinimalHeader + "\n" +
+                  "Dialogue: 7,0:22:16.46,0:22:21.51,ED1-R,lead-out,0,0,0,Effector [fx],{\\an5\\move(501,55,501,25,4840,5040)}n\n" +
+                  "Dialogue: 7,0:22:16.63,0:22:21.68,ED1-R,lead-out,0,0,0,Effector [fx],{\\an5\\move(562,55,562,25,4840,5040)}z\n" +
+                  "Dialogue: 7,0:22:16.96,0:22:22.01,ED1-R,lead-out,0,0,0,Effector [fx],{\\an5\\move(625,55,625,25,4840,5040)}k\n";
+
+        var items = _parser.ParseStream(ToStream(ssa), Encoding.UTF8);
+
+        Assert.Equal(3, items.Count);
+        Assert.All(items, i => Assert.True(i.ExcludeFromTranslation));
+    }
+
+    [Fact]
+    public void ParseStream_SameStyleDialogueLinesWithGapsAboveThreshold_NotMarkedExcludedFromTranslation()
+    {
+        // Regression guard: genuinely separate consecutive dialogue lines (same style, 3+
+        // distinct texts) spaced more than the karaoke gap threshold apart must stay
+        // translatable - the broadened Start-proximity grouping must not sweep these in.
+        var ssa = MinimalHeader + "\n" +
+                  "Dialogue: 0,0:00:01.00,0:00:01.80,Default,,0,0,0,,Run!\n" +
+                  "Dialogue: 0,0:00:02.50,0:00:03.30,Default,,0,0,0,,Watch out!\n" +
+                  "Dialogue: 0,0:00:04.00,0:00:04.80,Default,,0,0,0,,Behind you!\n";
+
+        var items = _parser.ParseStream(ToStream(ssa), Encoding.UTF8);
+
+        Assert.Equal(3, items.Count);
+        Assert.All(items, i => Assert.False(i.ExcludeFromTranslation));
+    }
+
     // ===== Layer-omitted fallback (older Aegisub output) =====
 
     [Fact]

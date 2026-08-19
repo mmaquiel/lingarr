@@ -1,4 +1,5 @@
 .temp-data/
+/tmp/
 *.swp
 *.*~
 project.lock.json

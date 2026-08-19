@@ -177,6 +177,25 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
             {
                 throw;
             }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                // Connection failures and HttpClient.Timeout expiring surface here (not as
+                // TranslationResponseException, which only covers non-success HTTP status
+                // codes). A single slow/unreachable local AI response would otherwise fail
+                // the entire translation job instead of retrying like a 429 does.
+                if (attempt == _maxRetries)
+                {
+                    _logger.LogError(ex, "Network error. Max retries exhausted for text: {Text}", text);
+                    throw new TranslationException("Network error. Retry limit reached.", ex);
+                }
+
+                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
+
+                _logger.LogWarning(ex,
+                    "Network error contacting LocalAI. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
+                    delay, attempt, _maxRetries);
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unexpected error during translation attempt {Attempt}", attempt);

@@ -80,7 +80,9 @@ public class TranslationRequestService : ITranslationRequestService
                 Position = translationRequestLine.Position,
                 Source = translationRequestLine.Source,
                 Target = translationRequestLine.Target,
-                Service = translationRequestLine.Service
+                Service = translationRequestLine.Service,
+                StartTime = translationRequestLine.StartTime,
+                EndTime = translationRequestLine.EndTime
             })
             .ToListAsync();
         

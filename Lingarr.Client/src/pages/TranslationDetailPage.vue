@@ -92,8 +92,10 @@
                 <template #content>
                     <div class="border-accent hidden border-b font-bold md:grid md:grid-cols-12">
                         <div class="col-span-1 px-4 py-2 text-sm">#</div>
-                        <div class="col-span-4 px-4 py-2 text-sm">Source</div>
-                        <div class="col-span-5 px-4 py-2 text-sm">Target</div>
+                        <div class="col-span-1 px-4 py-2 text-sm">Start</div>
+                        <div class="col-span-1 px-4 py-2 text-sm">End</div>
+                        <div class="col-span-3 px-4 py-2 text-sm">Source</div>
+                        <div class="col-span-4 px-4 py-2 text-sm">Target</div>
                         <div class="col-span-2 px-4 py-2 text-sm">Service</div>
                     </div>
                     <div class="max-h-96 overflow-y-auto">
@@ -111,10 +113,16 @@
                             <div class="text-primary-content px-4 py-2 text-xs md:col-span-1">
                                 {{ line.position }}
                             </div>
-                            <div class="text-primary-content px-4 py-2 text-sm md:col-span-4">
+                            <div class="text-primary-content px-4 py-2 font-mono text-xs md:col-span-1">
+                                {{ formatTime(line.startTime) }}
+                            </div>
+                            <div class="text-primary-content px-4 py-2 font-mono text-xs md:col-span-1">
+                                {{ formatTime(line.endTime) }}
+                            </div>
+                            <div class="text-primary-content px-4 py-2 text-sm md:col-span-3">
                                 {{ line.source }}
                             </div>
-                            <div class="text-primary-content px-4 py-2 text-sm md:col-span-5">
+                            <div class="text-primary-content px-4 py-2 text-sm md:col-span-4">
                                 {{ line.target }}
                             </div>
                             <div
@@ -165,6 +173,16 @@ const progress = ref(0)
 const hubConnection = ref<Hub>()
 const latestPosition = ref<number>(0)
 
+const formatTime = (ms?: number | null): string => {
+    if (ms == null) return '-'
+    const hours = Math.floor(ms / 3600000)
+    const minutes = Math.floor((ms % 3600000) / 60000)
+    const seconds = Math.floor((ms % 60000) / 1000)
+    const millis = ms % 1000
+    const pad = (value: number, length = 2) => String(value).padStart(length, '0')
+    return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}.${pad(millis, 3)}`
+}
+
 const reversedLines = computed(() => (detail.value ? [...detail.value.lines].reverse() : []))
 
 const showProgress = computed(() => {
@@ -204,7 +222,9 @@ const handleLineTranslated = (line: ILineTranslated) => {
             position: line.position,
             source: line.source,
             target: line.target,
-            service: line.service ?? null
+            service: line.service ?? null,
+            startTime: line.startTime ?? null,
+            endTime: line.endTime ?? null
         })
         latestPosition.value = line.position
     }

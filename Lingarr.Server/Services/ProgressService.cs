@@ -44,7 +44,9 @@ public class ProgressService : IProgressService
         string source,
         string target,
         string? service = null,
-        LanguagePair? pair = null)
+        LanguagePair? pair = null,
+        int? startTime = null,
+        int? endTime = null)
     {
         var fallback = GetFallbackPair(pair);
         _dbContext.TranslationRequestLines.Add(new TranslationRequestLine
@@ -54,6 +56,8 @@ public class ProgressService : IProgressService
             Source = source,
             Target = target,
             Service = service,
+            StartTime = startTime,
+            EndTime = endTime,
             MatchedSource = fallback?.Source,
             MatchedTarget = fallback?.Target,
             Tier = fallback?.Tier
@@ -67,6 +71,8 @@ public class ProgressService : IProgressService
             Source = source,
             Target = target,
             Service = service,
+            StartTime = startTime,
+            EndTime = endTime,
             MatchedSource = fallback?.Source,
             MatchedTarget = fallback?.Target,
             Tier = fallback?.Tier.ToString()
@@ -86,6 +92,8 @@ public class ProgressService : IProgressService
                 Source = line.Source,
                 Target = line.Target,
                 Service = line.Service,
+                StartTime = line.StartTime,
+                EndTime = line.EndTime,
                 MatchedSource = fallback?.Source,
                 MatchedTarget = fallback?.Target,
                 Tier = fallback?.Tier
@@ -103,6 +111,8 @@ public class ProgressService : IProgressService
                 line.Source,
                 line.Target,
                 line.Service,
+                line.StartTime,
+                line.EndTime,
                 MatchedSource = fallback?.Source,
                 MatchedTarget = fallback?.Target,
                 Tier = fallback?.Tier.ToString()

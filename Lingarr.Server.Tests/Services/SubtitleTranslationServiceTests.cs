@@ -80,7 +80,7 @@ public class SubtitleTranslationServiceTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<string?>(),
-                It.IsAny<LanguagePair?>()))
+                It.IsAny<LanguagePair?>(), It.IsAny<int?>(), It.IsAny<int?>()))
             .Returns(Task.CompletedTask);
         progressServiceMock
             .Setup(p => p.EmitLines(It.IsAny<TranslationRequest>(), It.IsAny<List<TranslatedLineData>>()))
@@ -326,7 +326,7 @@ public class SubtitleTranslationServiceTests
         Assert.Equal(1, translatedCalls);
         harness.ProgressServiceMock.Verify(p => p.EmitLine(
             It.IsAny<TranslationRequest>(), 2, It.IsAny<string>(), It.IsAny<string>(),
-            It.IsAny<string?>(), It.IsAny<LanguagePair?>()), Times.Never);
+            It.IsAny<string?>(), It.IsAny<LanguagePair?>(), It.IsAny<int?>(), It.IsAny<int?>()), Times.Never);
         harness.ProgressServiceMock.Verify(p => p.Emit(It.IsAny<TranslationRequest>(), 100), Times.Once);
     }
 
@@ -364,7 +364,7 @@ public class SubtitleTranslationServiceTests
         Assert.Equal(["sto"], subtitles[1].TranslatedLines);
         harness.ProgressServiceMock.Verify(p => p.EmitLine(
             It.IsAny<TranslationRequest>(), 2, It.IsAny<string>(), It.IsAny<string>(),
-            It.IsAny<string?>(), It.IsAny<LanguagePair?>()), Times.Never);
+            It.IsAny<string?>(), It.IsAny<LanguagePair?>(), It.IsAny<int?>(), It.IsAny<int?>()), Times.Never);
         harness.ProgressServiceMock.Verify(p => p.Emit(It.IsAny<TranslationRequest>(), 100), Times.Once);
     }
 
@@ -557,7 +557,7 @@ public class SubtitleTranslationServiceTests
         progressServiceMock.Setup(p => p.Emit(It.IsAny<TranslationRequest>(), It.IsAny<int>())).Returns(Task.CompletedTask);
         progressServiceMock.Setup(p => p.EmitLine(
             It.IsAny<TranslationRequest>(), It.IsAny<int>(), It.IsAny<string>(),
-            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<LanguagePair?>())).Returns(Task.CompletedTask);
+            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<LanguagePair?>(), It.IsAny<int?>(), It.IsAny<int?>())).Returns(Task.CompletedTask);
 
         var service = new SubtitleTranslationService(
             [new TranslationServiceEntry("test", translationServiceMock.Object, null)],
@@ -631,7 +631,7 @@ public class SubtitleTranslationServiceTests
         progressServiceMock.Setup(p => p.Emit(It.IsAny<TranslationRequest>(), It.IsAny<int>())).Returns(Task.CompletedTask);
         progressServiceMock.Setup(p => p.EmitLine(
             It.IsAny<TranslationRequest>(), It.IsAny<int>(), It.IsAny<string>(),
-            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<LanguagePair?>())).Returns(Task.CompletedTask);
+            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<LanguagePair?>(), It.IsAny<int?>(), It.IsAny<int?>())).Returns(Task.CompletedTask);
 
         var service = new SubtitleTranslationService(
             [new TranslationServiceEntry("test", translationServiceMock.Object, null)],
@@ -683,7 +683,7 @@ public class SubtitleTranslationServiceTests
         progressServiceMock.Setup(p => p.Emit(It.IsAny<TranslationRequest>(), It.IsAny<int>())).Returns(Task.CompletedTask);
         progressServiceMock.Setup(p => p.EmitLine(
             It.IsAny<TranslationRequest>(), It.IsAny<int>(), It.IsAny<string>(),
-            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<LanguagePair?>())).Returns(Task.CompletedTask);
+            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<LanguagePair?>(), It.IsAny<int?>(), It.IsAny<int?>())).Returns(Task.CompletedTask);
 
         var service = new SubtitleTranslationService(
             [new TranslationServiceEntry("test", translationServiceMock.Object, null)],
@@ -890,7 +890,7 @@ public class SubtitleTranslationServiceTests
         progress.Setup(progressService => progressService.Emit(It.IsAny<TranslationRequest>(), It.IsAny<int>())).Returns(Task.CompletedTask);
         progress.Setup(progressService => progressService.EmitLine(
                 It.IsAny<TranslationRequest>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<string?>(), It.IsAny<LanguagePair?>()))
+                It.IsAny<string?>(), It.IsAny<LanguagePair?>(), It.IsAny<int?>(), It.IsAny<int?>()))
             .Returns(Task.CompletedTask);
         var service = new SubtitleTranslationService(
             [new TranslationServiceEntry("only", only.Object, null)],
@@ -917,7 +917,8 @@ public class SubtitleTranslationServiceTests
         // Assert
         progress.Verify(progressService => progressService.EmitLine(
             request, 1, "hi", "ni hao", "only",
-            It.Is<LanguagePair?>(pair => pair != null && pair.Source == "en" && pair.Target == "zh" && pair.Tier == MatchTier.NeutralEquivalent)),
+            It.Is<LanguagePair?>(pair => pair != null && pair.Source == "en" && pair.Target == "zh" && pair.Tier == MatchTier.NeutralEquivalent),
+            It.IsAny<int?>(), It.IsAny<int?>()),
             Times.Once);
     }
 

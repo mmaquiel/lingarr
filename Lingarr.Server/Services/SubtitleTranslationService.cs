@@ -186,7 +186,9 @@ public class SubtitleTranslationService
                     sourceText,
                     translatedText,
                     service,
-                    pair);
+                    pair,
+                    subtitle.StartTime,
+                    subtitle.EndTime);
             }
 
             iteration++;
@@ -364,7 +366,9 @@ public class SubtitleTranslationService
                         Source = string.Join(" ", stripSubtitleFormatting ? subtitle.PlaintextLines : subtitle.Lines),
                         Target = string.Join(" ", subtitle.TranslatedLines),
                         Service = entry.Service,
-                        Pair = entry.Pair
+                        Pair = entry.Pair,
+                        StartTime = subtitle.StartTime,
+                        EndTime = subtitle.EndTime
                     };
                 }).ToList();
                 await _progressService!.EmitLines(translationRequest, lineData);

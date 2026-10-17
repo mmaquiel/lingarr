@@ -63,6 +63,8 @@ export interface ISubtitleLineComparison {
     source: string
     target: string
     service?: string | null
+    startTime?: number | null
+    endTime?: number | null
 }
 
 export interface ILineTranslated {
@@ -71,6 +73,8 @@ export interface ILineTranslated {
     source: string
     target: string
     service?: string | null
+    startTime?: number | null
+    endTime?: number | null
 }
 
 export interface IActiveTranslation {

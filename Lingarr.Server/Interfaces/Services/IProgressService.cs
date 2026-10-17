@@ -22,7 +22,9 @@ public interface IProgressService
         string source,
         string target,
         string? service = null,
-        LanguagePair? pair = null);
+        LanguagePair? pair = null,
+        int? startTime = null,
+        int? endTime = null);
 
     /// <summary>
     /// Saves multiple translated lines to the database and broadcasts them via SignalR.

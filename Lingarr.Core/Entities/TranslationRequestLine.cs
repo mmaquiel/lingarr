@@ -10,6 +10,8 @@ public class TranslationRequestLine : BaseEntity
     public required string Source { get; set; }
     public required string Target { get; set; }
     public string? Service { get; set; }
+    public int? StartTime { get; set; }
+    public int? EndTime { get; set; }
     public string? MatchedSource { get; set; }
     public string? MatchedTarget { get; set; }
     public MatchTier? Tier { get; set; }

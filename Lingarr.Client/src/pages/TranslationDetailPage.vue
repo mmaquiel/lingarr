@@ -90,19 +90,19 @@
 
             <CardComponent v-if="reversedLines.length > 0" title="Translated Lines">
                 <template #content>
-                    <div class="border-accent hidden border-b font-bold md:grid md:grid-cols-12">
-                        <div class="col-span-1 px-4 py-2 text-sm">#</div>
-                        <div class="col-span-1 px-4 py-2 text-sm">Start</div>
-                        <div class="col-span-1 px-4 py-2 text-sm">End</div>
-                        <div class="col-span-3 px-4 py-2 text-sm">Source</div>
-                        <div class="col-span-4 px-4 py-2 text-sm">Target</div>
-                        <div class="col-span-2 px-4 py-2 text-sm">Service</div>
+                    <div class="border-accent hidden border-b font-bold md:grid md:grid-cols-[3.5rem_8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_7rem]">
+                        <div class="px-2 py-2 text-sm">#</div>
+                        <div class="px-2 py-2 text-sm">Start</div>
+                        <div class="px-2 py-2 text-sm">End</div>
+                        <div class="px-4 py-2 text-sm">Source</div>
+                        <div class="px-4 py-2 text-sm">Target</div>
+                        <div class="px-4 py-2 text-sm">Service</div>
                     </div>
                     <div class="max-h-96 overflow-y-auto">
                         <div
                             v-for="line in reversedLines"
                             :key="line.position"
-                            class="border-accent/30 grid grid-cols-1 gap-1 border-b transition-colors duration-500 last:border-b-0 md:grid-cols-12 md:gap-0"
+                            class="border-accent/30 grid grid-cols-1 gap-1 border-b transition-colors duration-500 last:border-b-0 md:grid-cols-[3.5rem_8rem_8rem_minmax(0,1fr)_minmax(0,1fr)_7rem] md:gap-0"
                             :class="
                                 line.position === latestPosition
                                     ? 'bg-accent/10'
@@ -110,23 +110,23 @@
                                       ? 'bg-accent/5'
                                       : ''
                             ">
-                            <div class="text-primary-content px-4 py-2 text-xs md:col-span-1">
+                            <div class="text-primary-content px-2 py-2 text-xs">
                                 {{ line.position }}
                             </div>
-                            <div class="text-primary-content px-4 py-2 font-mono text-xs md:col-span-1">
+                            <div class="text-primary-content px-2 py-2 font-mono text-sm">
                                 {{ formatTime(line.startTime) }}
                             </div>
-                            <div class="text-primary-content px-4 py-2 font-mono text-xs md:col-span-1">
+                            <div class="text-primary-content px-2 py-2 font-mono text-sm">
                                 {{ formatTime(line.endTime) }}
                             </div>
-                            <div class="text-primary-content px-4 py-2 text-sm md:col-span-3">
+                            <div class="text-primary-content px-4 py-2 text-sm">
                                 {{ line.source }}
                             </div>
-                            <div class="text-primary-content px-4 py-2 text-sm md:col-span-4">
+                            <div class="text-primary-content px-4 py-2 text-sm">
                                 {{ line.target }}
                             </div>
                             <div
-                                class="text-primary-content/70 truncate px-4 py-2 text-xs md:col-span-2">
+                                class="text-primary-content/70 truncate px-4 py-2 text-xs">
                                 {{ line.service ?? 'unknown' }}
                             </div>
                         </div>

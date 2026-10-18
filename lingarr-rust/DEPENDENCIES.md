@@ -13,7 +13,7 @@ Every crate in `Cargo.toml` `[workspace.dependencies]` with its reason. Agents d
 | tower-http | server | static files (web build), request tracing, gzip |
 | reqwest | providers, integrations, server (version check, image proxy) | HTTP client, rustls only |
 | serde, serde_json | all | (de)serialisation; JSON settings values and API payloads |
-| sea-orm, sea-orm-migration | db | ORM over SQLite/Postgres chosen at runtime (09 decision 15); portable migrations (09 decision 12, 10 §2) |
+| sea-orm, sea-orm-migration | db (sea-orm also server, jobs, integrations: entity queries) | ORM over SQLite/Postgres chosen at runtime (09 decision 15); portable migrations (09 decision 12, 10 §2) |
 | chrono | db, types, jobs, translation | timestamps; matches SeaORM `with-chrono` |
 | uuid | jobs | job ids |
 | croner | jobs | 5-field cron parsing for recurring jobs |

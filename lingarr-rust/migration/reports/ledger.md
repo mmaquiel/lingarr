@@ -1,6 +1,6 @@
 # Dispatch ledger
 
-Target: ~75 % Codex across all dispatches (docs/specs/10-execution-plan.md §4).
+Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; docs/specs/10-execution-plan.md §4). Tally so far (rows 1–26): Codex 14, Claude 12 (incl. row 26).
 
 | # | Task | Role | Kind | Workspace | Outcome |
 |---|---|---|---|---|---|
@@ -9,8 +9,28 @@ Target: ~75 % Codex across all dispatches (docs/specs/10-execution-plan.md §4).
 | 3 | f1-types | review | codex | wC | changes-required → spec narrowed (Q44) |
 | 4 | f5-ci | review | codex | wD | approve |
 | 5 | f2-core | impl | claude | wE | merged after fixes (#8) |
-| 6 | c1-contract | impl | claude | wF | running |
+| 6 | c1-contract | impl | claude | wF | merged after fixes |
 | 7 | f2-core | review | codex | wE | changes-required (5 findings: Q30 ids, Q34 coalescing, recovery listing, reporter race, fake factory) |
 | 8 | f2-core | fix | codex | wE | done, merged |
-| 9 | f3-db | impl | codex | wG | running |
-| 10 | f4-server | impl | codex | wH | running |
+| 9 | f3-db | impl | codex | wG | merged after fixes |
+| 10 | f4-server | impl | codex | wH | merged (review nit carried into w1-http) |
+| 11 | w1-subtitles | impl | codex | wJ | merged |
+| 12 | f3-db | review | claude | wG | changes-required (frozen baseline, change detection, cache lock, bulk timestamps, hard links) |
+| 13 | w1-subtitles | review | codex | wJ | approve |
+| 14 | w1-languages | impl | codex | wK | done; review waits for Codex quota |
+| 15 | w1-providers | impl | codex | wM | merged after fixes |
+| 16 | f3-db | fix | codex | wG | done |
+| 17 | w1-providers | review | claude | wM | changes-required (Gemini token cap, Anthropic schema descriptions, 3 nits) |
+| 18 | w1-jobs | impl | codex | wN | merged after fixes |
+| 19 | f4-server | review | claude | wH | changes-required → Postgres defaults kept strict (08), nits carried over (Claude instead of Codex: Codex quota low) |
+| 20 | c1-contract | review | claude | wF | changes-required (signup cascade, allow-list gaps, auth-disabled, dead hub) |
+| 21 | w1-providers | fix | claude | wM | done |
+| 22 | c1-contract | fix | claude | wF | done, merged |
+| 23 | w1-web-shell | impl | claude | wP | merged; Codex review pending (quota) |
+| 24 | w1-jobs | review | claude | wN | changes-required (shutdown vs cancel, lock renewal, DB errors, scheduler tx, 2 nits) |
+| 25 | w1-jobs | fix | claude | wN | done, merged |
+| 26 | w1-http | impl | codex→claude | wQ | stopped before any change (Codex 3 % left, then Claude 5h at 82 %); worktree kept, restart after quota reset |
+| 27 | w1-http | impl | codex | wQ | restarted on Codex after quota reset |
+| 28 | w1-integrations | impl | codex | wR | running |
+| 29 | w1-languages | review | claude | wK | running |
+| 30 | w1-web-shell | review | codex | wP | running (post-merge) |

@@ -121,16 +121,15 @@ Each crate has **one owning agent per wave**. Shared files (`Cargo.toml`, `Cargo
 | **Reviewer** | a fresh agent (never the implementer), kind assigned per task in §5 | checks the branch against the brief, the spec sections and the original C#/Vue code; reports findings, doesn’t edit |
 | **User** | you | approves wave gates, answers escalations and approval prompts, decides open decisions |
 
-### Agent mix: ~75 % Codex
+### Agent mix: about even
 
-To keep Claude quota for the orchestrator and the few tasks where it matters most, **about 75 % of all dispatched agents (implementers and reviewers together) are Codex.**
+**User decision (2026-10-19): spread the work evenly between Codex and Claude when possible and when quotas allow it.** This replaces the original ~75 % Codex target.
 
-- **Claude implements 6 of the 25 tasks**, the ones that need the most interpretation or that everything else depends on: F2 (`core` traits), C1 (contract recording), W1-web-shell, W2-pipeline, W2-web-settings, W3-e2e (it needs the Chrome DevTools MCP, which the Claude setup has).
-- **Claude reviews 6 tasks**, the highest-risk Codex work: F3 (db layer), W1-jobs, W1-http (auth/security), W1-providers, W2-automation, W2-api.
-- **Codex does everything else:** the other 19 implementations and the other 19 reviews, Claude’s 6 tasks included, so Claude’s work always gets a cross-kind review.
-- Total: 12 of 50 dispatches are Claude (24 %), 38 are Codex (76 %). Fix loops reuse the existing agent and count as no new dispatch.
+- The task tables in §5 name the planned kind per task; the orchestrator may swap a task to the other kind to keep the running tally near 50/50 or to work around an exhausted quota.
+- Every task still gets a **cross-kind review** where possible (a Claude implementation gets a Codex review and vice versa). When the other kind has no quota, a fresh agent of the same kind reviews, and the ledger notes it.
+- Fix loops reuse the reviewed worktree; a fixer counts as a dispatch of its kind.
 - The orchestrator keeps its own Claude usage low: it reads reports and gate output, not full transcripts or diffs (that is the reviewer’s job), and uses `herdr agent read` only when an agent is blocked or stalled.
-- **Rebalancing:** the orchestrator keeps a dispatch tally in `migration/reports/ledger.md` (task, role, kind, outcome). If Claude’s share goes above ~30 %, or a Codex task needs a second fix loop because of spec interpretation, the orchestrator tells the user and proposes the swap instead of making it on its own.
+- **Tally:** the orchestrator keeps a dispatch tally in `migration/reports/ledger.md` (task, role, kind, outcome) and balances the next dispatches from it.
 
 **Concurrency:** at most **4 implementers + 2 reviewers** running at once. More than that mostly produces merge conflicts and more for the orchestrator to read.
 

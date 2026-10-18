@@ -19,6 +19,12 @@ allow = [
     "BSL-1.0",
 ]
 
+[advisories]
+ignore = [
+    # `paste` is unmaintained (no vulnerability); it comes only through the pinned leptos =0.8.22 (09 decision 13). Revisit on a leptos upgrade.
+    { id = "RUSTSEC-2024-0436", reason = "unmaintained proc-macro pulled in by leptos 0.8; no fix available on the pinned version" },
+]
+
 [bans]
 multiple-versions = "warn"
 deny = ["openssl", "openssl-sys", "native-tls"]

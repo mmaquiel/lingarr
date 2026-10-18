@@ -7,3 +7,28 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+lingarr-types.workspace = true
+leptos.workspace = true
+leptos_router.workspace = true
+gloo-net.workspace = true
+wasm-bindgen.workspace = true
+console_error_panic_hook.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+
+[dependencies.web-sys]
+workspace = true
+features = [
+    "Document",
+    "Element",
+    "DomTokenList",
+    "Event",
+    "EventSource",
+    "EventSourceInit",
+    "HtmlElement",
+    "Location",
+    "MessageEvent",
+    "Storage",
+    "Window",
+]

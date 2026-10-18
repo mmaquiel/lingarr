@@ -9,7 +9,7 @@
 | `BASE_PATH` | unset | URL prefix (e.g. `/lingarr`): all routes (API incl. the `/api/events` stream, static, SPA) are served below it; injected `<base href="/lingarr/">` in `index.html`. Trailing `/` trimmed. |
 | `MAX_CONCURRENT_JOBS` | `1` | Worker count of the job runner. |
 | `DB_CONNECTION` | `sqlite` | `sqlite`, `postgres`/`postgresql`. `mysql` (supported by the original) is rejected at startup with a clear error (09 decision 15). |
-| `DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD` | Postgres: `Lingarr.Postgres / 5432 / …` | Required connection parts for postgres. |
+| `DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD` | Postgres: host `Lingarr.Postgres`, port `5432`; database, username and password have **no default** | Required connection parts for postgres. **Decided:** the original defaulted to `Lingarr / Lingarr / Secret1234`; the Rust app requires them explicitly (no hard-coded secret; installs start from a fresh database anyway, 09 decision 12). |
 | `SQLITE_DB_PATH` | `local.db` | Relative → `/app/config/<value>`; absolute is used as is. Foreign keys ON. SQLite connections must set WAL mode, busy timeout (120 s) and `synchronous=NORMAL`. |
 | ~~`DB_HANGFIRE_SQLITE_PATH`~~ | – | **Dropped**: jobs live in the app database (09 decision 3). Ignore it if set. |
 | `ENCRYPTION_KEYS` | `/app/config/keys` | Directory holding the AES-256-GCM key file (09 decision 5; 07 §Behaviours). Created on first start if missing. Must be stable across restarts, or encrypted settings read as empty and must be re-entered. (The original lower-cased this path; don’t.) |

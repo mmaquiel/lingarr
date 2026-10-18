@@ -30,3 +30,7 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 24 | w1-jobs | review | claude | wN | changes-required (shutdown vs cancel, lock renewal, DB errors, scheduler tx, 2 nits) |
 | 25 | w1-jobs | fix | claude | wN | done, merged |
 | 26 | w1-http | impl | codex→claude | wQ | stopped before any change (Codex 3 % left, then Claude 5h at 82 %); worktree kept, restart after quota reset |
+| 27 | w1-http | impl | codex | wQ | restarted on Codex after quota reset |
+| 28 | w1-integrations | impl | codex | wR | running |
+| 29 | w1-languages | review | claude | wK | running |
+| 30 | w1-web-shell | review | codex | wP | running (post-merge) |

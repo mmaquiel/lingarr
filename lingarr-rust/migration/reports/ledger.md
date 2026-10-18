@@ -37,5 +37,6 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 31 | w1-languages | fix | codex | wK | done (+ XK correction), merged |
 | 32 | w1-web-shell | fix | claude | wP | done, merged (60 tests; found A2 error-message bug) |
 | 33 | w1-integrations | review | claude | wR | changes-required (2 should-fix: timeouts/HTTP in tx, image path traversal; 2 nits) |
-| 34 | w1-http | review | claude | wQ | running |
-| 35 | w1-integrations | fix | codex | wR | running |
+| 34 | w1-http | review | claude | wQ | changes-required (symlinked dirs; no SettingUpdate for secrets; 5 nits) |
+| 35 | w1-integrations | fix | codex | wR | done, merged (one unreproduced test failure under load in the first full CI run; 6 reruns green, watch) |
+| 36 | w1-http | fix | claude | wQ | running |

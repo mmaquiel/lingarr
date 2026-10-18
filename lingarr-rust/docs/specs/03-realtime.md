@@ -28,7 +28,7 @@
 
 | Event | Payload | When |
 |---|---|---|
-| `SettingUpdate` | `{key, value}` | When Radarr (resp. Sonarr) url+key become complete: `{key:"radarr_settings_completed"|"sonarr_settings_completed", value:"true"}` |
+| `SettingUpdate` | `{key, value}` | For every changed **non-secret** setting, including derived writes (e.g. `radarr_settings_completed:"true"` when Radarr url+key become complete, or `use_batch_translation:"false"` from the Q9 reaction). Encrypted keys never produce an event (no value, not even `""`). The original sent only the `*_settings_completed` case; the extra events are additive (01 G4 overwrites the local value). |
 
 ### Topic `job-progress`
 

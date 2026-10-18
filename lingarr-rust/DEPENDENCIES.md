@@ -6,15 +6,14 @@ Every crate in `Cargo.toml` `[workspace.dependencies]` with its reason. Agents d
 |---|---|---|
 | tokio | server, jobs, media, translation | async runtime; `process` for ffmpeg, `fs` for subtitle files |
 | tokio-util | jobs, translation | `CancellationToken` for job/request cancellation |
-| tokio-stream | server | `BroadcastStream` to turn the event bus into SSE |
 | futures | several | `Stream`/`StreamExt` and join helpers |
 | axum | server | HTTP server, routing, SSE responses |
 | axum-extra | server | signed session cookie (`cookie-signed`), no session store |
 | tower-http | server | static files (web build), request tracing, gzip |
-| reqwest | providers, integrations, server (version check, image proxy) | HTTP client, rustls only |
+| reqwest | providers, integrations, server (version check, image proxy) | HTTP client, rustls only; the `cookies` feature only as a server dev-dependency (test cookie jar) |
 | serde, serde_json | all | (de)serialisation; JSON settings values and API payloads |
 | sea-orm, sea-orm-migration | db (sea-orm also server, jobs, integrations: entity queries) | ORM over SQLite/Postgres chosen at runtime (09 decision 15); portable migrations (09 decision 12, 10 §2) |
-| chrono | db, types, jobs, translation | timestamps; matches SeaORM `with-chrono` |
+| chrono | db, types, jobs, translation, server, integrations | timestamps; matches SeaORM `with-chrono` |
 | uuid | jobs | job ids |
 | croner | jobs | 5-field cron parsing for recurring jobs |
 | thiserror | libraries | error enums |
@@ -32,5 +31,5 @@ Every crate in `Cargo.toml` `[workspace.dependencies]` with its reason. Agents d
 | gloo-net | web | fetch + EventSource |
 | web-sys, wasm-bindgen | web | browser APIs (localStorage, base URI, downloads) |
 | console_error_panic_hook | web | readable panic messages in the browser console |
-| wiremock (dev) | providers, integrations | HTTP mocks |
-| tempfile (dev) | subtitles, media, db | temp dirs/files in tests |
+| wiremock (dev) | providers, integrations, server | HTTP mocks |
+| tempfile (dev) | subtitles, media, db, server | temp dirs/files in tests |

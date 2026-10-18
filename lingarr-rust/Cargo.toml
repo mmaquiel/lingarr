@@ -58,7 +58,6 @@ lingarr-translation = { path = "crates/translation" }
 # runtime / server
 tokio = { version = "1.53", default-features = false, features = ["rt-multi-thread", "macros", "fs", "process", "signal", "time", "sync", "io-util", "net"] }
 tokio-util = { version = "0.7", default-features = false, features = ["rt"] }
-tokio-stream = { version = "0.1", default-features = false, features = ["sync"] }
 futures = { version = "0.3", default-features = false, features = ["std"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio", "tracing", "macros"] }
 axum-extra = { version = "0.12", default-features = false, features = ["cookie-signed"] }

@@ -1,0 +1,12 @@
+# w1-jobs-fix: address the w1-jobs review
+
+Crate: `crates/jobs`. Branch `rm/w1-jobs` (checked out here; commit on it). Read `migration/briefs/w1-jobs.md`, `migration/reports/w1-jobs.md`, `migration/reports/w1-jobs.review.md`. Fix every finding as decided:
+
+1. **Shutdown ≠ cancel** (blocking): give each running job two signals: the user-cancel token (what `JobContext` exposes; jobs check it) and a separate shutdown token. Shutdown must also stop the job's work: fire the job's context token, but record the run as **interrupted**, not Cancelled: leave the row `Processing` (no final DB state, no final `JobStateUpdated`), release the lock, so startup recovery treats it as an orphan (04 §Startup step 3). Expose the distinction so handlers can tell them apart (e.g. `JobContext::is_shutdown()`; document it for TranslationJob: on shutdown keep the request status as is). Jobs claimed while shutdown is in progress must not start: stop claiming first, and put any claimed-but-not-started job back to `Enqueued`. Tests for both.
+2. **Lock renewal**: the heartbeat (30 s) also extends `locked_until = now + timeout` for locks this worker owns (owner-checked update). A lock is only stale when its owner stopped renewing. Test: a long job holding its lock past `timeout` is not taken over.
+3. **DB errors mid-execute**: no early `?` that skips finalisation. Structure `execute` so the final state is decided once and always persisted with a retry loop (bounded, logging); lock release always attempted; event published only for the state actually stored; if the final write still fails, leave the row Processing (an orphan for restart) and publish nothing final. Test with an injected failure (a test hook on the store layer is fine).
+4. **Scheduler**: one transaction per registration; on failure log it and still advance that row's `next_run_at` (in its own write) so it doesn't fail every tick. Test with one bad registration among good ones.
+5. **Coalescing scan** (nit): add a SQL `LIKE` prefilter on the serialized key before decoding, plus a comment pointing at the future schema follow-up (a dedicated `unique_key` column; record it under Requested changes).
+6. **`current_job_id`** (nit): drop the args heuristic; use only `recurring_job_id` / `last_job_id`.
+
+Off limits: only `crates/jobs` and the w1-jobs report. Done when `./ci.sh --quick -p lingarr-jobs` passes with Postgres exercised; append `## Review fixes` to the report; commit as `fix(jobs): address w1-jobs review`.

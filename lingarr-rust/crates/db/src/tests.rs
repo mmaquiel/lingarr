@@ -810,3 +810,291 @@ async fn schema_indexes_and_column_contract() {
         );
     }
 }
+
+// 07 version 1; 09 decision 12: catalogue drift requires a numbered migration.
+#[test]
+fn frozen_seed_catalogue_matches_defaults() {
+    assert_eq!(
+        migration::m0001_baseline::SEEDS,
+        DEFAULTS,
+        "Settings catalogue drift: add an m000N migration for the change; keep m0001 frozen and update this test to compare the cumulative seeds"
+    );
+}
+
+async fn assert_entity_columns<E: EntityTrait>(db: &sea_orm::DatabaseConnection, entity: E) {
+    use sea_orm::{ColumnTrait, Iden, Iterable, Statement};
+    use std::collections::BTreeMap;
+    let table = entity.table_name();
+    let backend = db.get_database_backend();
+    let statement = if backend == DbBackend::Sqlite {
+        Statement::from_string(backend, format!("PRAGMA table_info(\"{table}\")"))
+    } else {
+        Statement::from_sql_and_values(
+            backend,
+            "SELECT column_name, is_nullable, column_default FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1",
+            [table.into()],
+        )
+    };
+    let mut actual = BTreeMap::new();
+    for row in db.query_all_raw(statement).await.unwrap() {
+        let (name, nullable, default) = if backend == DbBackend::Sqlite {
+            (
+                row.try_get::<String>("", "name").unwrap(),
+                row.try_get::<i32>("", "notnull").unwrap() == 0,
+                row.try_get::<Option<String>>("", "dflt_value").unwrap(),
+            )
+        } else {
+            (
+                row.try_get::<String>("", "column_name").unwrap(),
+                row.try_get::<String>("", "is_nullable").unwrap() == "YES",
+                row.try_get::<Option<String>>("", "column_default").unwrap(),
+            )
+        };
+        if matches!(name.as_str(), "created_at" | "updated_at") {
+            assert_eq!(
+                default.as_deref(),
+                Some("CURRENT_TIMESTAMP"),
+                "{table}.{name} default"
+            );
+        }
+        actual.insert(name, nullable);
+    }
+    let expected = E::Column::iter()
+        .map(|column| (column.to_string(), column.def().is_null()))
+        .collect::<BTreeMap<_, _>>();
+    assert_eq!(
+        actual, expected,
+        "{backend:?} {table}: column/nullability drift requires an m000N migration"
+    );
+}
+
+// 07 §Tables: inspect both engines, comparing every entity column and nullability.
+#[tokio::test]
+async fn migrated_columns_match_all_entities() {
+    for db in testing::test_databases().await.unwrap() {
+        assert_entity_columns(db.db(), settings::Entity).await;
+        assert_entity_columns(db.db(), movies::Entity).await;
+        assert_entity_columns(db.db(), shows::Entity).await;
+        assert_entity_columns(db.db(), seasons::Entity).await;
+        assert_entity_columns(db.db(), episodes::Entity).await;
+        assert_entity_columns(db.db(), images::Entity).await;
+        assert_entity_columns(db.db(), path_mappings::Entity).await;
+        assert_entity_columns(db.db(), translation_requests::Entity).await;
+        assert_entity_columns(db.db(), translation_request_events::Entity).await;
+        assert_entity_columns(db.db(), translation_request_lines::Entity).await;
+        assert_entity_columns(db.db(), statistics::Entity).await;
+        assert_entity_columns(db.db(), daily_statistics::Entity).await;
+        assert_entity_columns(db.db(), users::Entity).await;
+        assert_entity_columns(db.db(), jobs::Entity).await;
+        assert_entity_columns(db.db(), recurring_jobs::Entity).await;
+        assert_entity_columns(db.db(), job_locks::Entity).await;
+    }
+}
+
+// 07 §Behaviours: raw writes compare stored bytes, including secret keys and envelopes.
+#[tokio::test]
+async fn raw_secret_writes_report_changes() {
+    for db in testing::test_databases().await.unwrap() {
+        let dir = tempfile::tempdir().unwrap();
+        let encryptor = Encryptor::new(dir.path()).unwrap();
+        let store = DbSettingsStore::new(db.db().clone(), encryptor.clone());
+        assert_eq!(
+            store
+                .set("radarr_api_key", "abc")
+                .await
+                .unwrap()
+                .unwrap()
+                .previous,
+            ""
+        );
+        assert!(store.set("radarr_api_key", "abc").await.unwrap().is_none());
+        assert_eq!(
+            store
+                .set("radarr_api_key", "legacy")
+                .await
+                .unwrap()
+                .unwrap()
+                .previous,
+            "abc"
+        );
+        let values = [
+            ("radarr_api_key".into(), "".into()),
+            ("sonarr_api_key".into(), "plain".into()),
+        ]
+        .into();
+        let changes = store.set_many(&values).await.unwrap();
+        assert_eq!(
+            changes
+                .iter()
+                .map(|c| (c.key.as_str(), c.previous.as_str()))
+                .collect::<Vec<_>>(),
+            [("radarr_api_key", "legacy"), ("sonarr_api_key", "")]
+        );
+        assert!(store.set_many(&values).await.unwrap().is_empty());
+        let a = encryptor.encrypt("same").unwrap();
+        let b = encryptor.encrypt("same").unwrap();
+        store.set("api_key", &a).await.unwrap();
+        assert_eq!(store.set("api_key", &b).await.unwrap().unwrap().previous, a);
+        // The encrypted API alone deduplicates equal plaintext with distinct nonces.
+        assert!(
+            store
+                .set_encrypted("api_key", "same")
+                .await
+                .unwrap()
+                .is_none()
+        );
+    }
+}
+
+// 07 §Behaviours; 04 execution model: cached reads stay cheap during blocked writes.
+#[tokio::test]
+async fn cached_reads_do_not_wait_for_blocked_writes() {
+    use sea_orm::{QuerySelect, SqliteTransactionMode, TransactionOptions, TransactionTrait};
+    use std::time::Duration;
+    for db in testing::test_databases().await.unwrap() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = DbSettingsStore::new(db.db().clone(), Encryptor::new(dir.path()).unwrap());
+        assert_eq!(
+            store.get("theme").await.unwrap().as_deref(),
+            Some("lingarr")
+        );
+        assert_eq!(store.get("locale").await.unwrap().as_deref(), Some("en"));
+        let blocker = db
+            .begin_with_options(TransactionOptions {
+                sqlite_transaction_mode: Some(SqliteTransactionMode::Immediate),
+                ..Default::default()
+            })
+            .await
+            .unwrap();
+        if db.get_database_backend() == DbBackend::Postgres {
+            settings::Entity::find_by_id("theme")
+                .lock_exclusive()
+                .one(&blocker)
+                .await
+                .unwrap()
+                .unwrap();
+        }
+        let write = store.set("theme", "dark");
+        tokio::pin!(write);
+        assert!(
+            tokio::time::timeout(Duration::from_millis(100), &mut write)
+                .await
+                .is_err()
+        );
+        for (key, expected) in [("theme", "lingarr"), ("locale", "en")] {
+            assert_eq!(
+                tokio::time::timeout(Duration::from_millis(250), store.get(key))
+                    .await
+                    .expect("cached read waited behind a blocked write")
+                    .unwrap()
+                    .as_deref(),
+                Some(expected)
+            );
+        }
+        blocker.rollback().await.unwrap();
+        assert!(write.await.unwrap().is_some());
+        assert_eq!(store.get("theme").await.unwrap().as_deref(), Some("dark"));
+        assert_eq!(store.get("locale").await.unwrap().as_deref(), Some("en"));
+    }
+}
+
+// 07 §Behaviours: a cache miss waiting for a DB connection cannot block cache hits.
+#[tokio::test]
+async fn cached_reads_do_not_wait_for_cache_misses() {
+    use sea_orm::TransactionTrait;
+    use std::time::Duration;
+    for db in testing::test_databases().await.unwrap() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = DbSettingsStore::new(db.db().clone(), Encryptor::new(dir.path()).unwrap());
+        store.get("theme").await.unwrap();
+        let transactions = futures::future::join_all((0..10).map(|_| db.begin())).await;
+        let miss = store.get("locale");
+        tokio::pin!(miss);
+        assert!(
+            tokio::time::timeout(Duration::from_millis(100), &mut miss)
+                .await
+                .is_err()
+        );
+        assert_eq!(
+            tokio::time::timeout(Duration::from_millis(250), store.get("theme"))
+                .await
+                .expect("cached read waited behind a cache miss")
+                .unwrap()
+                .as_deref(),
+            Some("lingarr")
+        );
+        for transaction in transactions {
+            transaction.unwrap().rollback().await.unwrap();
+        }
+        assert_eq!(miss.await.unwrap().as_deref(), Some("en"));
+    }
+}
+
+// 07 §Behaviours: bulk inserts bypass hooks and receive database timestamps.
+#[tokio::test]
+async fn bulk_inserts_receive_default_timestamps() {
+    async fn database_now(db: &sea_orm::DatabaseConnection) -> chrono::DateTime<Utc> {
+        db.query_one_raw(sea_orm::Statement::from_string(
+            db.get_database_backend(),
+            "SELECT CURRENT_TIMESTAMP AS now",
+        ))
+        .await
+        .unwrap()
+        .unwrap()
+        .try_get("", "now")
+        .unwrap()
+    }
+    for db in testing::test_databases().await.unwrap() {
+        // Compare clocks within each engine: the Postgres container can differ from the host.
+        let before = database_now(db.db()).await;
+        let parent = show(&db).await;
+        let season = seasons::ActiveModel {
+            show_id: Set(parent.id),
+            season_number: Set(1),
+            ..Default::default()
+        }
+        .insert(db.db())
+        .await
+        .unwrap();
+        episodes::Entity::insert_many((1..=2).map(|n| episodes::ActiveModel {
+            sonarr_id: Set(n),
+            episode_number: Set(n),
+            title: Set(format!("Episode {n}")),
+            season_id: Set(season.id),
+            ..Default::default()
+        }))
+        .exec(db.db())
+        .await
+        .unwrap();
+        users::Entity::insert_many((1..=2).map(|n| users::ActiveModel {
+            username: Set(format!("User {n}")),
+            password_hash: Set("hash".into()),
+            ..Default::default()
+        }))
+        .exec(db.db())
+        .await
+        .unwrap();
+        let after = database_now(db.db()).await;
+        let episodes = episodes::Entity::find().all(db.db()).await.unwrap();
+        assert_eq!(episodes.len(), 2);
+        for episode in episodes {
+            assert!(
+                (before..=after).contains(&episode.created_at),
+                "{:?}: episode timestamp {} outside {before}..={after}",
+                db.get_database_backend(),
+                episode.created_at
+            );
+            assert_eq!(episode.created_at, episode.updated_at);
+        }
+        let users = users::Entity::find().all(db.db()).await.unwrap();
+        assert_eq!(users.len(), 2);
+        for user in users {
+            assert!(
+                (before..=after).contains(&user.created_at),
+                "{:?}: user timestamp {} outside {before}..={after}",
+                db.get_database_backend(),
+                user.created_at
+            );
+        }
+    }
+}

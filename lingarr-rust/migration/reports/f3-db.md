@@ -51,3 +51,20 @@ Validation:
 - `git diff --check` — PASS.
 
 Ported tests: none named by the brief; tests above were written against 07/08 and the merged core contracts.
+
+## Review fixes
+
+Status: done. All five findings in `f3-db.review.md` are addressed according to `f3-db-fix.md`; no decisions are blocked.
+
+- Froze `m0001_baseline` as explicit table, column, cascade FK, and index definitions, plus a literal settings seed list. The migration has no dependency on live entities or the core catalogue. A drift test compares the frozen seeds with `DEFAULTS` and directs future authors to add an `m000N` migration. Schema introspection compares every column and its nullability for all 16 entities using SQLite `PRAGMA table_info` and PostgreSQL `information_schema.columns`.
+- Raw `set`/`set_many` compare stored values directly without decrypting or logging decryption warnings; only `set_encrypted` compares plaintext. Regression coverage includes plaintext secret values, multi-key writes, repeated raw values, distinct envelopes containing the same plaintext, and encrypted plaintext deduplication.
+- Replaced the async cache mutex held across DB work with a short synchronous mutex. Cache misses capture a per-key generation, release the lock before querying, and populate only if the generation is unchanged. Successful commits bump generations and invalidate only written keys. Tests cover stale population after invalidation, cached reads during blocked SQLite/PostgreSQL writes, and cached reads while a miss waits for an exhausted connection pool.
+- Added `CURRENT_TIMESTAMP` defaults for every `created_at`/`updated_at` column in the frozen baseline and documented bulk inserts beside the bulk-update rule. Introspection verifies every timestamp default. `insert_many` without timestamps succeeds for episodes and created-only users on both engines; timestamp bounds use each database's clock to avoid host/container clock skew.
+- Added an injectable hard-link operation and the requested fallback for unsupported/permission errors: exclusively create the final key file, write it, and sync it. Tests force both error kinds and check the 32-byte key, 0600 mode, restart/decryption round-trip, and temporary-file cleanup. The hard-link path retains atomic complete-file publication; the fallback uses exclusive creation without overwriting an existing key.
+
+Validation:
+
+- `./ci.sh --quick -p lingarr-db` — PASS: formatting, Clippy with warnings denied, all 22 tests, and doc tests. Database tests exercised SQLite and PostgreSQL at `postgres://lingarr:lingarr@127.0.0.1:55432/lingarr` (the CI default from `dev/db.compose.yml`).
+- `git diff --check` — PASS.
+
+Only `crates/db` and this report were changed. The uncommitted fix brief is excluded from the commit. No dependencies were added.

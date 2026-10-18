@@ -17,10 +17,18 @@ fn random_bytes(bytes: &mut [u8]) -> Result<()> {
 }
 
 impl Encryptor {
-    /// Load the stable key, or atomically publish a new 0600 key file. Concurrent
-    /// initializers see either no key or the complete key, never a partial write.
+    /// Load the stable key, or publish a new 0600 key file. Hard links publish
+    /// atomically; filesystems without them use exclusive creation and sync.
     pub fn new(directory: impl AsRef<Path>) -> Result<Self> {
-        let directory = directory.as_ref();
+        Self::new_with_link(directory.as_ref(), |source, target| {
+            fs::hard_link(source, target)
+        })
+    }
+
+    fn new_with_link(
+        directory: &Path,
+        hard_link: impl FnOnce(&Path, &Path) -> std::io::Result<()>,
+    ) -> Result<Self> {
         fs::create_dir_all(directory)?;
         let path = directory.join("lingarr.key");
         let key = match fs::read(&path) {
@@ -41,9 +49,25 @@ impl Encryptor {
                     let mut file = options.open(&temporary)?;
                     file.write_all(&key)?;
                     file.sync_all()?;
-                    match fs::hard_link(&temporary, &path) {
+                    match hard_link(&temporary, &path) {
                         Ok(()) => Ok(()),
                         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+                        Err(e)
+                            if matches!(
+                                e.kind(),
+                                std::io::ErrorKind::Unsupported
+                                    | std::io::ErrorKind::PermissionDenied
+                            ) =>
+                        {
+                            match options.open(&path) {
+                                Ok(mut file) => {
+                                    file.write_all(&key)?;
+                                    file.sync_all()
+                                }
+                                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+                                Err(e) => Err(e),
+                            }
+                        }
                         Err(e) => Err(e),
                     }
                 })();
@@ -98,5 +122,41 @@ impl Encryptor {
             );
         }
         result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // 08 ENCRYPTION_KEYS: first start also works on filesystems without hard links.
+    #[test]
+    fn key_creation_without_hard_links() {
+        for kind in [
+            std::io::ErrorKind::Unsupported,
+            std::io::ErrorKind::PermissionDenied,
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let encryptor = Encryptor::new_with_link(dir.path(), |_, _| Err(kind.into())).unwrap();
+            let path = dir.path().join("lingarr.key");
+            assert_eq!(fs::read(&path).unwrap().len(), 32);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                assert_eq!(
+                    fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+                    0o600
+                );
+            }
+            let value = encryptor.encrypt("secret").unwrap();
+            assert_eq!(
+                Encryptor::new(dir.path())
+                    .unwrap()
+                    .decrypt("api_key", &value)
+                    .as_deref(),
+                Some("secret")
+            );
+            assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+        }
     }
 }

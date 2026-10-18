@@ -1,6 +1,7 @@
 //! Hand-written persistence entities (07 §Tables and §Job tables).
 // ActiveModel insert/save/update owns the timestamps. Bulk query-builder updates must
 // explicitly set updated_at because SeaORM does not run per-row hooks for them.
+// Bulk inserts without timestamps receive CURRENT_TIMESTAMP database defaults.
 macro_rules! timestamp_behavior {
     ($model:ty) => {
         #[sea_orm::entity::prelude::async_trait::async_trait]

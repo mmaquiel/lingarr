@@ -24,10 +24,10 @@ ICU data fallback drops default scripts and terminates some scripts at `und`; th
 
 | Kind | Differing inputs |
 | --- | ---: |
-| Validity | 30 |
-| Normalized | 31 |
-| EnglishName | 107 |
-| ParentChain | 190 |
+| Validity | 34 |
+| Normalized | 35 |
+| EnglishName | 111 |
+| ParentChain | 193 |
 | Picker | 229 |
 
 ## Common subtitle languages
@@ -84,6 +84,7 @@ All codes below remain valid. Names change for legacy Chinese aliases because na
 | `cst` | `true` | `false` |
 | `cze` | `false` | `true` |
 | `dut` | `false` | `true` |
+| `en-US-POSIX` | `true` | `false` |
 | `fre` | `false` | `true` |
 | `ger` | `false` | `true` |
 | `gre` | `false` | `true` |
@@ -103,6 +104,9 @@ All codes below remain valid. Names change for legacy Chinese aliases because na
 | `sjd` | `true` | `false` |
 | `sje` | `true` | `false` |
 | `sju` | `true` | `false` |
+| `sq-XK` | `true` | `false` |
+| `sr-Cyrl-XK` | `true` | `false` |
+| `sr-Latn-XK` | `true` | `false` |
 
 ### Normalized
 
@@ -119,6 +123,7 @@ All codes below remain valid. Names change for legacy Chinese aliases because na
 | `cst` | `Some("cst")` | `None` |
 | `cze` | `None` | `Some("cs")` |
 | `dut` | `None` | `Some("nl")` |
+| `en-US-POSIX` | `Some("en-us-posix")` | `None` |
 | `fre` | `None` | `Some("fr")` |
 | `ger` | `None` | `Some("de")` |
 | `gre` | `None` | `Some("el")` |
@@ -138,6 +143,9 @@ All codes below remain valid. Names change for legacy Chinese aliases because na
 | `sjd` | `Some("sjd")` | `None` |
 | `sje` | `Some("sje")` | `None` |
 | `sju` | `Some("sju")` | `None` |
+| `sq-XK` | `Some("sq-xk")` | `None` |
+| `sr-Cyrl-XK` | `Some("sr-cyrl-xk")` | `None` |
+| `sr-Latn-XK` | `Some("sr-latn-xk")` | `None` |
 | `invalid` | throws ArgumentException | `None` |
 
 ### EnglishName
@@ -169,6 +177,7 @@ All codes below remain valid. Names change for legacy Chinese aliases because na
 | `en-IO` | `Some("English (Chagos Archipelago)")` | `"English (British Indian Ocean Territory)"` |
 | `en-MM` | `Some("English (Myanmar [Burma])")` | `"English (Myanmar (Burma))"` |
 | `en-MO` | `Some("English (Macao)")` | `"English (Macao SAR China)"` |
+| `en-US-POSIX` | `Some("English (United States, Computer)")` | `"en-us-posix"` |
 | `fre` | `None` | `"French"` |
 | `ger` | `None` | `"German"` |
 | `gre` | `None` | `"Greek"` |
@@ -216,6 +225,9 @@ All codes below remain valid. Names change for legacy Chinese aliases because na
 | `sje` | `Some("Pite Sámi")` | `"sje"` |
 | `sju` | `Some("Ume Sámi")` | `"sju"` |
 | `sme` | `Some("North Sámi")` | `"Northern Sami"` |
+| `sq-XK` | `Some("Albanian (Kosovo)")` | `"sq-xk"` |
+| `sr-Cyrl-XK` | `Some("Serbian (Cyrillic, Kosovo)")` | `"sr-cyrl-xk"` |
+| `sr-Latn-XK` | `Some("Serbian (Latin, Kosovo)")` | `"sr-latn-xk"` |
 | `syr` | `Some("Assyrian")` | `"Syriac"` |
 | `syr-IQ` | `Some("Assyrian (Iraq)")` | `"Syriac (Iraq)"` |
 | `syr-SY` | `Some("Assyrian (Syria)")` | `"Syriac (Syria)"` |
@@ -370,7 +382,7 @@ All codes below remain valid. Names change for legacy Chinese aliases because na
 | `en-TZ` | `Some(["en"])` | `Some(["en-001", "en"])` |
 | `en-UA` | `Some(["en"])` | `Some(["en-150", "en-001", "en"])` |
 | `en-UG` | `Some(["en"])` | `Some(["en-001", "en"])` |
-| `en-US-POSIX` | `Some(["en-US", "en"])` | `Some(["en-US", "en-posix", "en"])` |
+| `en-US-POSIX` | `Some(["en-US", "en"])` | `None` |
 | `en-VC` | `Some(["en"])` | `Some(["en-001", "en"])` |
 | `en-VG` | `Some(["en"])` | `Some(["en-001", "en"])` |
 | `en-VU` | `Some(["en"])` | `Some(["en-001", "en"])` |
@@ -444,6 +456,9 @@ All codes below remain valid. Names change for legacy Chinese aliases because na
 | `sjd` | `Some([])` | `None` |
 | `sje` | `Some([])` | `None` |
 | `sju` | `Some([])` | `None` |
+| `sq-XK` | `Some(["sq"])` | `None` |
+| `sr-Cyrl-XK` | `Some(["sr-Cyrl", "sr"])` | `None` |
+| `sr-Latn-XK` | `Some(["sr-Latn", "sr"])` | `None` |
 | `ur-Aran-IN` | `Some(["ur-Aran", "<further ancestors absent from dump>"])` | `Some(["ur-Aran", "ur"])` |
 | `ur-Aran-PK` | `Some(["ur-Aran", "<further ancestors absent from dump>"])` | `Some(["ur-Aran", "ur"])` |
 

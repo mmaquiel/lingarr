@@ -83,6 +83,27 @@ fn legacy(code: &str) -> Option<&'static str> {
         .find_map(|(alias, expanded)| alias.eq_ignore_ascii_case(code).then_some(*expanded))
 }
 
+// CLDR gives some unknown, special and private-use subtags display names; those
+// names do not make them valid subtitle languages (05 §8 “Valid code”).
+fn has_special_subtags(locale: &Locale) -> bool {
+    let language = locale.id.language.as_str();
+    matches!(language, "und" | "mul" | "zxx" | "mis")
+        || ("qaa"..="qtz").contains(&language)
+        || locale.id.script.is_some_and(|script| {
+            let script = script.as_str();
+            matches!(
+                script,
+                "Zzzz" | "Zxxx" | "Zyyy" | "Zinh" | "Zmth" | "Zsye" | "Zsym"
+            ) || ("Qaaa"..="Qabx").contains(&script)
+        })
+        || locale.id.region.is_some_and(|region| {
+            let region = region.as_str();
+            matches!(region, "ZZ" | "AA")
+                || ("QM"..="QZ").contains(&region)
+                || ("XA"..="XZ").contains(&region)
+        })
+}
+
 impl IcuLanguageCatalog {
     /// Construct a catalog without allocating or loading any data.
     pub const fn new() -> Self {
@@ -91,12 +112,15 @@ impl IcuLanguageCatalog {
 
     fn parse(&self, code: &str) -> Option<Locale> {
         let mut locale: Locale = input(code).parse().ok()?;
-        if locale.id.language.is_unknown() || !locale.extensions.private.is_empty() {
+        if !locale.id.variants.is_empty()
+            || !locale.extensions.is_empty()
+            || has_special_subtags(&locale)
+        {
             return None;
         }
         DATA.with(|data| {
             data.canonicalizer.canonicalize(&mut locale);
-            if locale.id.language.is_unknown() {
+            if has_special_subtags(&locale) {
                 return None;
             }
             data.languages.of(locale.id.language)?;

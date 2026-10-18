@@ -1,6 +1,24 @@
 use super::*;
 use lingarr_core::languages::FakeLanguageCatalog;
 
+// 05 §8: invalid codes never normalize, get parents or participate in matching.
+fn assert_invalid(code: &str) {
+    let c = IcuLanguageCatalog;
+    assert!(!c.is_valid(code), "{code}");
+    assert_eq!(c.normalize(code), None, "{code}");
+    assert_eq!(c.english_name(code), code);
+    assert_eq!(c.parent_chain(code), None, "{code}");
+    assert_eq!(c.best_match(code, &[code, "en", "de"]), None, "{code}");
+    for base in ["en", "de"] {
+        assert_eq!(c.best_match(base, &[code]), None, "{base} / {code}");
+        assert_eq!(
+            c.best_match(base, &[code, base]).unwrap().code,
+            base,
+            "{base} / {code}"
+        );
+    }
+}
+
 // 05 §8: ports Validate two-letter, regional, legacy and invalid cases.
 #[test]
 fn original_validate_cases() {
@@ -175,13 +193,25 @@ fn canonicalization_and_validity() {
         assert_eq!(c.normalize(code).as_deref(), Some(expected), "{code}");
     }
     for code in [
-        "und", "x-foo", "en-x-foo", "zz", "", " ", "en-XX", "en-Qaaa", "en--US", "notacode",
+        "und",
+        "x-foo",
+        "en-forced",
+        "en-u-ca-gregory",
+        "en-u-foobar",
+        "en-t-es",
+        "en-a-foo",
+        "en-x-foo",
+        "de-1996",
+        " EN_u_CA_gregory ",
+        "zz",
+        "",
+        " ",
+        "en-XX",
+        "en-Qaaa",
+        "en--US",
+        "notacode",
     ] {
-        assert!(!c.is_valid(code), "{code}");
-        assert_eq!(c.normalize(code), None, "{code}");
-        assert_eq!(c.english_name(code), code);
-        assert_eq!(c.parent_chain(code), None);
-        assert_eq!(c.best_match(code, &[code]), None);
+        assert_invalid(code);
     }
     for (code, name) in [
         ("zh-Hant-TW", "Chinese (Traditional, Taiwan)"),
@@ -190,6 +220,55 @@ fn canonicalization_and_validity() {
     ] {
         assert_eq!(c.english_name(code), name);
     }
+}
+
+// 05 §8: unknown/special languages and the full private-use range are invalid.
+#[test]
+fn special_languages() {
+    for code in ["und", "mul", "zxx", "mis", "MUL", "und-Latn-US", "mis-US"] {
+        assert_invalid(code);
+    }
+    for middle in b'a'..=b't' {
+        for last in b'a'..=b'z' {
+            assert_invalid(&format!("q{}{}", char::from(middle), char::from(last)));
+        }
+    }
+    assert_invalid("QAA_Latn_US");
+    assert!(IcuLanguageCatalog.is_valid("qu"));
+}
+
+// 05 §8: reject unknown/private-use regions even if CLDR names them.
+#[test]
+fn special_regions() {
+    for region in ["ZZ", "AA"]
+        .into_iter()
+        .map(str::to_owned)
+        .chain((b'M'..=b'Z').map(|last| format!("Q{}", char::from(last))))
+        .chain((b'A'..=b'Z').map(|last| format!("X{}", char::from(last))))
+    {
+        assert_invalid(&format!("en-{region}"));
+        assert_invalid(&format!("en-Latn-{region}"));
+    }
+    assert_invalid("EN_latn_zz");
+    assert!(IcuLanguageCatalog.is_valid("en-QA"));
+}
+
+// 05 §8: reject every special script and the full private-use script range.
+#[test]
+fn special_scripts() {
+    for script in ["Zzzz", "Zxxx", "Zyyy", "Zinh", "Zmth", "Zsye", "Zsym"]
+        .into_iter()
+        .map(str::to_owned)
+        .chain((b'a'..=b'z').map(|last| format!("Qaa{}", char::from(last))))
+        .chain((b'a'..=b'x').map(|last| format!("Qab{}", char::from(last))))
+    {
+        assert_invalid(&format!("en-{script}"));
+        assert_invalid(&format!("en-{script}-US"));
+    }
+    // CLDR canonicalizes the deprecated inherited-script alias to Zinh.
+    assert_invalid("en-Qaai");
+    assert_invalid("EN_zzzz_US");
+    assert!(IcuLanguageCatalog.is_valid("en-Latn-US"));
 }
 
 // 05 §8: fallback chains preserve CLDR parentLocales and script/neutral ancestry.

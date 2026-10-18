@@ -145,3 +145,43 @@ neither `lingarr-languages` nor ICU, so their code/data is not linked into it. T
 increase includes catalog code, formatting and output as well as compiled data;
 it is an upper bound on the data contribution, below **~5 MB**. There is no need
 to generate English-only data on this evidence. Sizes are target-specific.
+
+## Review fixes
+
+- **Finding 1 — variants and extensions:** the shared parser now rejects any
+  variant or non-empty extension (Unicode, transformed, private-use or other),
+  before canonicalization can change it. Added the required `en-forced`,
+  `en-u-ca-gregory`, `en-x-foo` and `de-1996` cases to
+  `canonicalization_and_validity`, plus transformed, Unicode-attribute, other
+  extension and mixed-case/underscore cases. Rejected codes have no normalized
+  code or parent chain, retain the raw English-name fallback, and cannot match
+  as either a request or candidate, including an otherwise exact match.
+- **Finding 2 — unknown, special and private-use subtags:** explicitly reject
+  `und`, `mul`, `zxx`, `mis`, languages `qaa`–`qtz`, regions `ZZ`, `AA`, `QM`–`QZ`
+  and `XA`–`XZ`, scripts `Zzzz`, `Zxxx`, `Zyyy`, `Zinh`, `Zmth`, `Zsye`, `Zsym`
+  and scripts `Qaaa`–`Qabx`. Check both before and after canonicalization,
+  including the deprecated `Qaai` alias to `Zinh`. Dedicated tests cover every
+  value in the private-use ranges, every listed special subtag, case/underscore
+  handling, script-plus-region combinations and matching exclusion. Ordinary
+  `qu`, `en-QA` and `en-Latn-US` remain valid.
+- **Parity regeneration:** regenerated with
+  `cargo test -p lingarr-languages generate_parity_report -- --ignored` (PASS).
+  Relative to the Gate 1 report, four more original inputs are rejected:
+  `en-US-POSIX` (variant), `sq-XK`, `sr-Cyrl-XK` and `sr-Latn-XK` (`XK` is in the
+  explicitly rejected private-use region range). Counts change as follows:
+
+  | Kind | Before | After | Change |
+  | --- | ---: | ---: | ---: |
+  | Validity | 30 | 34 | +4 |
+  | Normalized | 31 | 35 | +4 |
+  | EnglishName | 107 | 111 | +4 |
+  | ParentChain | 190 | 193 | +3 |
+  | Picker | 229 | 229 | 0 |
+
+  `en-US-POSIX` already differed in ParentChain, hence that count grows by only
+  three. The 1,228-input comparison set, 164-entry picker and required common
+  subtitle languages are unchanged.
+- **Validation:** PASS `./ci.sh --quick -p lingarr-languages` (formatting,
+  Clippy across all package targets with warnings denied, **15 passing unit
+  tests**, one ignored parity generator). The explicitly run generator also
+  passes. No dependency or off-limits source changes were needed.

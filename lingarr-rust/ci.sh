@@ -89,7 +89,8 @@ run_step() {
 }
 
 build_web() {
-    (cd crates/web && trunk build --release)
+    # trunk rejects NO_COLOR=1 (it expects true/false), which some agent shells set.
+    (cd crates/web && env -u NO_COLOR trunk build --release)
 }
 
 if [[ "$quick" == true ]]; then

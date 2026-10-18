@@ -178,7 +178,25 @@ async fn sidecar_order_recursion_and_missing_directory() {
             .unwrap()
             .is_empty()
     );
-    assert!(media.scan_sidecars(dir.join("root.ass")).await.is_err());
+}
+
+// 05 §3.1, §3.3: file paths aren't directories and yield empty discovery views.
+#[tokio::test]
+async fn scan_path_is_a_file() {
+    let temp = TempDir::new().unwrap();
+    let runner = Arc::new(FakeRunner::default());
+    let media = service(&temp, runner.clone());
+    let file = temp.path().join("Movie.mkv");
+    write(&file).await;
+    assert!(media.scan_sidecars(&file).await.unwrap().is_empty());
+    assert!(
+        media
+            .subtitles_in_directory(&file)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(runner.probes.load(Ordering::SeqCst), 0);
 }
 
 // 05 §3.1, §8; Q14, Q43: real ICU catalog, including aliases absent from the fake.
@@ -527,6 +545,49 @@ async fn prune_orphans() {
     assert!(media.cache_root.is_dir());
     assert_eq!(media.prune_cache().await.unwrap(), 0);
     assert_eq!(prune_cache(temp.path().join("absent")).await.unwrap(), 0);
+}
+
+// 05 §3.2; Q33: dangling and unreadable MKV links never abort orphan pruning.
+#[cfg(unix)]
+#[tokio::test]
+async fn prune_skips_mkv_metadata_errors() {
+    let temp = TempDir::new().unwrap();
+    let media = service(
+        &temp,
+        Arc::new(FakeRunner {
+            streams: vec![track(1, "subrip", "en")],
+            ..Default::default()
+        }),
+    );
+    let dir = temp.path().join("media");
+    let live = dir.join("Live.mkv");
+    let target = temp.path().join("downloads/Gone.mkv");
+    let linked = dir.join("Gone.mkv");
+    write(&live).await;
+    write(&target).await;
+    std::os::unix::fs::symlink(&target, &linked).unwrap();
+    let live_tracks = media.extract_subtitles(&live, "Live").await;
+    let gone_tracks = media.extract_subtitles(&linked, "Gone").await;
+    assert_eq!(live_tracks.len(), 1);
+    assert_eq!(gone_tracks.len(), 1);
+    fs::remove_file(target).await.unwrap();
+
+    // A symlink loop also exercises metadata errors other than NotFound,
+    // without relying on permission bits that privileged test users bypass.
+    let unreadable = dir.join("Unreadable.mkv");
+    std::os::unix::fs::symlink(&unreadable, &unreadable).unwrap();
+    let unreadable_track =
+        cache::output_directory(&media.cache_root, &unreadable).join("Unreadable.en.srt");
+    write(&unreadable_track).await;
+    assert!(fs::metadata(&unreadable).await.is_err());
+
+    assert_eq!(media.prune_cache().await.unwrap(), 2);
+    assert!(Path::new(&live_tracks[0].path).is_file());
+    assert!(!Path::new(&gone_tracks[0].path).exists());
+    assert!(!unreadable_track.exists());
+    assert!(fs::symlink_metadata(linked).await.is_ok());
+    assert!(fs::symlink_metadata(unreadable).await.is_ok());
+    assert_eq!(media.prune_cache().await.unwrap(), 0);
 }
 
 // 05 §3.3: single-media filtering, embedded priority even over captions, and fallback.

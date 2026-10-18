@@ -15,8 +15,13 @@ const CAPTIONS: &[&str] = &["sdh", "cc", "forced", "hi"];
 pub(crate) async fn files(dir: &Path) -> Result<Vec<PathBuf>> {
     let first = match fs::read_dir(dir).await {
         Ok(entries) => entries,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            tracing::info!(path = %dir.display(), "Media directory missing; try reindexing or verify the media source");
+        Err(error)
+            if matches!(
+                error.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+            ) =>
+        {
+            tracing::info!(path = %dir.display(), "Media directory missing or not a directory; try reindexing or verify the media source");
             return Ok(Vec::new());
         }
         Err(error) => return Err(error.into()),

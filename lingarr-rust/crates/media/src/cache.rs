@@ -39,7 +39,8 @@ pub(crate) fn output_directory(root: &Path, mkv: &Path) -> PathBuf {
 /// `B.mkv` (case-insensitive extension), including multi-dot base names. Only
 /// supported subtitle files with this suffix are considered. Other files and
 /// symlinks are left alone; an inaccessible source directory is an error, never
-/// evidence that its MKVs were deleted. A missing cache root returns zero.
+/// evidence that its MKVs were deleted. Source entries with unreadable metadata
+/// are skipped, including dangling MKV symlinks. A missing cache root returns zero.
 /// The return value counts deleted files, excluding directories; root is kept.
 pub async fn prune_cache(root: impl AsRef<Path>) -> Result<usize> {
     let root = root.as_ref();
@@ -87,9 +88,17 @@ pub async fn prune_cache(root: impl AsRef<Path>) -> Result<usize> {
             match fs::read_dir(&source_dir).await {
                 Ok(mut source_entries) => {
                     while let Some(source) = source_entries.next_entry().await? {
-                        if extension(&source.path()) == "mkv"
-                            && fs::metadata(source.path()).await?.is_file()
-                        {
+                        if extension(&source.path()) != "mkv" {
+                            continue;
+                        }
+                        let metadata = match fs::metadata(source.path()).await {
+                            Ok(metadata) => metadata,
+                            Err(error) => {
+                                tracing::debug!(path = %source.path().display(), %error, "Skipping unreadable source MKV entry during cache prune");
+                                continue;
+                            }
+                        };
+                        if metadata.is_file() {
                             live.insert(
                                 source
                                     .path()

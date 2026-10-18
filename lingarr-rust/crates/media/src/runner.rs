@@ -60,22 +60,27 @@ pub trait FfmpegRunner: Send + Sync {
 }
 
 /// Real `tokio::process` runner with piped diagnostics and kill-on-drop (05 §3.2).
-/// The default timeout is two minutes per process, including output collection.
+/// Defaults to 60 seconds for probes and one hour for extraction, including
+/// output collection. Extraction has a stall guard rather than a media size limit.
 #[derive(Debug, Clone)]
 pub struct ProcessFfmpegRunner {
-    timeout: Duration,
+    probe_timeout: Duration,
+    extraction_timeout: Duration,
 }
 
 impl Default for ProcessFfmpegRunner {
     fn default() -> Self {
-        Self::new(Duration::from_secs(120))
+        Self::new(Duration::from_secs(60), Duration::from_secs(60 * 60))
     }
 }
 
 impl ProcessFfmpegRunner {
-    /// Set the timeout for each ffprobe/ffmpeg invocation (05 §3.2).
-    pub const fn new(timeout: Duration) -> Self {
-        Self { timeout }
+    /// Set separate ffprobe and ffmpeg timeouts, including output collection (05 §3.2).
+    pub const fn new(probe_timeout: Duration, extraction_timeout: Duration) -> Self {
+        Self {
+            probe_timeout,
+            extraction_timeout,
+        }
     }
 
     async fn run(
@@ -100,7 +105,12 @@ impl ProcessFfmpegRunner {
         let mut stderr = child.stderr.take().expect("piped stderr");
         let mut out = Vec::new();
         let mut err = Vec::new();
-        let result = tokio::time::timeout(self.timeout, async {
+        let timeout = if program == "ffprobe" {
+            self.probe_timeout
+        } else {
+            self.extraction_timeout
+        };
+        let result = tokio::time::timeout(timeout, async {
             use tokio::io::AsyncReadExt;
             let (status, _, _) = tokio::try_join!(
                 child.wait(),
@@ -227,7 +237,8 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn failures_and_timeouts() {
-        let runner = ProcessFfmpegRunner::new(Duration::from_millis(100));
+        let runner =
+            ProcessFfmpegRunner::new(Duration::from_millis(100), Duration::from_millis(100));
         let mut command = Command::new("sh");
         command.args(["-c", "printf diagnostic >&2; exit 7"]);
         match runner.run("sh", command).await.unwrap_err() {
@@ -248,6 +259,37 @@ mod tests {
                 .run("absent", Command::new("/nonexistent/lingarr-ffmpeg"))
                 .await,
             Err(FfmpegError::MissingBinary("absent"))
+        ));
+    }
+
+    // 05 §3.2: extraction may outlive the probe limit while retaining its own guard.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn separate_probe_and_extraction_timeouts() {
+        let defaults = ProcessFfmpegRunner::default();
+        assert_eq!(defaults.probe_timeout, Duration::from_secs(60));
+        assert_eq!(defaults.extraction_timeout, Duration::from_secs(60 * 60));
+
+        let runner = ProcessFfmpegRunner::new(Duration::from_millis(100), Duration::from_secs(5));
+        let mut probe = Command::new("sh");
+        probe.args(["-c", "exec sleep 10"]);
+        assert!(matches!(
+            runner.run("ffprobe", probe).await,
+            Err(FfmpegError::Timeout("ffprobe"))
+        ));
+
+        let mut extract = Command::new("sh");
+        extract.args(["-c", "sleep 0.3; printf extracted"]);
+        let started = tokio::time::Instant::now();
+        assert_eq!(runner.run("ffmpeg", extract).await.unwrap(), b"extracted");
+        assert!(started.elapsed() > runner.probe_timeout);
+
+        let mut hung_extract = Command::new("sh");
+        hung_extract.args(["-c", "exec sleep 10"]);
+        let runner = ProcessFfmpegRunner::new(Duration::from_secs(5), Duration::from_millis(100));
+        assert!(matches!(
+            runner.run("ffmpeg", hung_extract).await,
+            Err(FfmpegError::Timeout("ffmpeg"))
         ));
     }
 }

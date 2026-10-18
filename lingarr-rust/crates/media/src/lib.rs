@@ -81,7 +81,7 @@ impl MediaService {
     }
 
     /// Recursively discover sidecars, grouped `.srt`, `.ssa`, `.ass` (05 §3.1).
-    /// A missing directory yields an empty list and an informational reindex hint.
+    /// A missing directory or file path yields an empty list and a reindex hint.
     pub async fn scan_sidecars(&self, dir: impl AsRef<Path>) -> Result<Vec<Subtitle>> {
         Ok(discovery::sidecars(
             &discovery::files(dir.as_ref()).await?,
@@ -282,6 +282,7 @@ impl MediaService {
     /// Up to four MKVs are processed in parallel, preserving traversal order.
     /// Caption sidecars are retained; other sidecars are suppressed only when
     /// a matching base-name prefix and embedded language supersede them.
+    /// A missing directory or file path yields an empty list.
     pub async fn subtitles_in_directory(&self, dir: impl AsRef<Path>) -> Result<Vec<Subtitle>> {
         let paths = discovery::files(dir.as_ref()).await?;
         let mkvs = paths

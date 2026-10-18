@@ -1,21 +1,29 @@
 use anyhow::{Context, Result};
+use lingarr_server::logs::{LogBuffer, LogLayer};
 use lingarr_server::{app, config::Config, startup};
-use tracing_subscriber::EnvFilter;
+use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 #[tokio::main]
 async fn main() -> Result<()> {
     let filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("info,sqlx=warn,sea_orm=warn,hyper=warn,reqwest=warn"));
-    tracing_subscriber::fmt().with_env_filter(filter).init();
-    if let Err(error) = run().await {
+    let logs = LogBuffer::default();
+    tracing_subscriber::registry()
+        .with(filter)
+        .with(tracing_subscriber::fmt::layer().with_writer(lingarr_server::logs::ColourWriter))
+        .with(LogLayer(logs.clone()))
+        .init();
+    if let Err(error) = run(logs).await {
         tracing::error!(error = %format!("{error:#}"), "Server failed");
         return Err(error);
     }
     Ok(())
 }
 
-async fn run() -> Result<()> {
-    let state = startup::initialize(Config::from_env()?).await?;
+async fn run(logs: LogBuffer) -> Result<()> {
+    let mut state = startup::initialize(Config::from_env()?).await?;
+    state.logs = logs;
+    state.jobs = job_queue(state.db.as_ref().clone());
     let listener = tokio::net::TcpListener::bind(&state.config.listen_addr)
         .await
         .context("Unable to bind LISTEN_ADDR")?;
@@ -61,4 +69,10 @@ fn shutdown_signal() -> Result<impl Future<Output = ()> + Send> {
         }
         tracing::info!("Shutdown requested; draining HTTP connections");
     })
+}
+
+fn job_queue(
+    db: lingarr_server::app::DatabaseConnection,
+) -> std::sync::Arc<dyn lingarr_core::jobs::JobQueue> {
+    std::sync::Arc::new(lingarr_jobs::DbJobQueue::new(db))
 }

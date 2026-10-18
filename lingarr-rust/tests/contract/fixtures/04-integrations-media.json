@@ -1,0 +1,1875 @@
+{
+  "name": "integrations-media",
+  "spec": [
+    "02 §Settings",
+    "02 §Media",
+    "02 §Subtitle",
+    "02 §Image proxy",
+    "03 §setting-updates",
+    "03 §job-progress",
+    "04 §Setting reactions",
+    "05 §2",
+    "05 §3",
+    "01 G4",
+    "01 G5",
+    "01 S1",
+    "01 M1",
+    "01 M2",
+    "01 M3",
+    "01 M4",
+    "01 M5",
+    "01 M6",
+    "01 M7"
+  ],
+  "steps": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/setting",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "key": "radarr_url",
+          "value": "<radarr>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "note": "url + key complete: radarr_settings_completed, SyncMovieJob scheduled in 1 min",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/encrypted",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "key": "radarr_api_key",
+          "value": "c0ffee00c0ffee00c0ffee00c0ffee01"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/setting",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "key": "sonarr_url",
+          "value": "<sonarr>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "note": "waits for both scheduled sync jobs",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/encrypted",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "key": "sonarr_api_key",
+          "value": "c0ffee00c0ffee00c0ffee00c0ffee02"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      },
+      "waitFor": [
+        {
+          "channel": "JobProgress",
+          "name": "JobStateUpdated",
+          "payload": {
+            "jobId": "SyncMovieJob",
+            "state": "Succeeded"
+          },
+          "count": 1
+        },
+        {
+          "channel": "JobProgress",
+          "name": "JobStateUpdated",
+          "payload": {
+            "jobId": "SyncShowJob",
+            "state": "Succeeded"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/multiple/get",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": [
+          "radarr_url",
+          "sonarr_url",
+          "radarr_settings_completed",
+          "sonarr_settings_completed"
+        ]
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "radarr_settings_completed": "true",
+          "radarr_url": "<radarr>",
+          "sonarr_settings_completed": "true",
+          "sonarr_url": "<sonarr>"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/multiple/encrypted/get",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": [
+          "radarr_api_key",
+          "sonarr_api_key"
+        ]
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "radarr_api_key": "c0ffee00c0ffee00c0ffee00c0ffee01",
+          "sonarr_api_key": "c0ffee00c0ffee00c0ffee00c0ffee02"
+        }
+      }
+    },
+    {
+      "note": "default: Title ascending",
+      "request": {
+        "method": "GET",
+        "path": "/api/media/movies",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "dateAdded": "2022-06-07T08:09:10",
+              "fileName": "Arrival.2016",
+              "id": 3,
+              "images": [
+                {
+                  "id": 5,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2022-06-07T08:09:10",
+                    "fileName": "Arrival.2016",
+                    "id": 3,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Arrival (2016)",
+                    "radarrId": 3,
+                    "title": "Arrival",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 3,
+                  "path": "/MediaCover/3/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 6,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2022-06-07T08:09:10",
+                    "fileName": "Arrival.2016",
+                    "id": 3,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Arrival (2016)",
+                    "radarrId": 3,
+                    "title": "Arrival",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 3,
+                  "path": "/MediaCover/3/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/Arrival (2016)",
+              "radarrId": 3,
+              "subtitles": [
+                {
+                  "caption": "",
+                  "fileName": "Arrival.2016.eng",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Arrival (2016)/Arrival.2016.eng.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "Arrival.2016.hi",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "hi",
+                  "path": "<media>/movies/Arrival (2016)/Arrival.2016.hi.srt"
+                }
+              ],
+              "title": "Arrival"
+            },
+            {
+              "dateAdded": "2021-03-04T05:06:07",
+              "fileName": "Inception.2010",
+              "id": 1,
+              "images": [
+                {
+                  "id": 1,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2021-03-04T05:06:07",
+                    "fileName": "Inception.2010",
+                    "id": 1,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Inception (2010)",
+                    "radarrId": 1,
+                    "title": "Inception",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 1,
+                  "path": "/MediaCover/1/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 2,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2021-03-04T05:06:07",
+                    "fileName": "Inception.2010",
+                    "id": 1,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Inception (2010)",
+                    "radarrId": 1,
+                    "title": "Inception",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 1,
+                  "path": "/MediaCover/1/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/Inception (2010)",
+              "radarrId": 1,
+              "subtitles": [
+                {
+                  "caption": "",
+                  "fileName": "Inception.2010.en",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.en.srt"
+                },
+                {
+                  "caption": "sdh",
+                  "fileName": "Inception.2010.en.sdh",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.en.sdh.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "Inception.2010.fr",
+                  "format": ".ass",
+                  "isEmbedded": false,
+                  "language": "fr",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.fr.ass"
+                }
+              ],
+              "title": "Inception"
+            },
+            {
+              "dateAdded": "2020-01-02T03:04:05",
+              "fileName": "The.Matrix.1999",
+              "id": 2,
+              "images": [
+                {
+                  "id": 3,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2020-01-02T03:04:05",
+                    "fileName": "The.Matrix.1999",
+                    "id": 2,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/The Matrix (1999)",
+                    "radarrId": 2,
+                    "title": "The Matrix",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 2,
+                  "path": "/MediaCover/2/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 4,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2020-01-02T03:04:05",
+                    "fileName": "The.Matrix.1999",
+                    "id": 2,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/The Matrix (1999)",
+                    "radarrId": 2,
+                    "title": "The Matrix",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 2,
+                  "path": "/MediaCover/2/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/The Matrix (1999)",
+              "radarrId": 2,
+              "subtitles": [
+                {
+                  "caption": "forced",
+                  "fileName": "The.Matrix.1999.es.forced",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "es",
+                  "path": "<media>/movies/The Matrix (1999)/The.Matrix.1999.es.forced.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "The.Matrix.1999.en",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt"
+                }
+              ],
+              "title": "The Matrix"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 3
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/media/movies",
+        "query": {
+          "pageNumber": "2",
+          "pageSize": "2"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "dateAdded": "2020-01-02T03:04:05",
+              "fileName": "The.Matrix.1999",
+              "id": 2,
+              "images": [
+                {
+                  "id": 3,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2020-01-02T03:04:05",
+                    "fileName": "The.Matrix.1999",
+                    "id": 2,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/The Matrix (1999)",
+                    "radarrId": 2,
+                    "title": "The Matrix",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 2,
+                  "path": "/MediaCover/2/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 4,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2020-01-02T03:04:05",
+                    "fileName": "The.Matrix.1999",
+                    "id": 2,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/The Matrix (1999)",
+                    "radarrId": 2,
+                    "title": "The Matrix",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 2,
+                  "path": "/MediaCover/2/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/The Matrix (1999)",
+              "radarrId": 2,
+              "subtitles": [
+                {
+                  "caption": "forced",
+                  "fileName": "The.Matrix.1999.es.forced",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "es",
+                  "path": "<media>/movies/The Matrix (1999)/The.Matrix.1999.es.forced.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "The.Matrix.1999.en",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt"
+                }
+              ],
+              "title": "The Matrix"
+            }
+          ],
+          "pageNumber": 2,
+          "pageSize": 2,
+          "totalCount": 3
+        }
+      }
+    },
+    {
+      "note": "case-insensitive search",
+      "request": {
+        "method": "GET",
+        "path": "/api/media/movies",
+        "query": {
+          "searchQuery": "MATRIX"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "dateAdded": "2020-01-02T03:04:05",
+              "fileName": "The.Matrix.1999",
+              "id": 2,
+              "images": [
+                {
+                  "id": 3,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2020-01-02T03:04:05",
+                    "fileName": "The.Matrix.1999",
+                    "id": 2,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/The Matrix (1999)",
+                    "radarrId": 2,
+                    "title": "The Matrix",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 2,
+                  "path": "/MediaCover/2/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 4,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2020-01-02T03:04:05",
+                    "fileName": "The.Matrix.1999",
+                    "id": 2,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/The Matrix (1999)",
+                    "radarrId": 2,
+                    "title": "The Matrix",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 2,
+                  "path": "/MediaCover/2/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/The Matrix (1999)",
+              "radarrId": 2,
+              "subtitles": [
+                {
+                  "caption": "forced",
+                  "fileName": "The.Matrix.1999.es.forced",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "es",
+                  "path": "<media>/movies/The Matrix (1999)/The.Matrix.1999.es.forced.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "The.Matrix.1999.en",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt"
+                }
+              ],
+              "title": "The Matrix"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 1
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/media/movies",
+        "query": {
+          "ascending": "false",
+          "orderBy": "DateAdded"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "dateAdded": "2022-06-07T08:09:10",
+              "fileName": "Arrival.2016",
+              "id": 3,
+              "images": [
+                {
+                  "id": 5,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2022-06-07T08:09:10",
+                    "fileName": "Arrival.2016",
+                    "id": 3,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Arrival (2016)",
+                    "radarrId": 3,
+                    "title": "Arrival",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 3,
+                  "path": "/MediaCover/3/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 6,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2022-06-07T08:09:10",
+                    "fileName": "Arrival.2016",
+                    "id": 3,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Arrival (2016)",
+                    "radarrId": 3,
+                    "title": "Arrival",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 3,
+                  "path": "/MediaCover/3/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/Arrival (2016)",
+              "radarrId": 3,
+              "subtitles": [
+                {
+                  "caption": "",
+                  "fileName": "Arrival.2016.eng",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Arrival (2016)/Arrival.2016.eng.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "Arrival.2016.hi",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "hi",
+                  "path": "<media>/movies/Arrival (2016)/Arrival.2016.hi.srt"
+                }
+              ],
+              "title": "Arrival"
+            },
+            {
+              "dateAdded": "2021-03-04T05:06:07",
+              "fileName": "Inception.2010",
+              "id": 1,
+              "images": [
+                {
+                  "id": 1,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2021-03-04T05:06:07",
+                    "fileName": "Inception.2010",
+                    "id": 1,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Inception (2010)",
+                    "radarrId": 1,
+                    "title": "Inception",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 1,
+                  "path": "/MediaCover/1/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 2,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2021-03-04T05:06:07",
+                    "fileName": "Inception.2010",
+                    "id": 1,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Inception (2010)",
+                    "radarrId": 1,
+                    "title": "Inception",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 1,
+                  "path": "/MediaCover/1/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/Inception (2010)",
+              "radarrId": 1,
+              "subtitles": [
+                {
+                  "caption": "",
+                  "fileName": "Inception.2010.en",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.en.srt"
+                },
+                {
+                  "caption": "sdh",
+                  "fileName": "Inception.2010.en.sdh",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.en.sdh.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "Inception.2010.fr",
+                  "format": ".ass",
+                  "isEmbedded": false,
+                  "language": "fr",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.fr.ass"
+                }
+              ],
+              "title": "Inception"
+            },
+            {
+              "dateAdded": "2020-01-02T03:04:05",
+              "fileName": "The.Matrix.1999",
+              "id": 2,
+              "images": [
+                {
+                  "id": 3,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2020-01-02T03:04:05",
+                    "fileName": "The.Matrix.1999",
+                    "id": 2,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/The Matrix (1999)",
+                    "radarrId": 2,
+                    "title": "The Matrix",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 2,
+                  "path": "/MediaCover/2/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 4,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2020-01-02T03:04:05",
+                    "fileName": "The.Matrix.1999",
+                    "id": 2,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/The Matrix (1999)",
+                    "radarrId": 2,
+                    "title": "The Matrix",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 2,
+                  "path": "/MediaCover/2/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/The Matrix (1999)",
+              "radarrId": 2,
+              "subtitles": [
+                {
+                  "caption": "forced",
+                  "fileName": "The.Matrix.1999.es.forced",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "es",
+                  "path": "<media>/movies/The Matrix (1999)/The.Matrix.1999.es.forced.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "The.Matrix.1999.en",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt"
+                }
+              ],
+              "title": "The Matrix"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 3
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/media/movies",
+        "query": {
+          "ascending": "true",
+          "orderBy": "Id"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "dateAdded": "2021-03-04T05:06:07",
+              "fileName": "Inception.2010",
+              "id": 1,
+              "images": [
+                {
+                  "id": 1,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2021-03-04T05:06:07",
+                    "fileName": "Inception.2010",
+                    "id": 1,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Inception (2010)",
+                    "radarrId": 1,
+                    "title": "Inception",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 1,
+                  "path": "/MediaCover/1/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 2,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2021-03-04T05:06:07",
+                    "fileName": "Inception.2010",
+                    "id": 1,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Inception (2010)",
+                    "radarrId": 1,
+                    "title": "Inception",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 1,
+                  "path": "/MediaCover/1/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/Inception (2010)",
+              "radarrId": 1,
+              "subtitles": [
+                {
+                  "caption": "",
+                  "fileName": "Inception.2010.en",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.en.srt"
+                },
+                {
+                  "caption": "sdh",
+                  "fileName": "Inception.2010.en.sdh",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.en.sdh.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "Inception.2010.fr",
+                  "format": ".ass",
+                  "isEmbedded": false,
+                  "language": "fr",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.fr.ass"
+                }
+              ],
+              "title": "Inception"
+            },
+            {
+              "dateAdded": "2020-01-02T03:04:05",
+              "fileName": "The.Matrix.1999",
+              "id": 2,
+              "images": [
+                {
+                  "id": 3,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2020-01-02T03:04:05",
+                    "fileName": "The.Matrix.1999",
+                    "id": 2,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/The Matrix (1999)",
+                    "radarrId": 2,
+                    "title": "The Matrix",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 2,
+                  "path": "/MediaCover/2/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 4,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2020-01-02T03:04:05",
+                    "fileName": "The.Matrix.1999",
+                    "id": 2,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/The Matrix (1999)",
+                    "radarrId": 2,
+                    "title": "The Matrix",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 2,
+                  "path": "/MediaCover/2/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/The Matrix (1999)",
+              "radarrId": 2,
+              "subtitles": [
+                {
+                  "caption": "forced",
+                  "fileName": "The.Matrix.1999.es.forced",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "es",
+                  "path": "<media>/movies/The Matrix (1999)/The.Matrix.1999.es.forced.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "The.Matrix.1999.en",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt"
+                }
+              ],
+              "title": "The Matrix"
+            },
+            {
+              "dateAdded": "2022-06-07T08:09:10",
+              "fileName": "Arrival.2016",
+              "id": 3,
+              "images": [
+                {
+                  "id": 5,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2022-06-07T08:09:10",
+                    "fileName": "Arrival.2016",
+                    "id": 3,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Arrival (2016)",
+                    "radarrId": 3,
+                    "title": "Arrival",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 3,
+                  "path": "/MediaCover/3/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 6,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2022-06-07T08:09:10",
+                    "fileName": "Arrival.2016",
+                    "id": 3,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Arrival (2016)",
+                    "radarrId": 3,
+                    "title": "Arrival",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 3,
+                  "path": "/MediaCover/3/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/Arrival (2016)",
+              "radarrId": 3,
+              "subtitles": [
+                {
+                  "caption": "",
+                  "fileName": "Arrival.2016.eng",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Arrival (2016)/Arrival.2016.eng.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "Arrival.2016.hi",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "hi",
+                  "path": "<media>/movies/Arrival (2016)/Arrival.2016.hi.srt"
+                }
+              ],
+              "title": "Arrival"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 3
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/media/shows",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "createdAt": "<timestamp>",
+              "dateAdded": "2019-05-06T07:08:09",
+              "id": 1,
+              "images": [
+                {
+                  "id": 7,
+                  "path": "/MediaCover/10/poster.jpg",
+                  "showId": 1,
+                  "type": "poster"
+                },
+                {
+                  "id": 8,
+                  "path": "/MediaCover/10/fanart.jpg",
+                  "showId": 1,
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "/media/tv/Breaking Bad",
+              "seasons": [
+                {
+                  "createdAt": "<timestamp>",
+                  "episodes": [
+                    {
+                      "createdAt": "<timestamp>",
+                      "dateAdded": "2019-05-07T10:00:00",
+                      "episodeNumber": 1,
+                      "fileName": "Breaking.Bad.S01E01",
+                      "id": 1,
+                      "includeInTranslation": true,
+                      "mediaHash": "",
+                      "path": "<media>/tv/Breaking Bad/Season 01",
+                      "seasonId": 1,
+                      "sonarrId": 101,
+                      "title": "Pilot",
+                      "updatedAt": "<timestamp>"
+                    },
+                    {
+                      "createdAt": "<timestamp>",
+                      "dateAdded": "2019-05-08T10:00:00",
+                      "episodeNumber": 2,
+                      "fileName": "Breaking.Bad.S01E02",
+                      "id": 2,
+                      "includeInTranslation": true,
+                      "mediaHash": "",
+                      "path": "<media>/tv/Breaking Bad/Season 01",
+                      "seasonId": 1,
+                      "sonarrId": 102,
+                      "title": "Cat's in the Bag...",
+                      "updatedAt": "<timestamp>"
+                    }
+                  ],
+                  "id": 1,
+                  "includeInTranslation": true,
+                  "path": "<media>/tv/Breaking Bad/Season 01",
+                  "seasonNumber": 1,
+                  "showId": 1,
+                  "updatedAt": "<timestamp>"
+                },
+                {
+                  "createdAt": "<timestamp>",
+                  "episodes": [],
+                  "id": 2,
+                  "includeInTranslation": true,
+                  "path": "",
+                  "seasonNumber": 2,
+                  "showId": 1,
+                  "updatedAt": "<timestamp>"
+                }
+              ],
+              "sonarrId": 10,
+              "title": "Breaking Bad",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "createdAt": "<timestamp>",
+              "dateAdded": "2020-12-01T00:00:00",
+              "id": 2,
+              "images": [
+                {
+                  "id": 9,
+                  "path": "/MediaCover/11/poster.jpg",
+                  "showId": 2,
+                  "type": "poster"
+                },
+                {
+                  "id": 10,
+                  "path": "/MediaCover/11/fanart.jpg",
+                  "showId": 2,
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "/media/tv/Dark",
+              "seasons": [
+                {
+                  "createdAt": "<timestamp>",
+                  "episodes": [],
+                  "id": 3,
+                  "includeInTranslation": true,
+                  "path": "",
+                  "seasonNumber": 0,
+                  "showId": 2,
+                  "updatedAt": "<timestamp>"
+                },
+                {
+                  "createdAt": "<timestamp>",
+                  "episodes": [
+                    {
+                      "createdAt": "<timestamp>",
+                      "dateAdded": "2020-12-02T00:00:00",
+                      "episodeNumber": 1,
+                      "fileName": "Dark.S01E01",
+                      "id": 3,
+                      "includeInTranslation": true,
+                      "mediaHash": "",
+                      "path": "<media>/tv/Dark/Season 01",
+                      "seasonId": 4,
+                      "sonarrId": 301,
+                      "title": "Secrets",
+                      "updatedAt": "<timestamp>"
+                    }
+                  ],
+                  "id": 4,
+                  "includeInTranslation": true,
+                  "path": "<media>/tv/Dark/Season 01",
+                  "seasonNumber": 1,
+                  "showId": 2,
+                  "updatedAt": "<timestamp>"
+                }
+              ],
+              "sonarrId": 11,
+              "title": "Dark",
+              "updatedAt": "<timestamp>"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 2
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/media/shows",
+        "query": {
+          "searchQuery": "dark"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "createdAt": "<timestamp>",
+              "dateAdded": "2020-12-01T00:00:00",
+              "id": 2,
+              "images": [
+                {
+                  "id": 9,
+                  "path": "/MediaCover/11/poster.jpg",
+                  "showId": 2,
+                  "type": "poster"
+                },
+                {
+                  "id": 10,
+                  "path": "/MediaCover/11/fanart.jpg",
+                  "showId": 2,
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "/media/tv/Dark",
+              "seasons": [
+                {
+                  "createdAt": "<timestamp>",
+                  "episodes": [],
+                  "id": 3,
+                  "includeInTranslation": true,
+                  "path": "",
+                  "seasonNumber": 0,
+                  "showId": 2,
+                  "updatedAt": "<timestamp>"
+                },
+                {
+                  "createdAt": "<timestamp>",
+                  "episodes": [
+                    {
+                      "createdAt": "<timestamp>",
+                      "dateAdded": "2020-12-02T00:00:00",
+                      "episodeNumber": 1,
+                      "fileName": "Dark.S01E01",
+                      "id": 3,
+                      "includeInTranslation": true,
+                      "mediaHash": "",
+                      "path": "<media>/tv/Dark/Season 01",
+                      "seasonId": 4,
+                      "sonarrId": 301,
+                      "title": "Secrets",
+                      "updatedAt": "<timestamp>"
+                    }
+                  ],
+                  "id": 4,
+                  "includeInTranslation": true,
+                  "path": "<media>/tv/Dark/Season 01",
+                  "seasonNumber": 1,
+                  "showId": 2,
+                  "updatedAt": "<timestamp>"
+                }
+              ],
+              "sonarrId": 11,
+              "title": "Dark",
+              "updatedAt": "<timestamp>"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 1
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/media/include",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 1,
+          "include": false,
+          "mediaType": "Movie"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": true
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/media/include/summary",
+        "query": {
+          "mediaType": "Movie"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "included": 2,
+          "total": 3
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/media/include/all",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "include": true,
+          "mediaType": "Movie"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": true
+      }
+    },
+    {
+      "note": "cascades to seasons and episodes",
+      "request": {
+        "method": "POST",
+        "path": "/api/media/include",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 1,
+          "include": false,
+          "mediaType": "Show"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": true
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/media/include/summary",
+        "query": {
+          "mediaType": "Show"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "included": 1,
+          "total": 2
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/media/include",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 1,
+          "include": true,
+          "mediaType": "Season"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": true
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/media/include",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 1,
+          "include": false,
+          "mediaType": "Episode"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": true
+      }
+    },
+    {
+      "note": "unknown id → false",
+      "request": {
+        "method": "POST",
+        "path": "/api/media/include",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 999,
+          "include": true,
+          "mediaType": "Movie"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": false
+      }
+    },
+    {
+      "note": "invalid mediaType → 400",
+      "request": {
+        "method": "POST",
+        "path": "/api/media/include",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 1,
+          "include": true,
+          "mediaType": "Bogus"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/problem+json",
+        "body": {
+          "errors": {
+            "$.mediaType": [
+              "The JSON value could not be converted to Lingarr.Core.Enum.MediaType. Path: $.mediaType | LineNumber: 0 | BytePositionInLine: 42."
+            ],
+            "request": [
+              "The request field is required."
+            ]
+          },
+          "status": 400,
+          "title": "One or more validation errors occurred.",
+          "traceId": "<uuid>",
+          "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/media/include/all",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "include": true,
+          "mediaType": "Show"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": true
+      }
+    },
+    {
+      "note": "unsupported type → 0/0",
+      "request": {
+        "method": "GET",
+        "path": "/api/media/include/summary",
+        "query": {
+          "mediaType": "Season"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "included": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/media/threshold",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "hours": 12,
+          "id": 1,
+          "mediaType": "Movie"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": true
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/media/threshold",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "hours": 48,
+          "id": 1,
+          "mediaType": "Show"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": true
+      }
+    },
+    {
+      "note": "unknown id → false",
+      "request": {
+        "method": "POST",
+        "path": "/api/media/threshold",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "hours": 1,
+          "id": 999,
+          "mediaType": "Movie"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": false
+      }
+    },
+    {
+      "note": "include + threshold reflected",
+      "request": {
+        "method": "GET",
+        "path": "/api/media/movies",
+        "query": {
+          "searchQuery": "Inception"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "dateAdded": "2021-03-04T05:06:07",
+              "fileName": "Inception.2010",
+              "id": 1,
+              "images": [
+                {
+                  "id": 1,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2021-03-04T05:06:07",
+                    "fileName": "Inception.2010",
+                    "id": 1,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Inception (2010)",
+                    "radarrId": 1,
+                    "title": "Inception",
+                    "translationAgeThreshold": 12,
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 1,
+                  "path": "/MediaCover/1/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 2,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2021-03-04T05:06:07",
+                    "fileName": "Inception.2010",
+                    "id": 1,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Inception (2010)",
+                    "radarrId": 1,
+                    "title": "Inception",
+                    "translationAgeThreshold": 12,
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 1,
+                  "path": "/MediaCover/1/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/Inception (2010)",
+              "radarrId": 1,
+              "subtitles": [
+                {
+                  "caption": "",
+                  "fileName": "Inception.2010.en",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.en.srt"
+                },
+                {
+                  "caption": "sdh",
+                  "fileName": "Inception.2010.en.sdh",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.en.sdh.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "Inception.2010.fr",
+                  "format": ".ass",
+                  "isEmbedded": false,
+                  "language": "fr",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.fr.ass"
+                }
+              ],
+              "title": "Inception",
+              "translationAgeThreshold": 12
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 1
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/subtitle/all",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "path": "<media>/tv/Breaking Bad/Season 01"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "caption": "",
+            "fileName": "Breaking.Bad.S01E02.en",
+            "format": ".srt",
+            "isEmbedded": false,
+            "language": "en",
+            "path": "<media>/tv/Breaking Bad/Season 01/Breaking.Bad.S01E02.en.srt"
+          },
+          {
+            "caption": "",
+            "fileName": "Breaking.Bad.S01E01.en",
+            "format": ".srt",
+            "isEmbedded": false,
+            "language": "en",
+            "path": "<media>/tv/Breaking Bad/Season 01/Breaking.Bad.S01E01.en.srt"
+          },
+          {
+            "caption": "",
+            "fileName": "Breaking.Bad.S01E02.de",
+            "format": ".ass",
+            "isEmbedded": false,
+            "language": "de",
+            "path": "<media>/tv/Breaking Bad/Season 01/Breaking.Bad.S01E02.de.ass"
+          }
+        ]
+      }
+    },
+    {
+      "note": "recursive",
+      "request": {
+        "method": "POST",
+        "path": "/api/subtitle/all",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "path": "<media>/tv/Dark"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "caption": "",
+            "fileName": "Dark.S01E01.de",
+            "format": ".srt",
+            "isEmbedded": false,
+            "language": "de",
+            "path": "<media>/tv/Dark/Season 01/Dark.S01E01.de.srt"
+          },
+          {
+            "caption": "cc",
+            "fileName": "Dark.S01E01.en.cc",
+            "format": ".srt",
+            "isEmbedded": false,
+            "language": "en",
+            "path": "<media>/tv/Dark/Season 01/Dark.S01E01.en.cc.srt"
+          }
+        ]
+      }
+    },
+    {
+      "note": "missing directory → []",
+      "request": {
+        "method": "POST",
+        "path": "/api/subtitle/all",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "path": "<media>/tv/Missing"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": []
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/image/movie/MediaCover/1/poster.jpg",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "image/gif",
+        "body": "<binary 43 bytes>"
+      }
+    },
+    {
+      "note": "everything before MediaCover is dropped",
+      "request": {
+        "method": "GET",
+        "path": "/api/image/show/api/v3/MediaCover/10/fanart.jpg",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "image/gif",
+        "body": "<binary 43 bytes>"
+      }
+    },
+    {
+      "note": "upstream 404 → 404",
+      "request": {
+        "method": "GET",
+        "path": "/api/image/movie/MediaCover/99/poster.jpg",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/problem+json",
+        "body": {
+          "status": 404,
+          "title": "Not Found",
+          "traceId": "<uuid>",
+          "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5"
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "channel": "SettingUpdates",
+      "name": "SettingUpdate",
+      "payload": {
+        "key": "radarr_settings_completed",
+        "value": "true"
+      },
+      "sseTopic": "setting-updates",
+      "sseEvent": "SettingUpdate",
+      "afterStep": 1
+    },
+    {
+      "channel": "SettingUpdates",
+      "name": "SettingUpdate",
+      "payload": {
+        "key": "sonarr_settings_completed",
+        "value": "true"
+      },
+      "sseTopic": "setting-updates",
+      "sseEvent": "SettingUpdate",
+      "afterStep": 3
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "SyncMovieJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 3
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "SyncMovieJob",
+        "state": "Succeeded"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 3
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "SyncShowJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 3
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "SyncShowJob",
+        "state": "Succeeded"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 3
+    }
+  ]
+}

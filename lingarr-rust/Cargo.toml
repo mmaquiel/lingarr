@@ -17,6 +17,7 @@ members = [
     "crates/translation",
     "crates/server",
     "crates/web",
+    "tests/contract",
 ]
 # `web` targets wasm32 and is built with Trunk; native cargo commands skip it by default.
 default-members = [
@@ -31,6 +32,7 @@ default-members = [
     "crates/jobs",
     "crates/translation",
     "crates/server",
+    "tests/contract",
 ]
 
 [workspace.package]

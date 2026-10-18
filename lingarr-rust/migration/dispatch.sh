@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Orchestrator helper: start an implementer or reviewer agent for a task, in its own Herdr workspace.
-# Usage: migration/dispatch.sh <task-id> <codex|claude> <impl|review>
+# Usage: migration/dispatch.sh <task-id> <codex|claude> <impl|review> [claude-settings-file]
 # Prints JSON: {"name","workspace","pane","worktree"}. Flags follow docs/specs/10-execution-plan.md §4 "Agent permissions".
 set -euo pipefail
 
 task="$1"
 kind="$2"
 role="${3:-impl}"
+settings="${4:-agent-settings.json}"
 REPO=/Users/mmaquiel/Developer/lingarr
 branch="rm/$task"
 
@@ -44,7 +45,7 @@ case "$kind" in
     herdr agent start "$name" --kind claude --pane "$pane" --timeout 90000 -- \
       --permission-mode dontAsk \
       --add-dir "$REPO/.git" \
-      --settings "$REPO/lingarr-rust/migration/agent-settings.json" >/dev/null ;;
+      --settings "$REPO/lingarr-rust/migration/$settings" >/dev/null ;;
   *) echo "unknown kind $kind" >&2; exit 1 ;;
 esac
 

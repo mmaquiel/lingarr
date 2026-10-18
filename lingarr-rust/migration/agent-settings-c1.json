@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Edit(./**)",
+      "Write(./**)",
+      "Bash(cargo:*)",
+      "Bash(trunk:*)",
+      "Bash(rustup:*)",
+      "Bash(rustc:*)",
+      "Bash(rg:*)",
+      "Bash(ls:*)",
+      "Bash(wc:*)",
+      "Bash(./ci.sh:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git show:*)",
+      "Bash(dotnet build:*)",
+      "Bash(dotnet run:*)",
+      "Bash(dotnet --info)",
+      "Bash(curl:*)",
+      "Bash(pkill -f Lingarr.Server:*)"
+    ],
+    "deny": [
+      "Edit(//Users/mmaquiel/Developer/lingarr/**)",
+      "Write(//Users/mmaquiel/Developer/lingarr/**)",
+      "Bash(git push:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git checkout:*)",
+      "Bash(git switch:*)",
+      "Bash(podman:*)",
+      "Bash(podman-compose:*)",
+      "Bash(rm -rf:*)",
+      "Bash(sudo:*)",
+      "WebFetch",
+      "WebSearch"
+    ]
+  }
+}

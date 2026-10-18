@@ -224,7 +224,7 @@ Independent of the Rust code; start it on day 1.
 
 | Id | Task | Impl | Review |
 |---|---|---|---|
-| C1 | Run the current .NET app with podman-compose (SQLite), with mocked Radarr/Sonarr (fixture HTTP server) and a mocked OpenAI-compatible endpoint. Record request/response pairs for every endpoint in 02 and every SPA flow in 01, plus the real-time event sequences for a translation run. Store them as JSON fixtures in `tests/contract/fixtures/`, with fields that change per run (ids, timestamps) normalised. | **Claude** | Codex |
+| C1 | Run the current .NET app with `dotnet run` (SQLite; agents can’t run podman), with mocked Radarr/Sonarr (fixture HTTP server) and a mocked OpenAI-compatible endpoint. Record request/response pairs for every endpoint in 02 and every SPA flow in 01, plus the real-time event sequences for a translation run. Store them as JSON fixtures in `tests/contract/fixtures/`, with fields that change per run (ids, timestamps) normalised. | **Claude** | Codex |
 | C2 | Replay harness: a test that boots the Rust server against a fresh DB and replays the fixtures, comparing status and JSON shape. Differences that the decisions in 09 justify (FIX items, SSE instead of hubs) go in an allow-list, each pointing at its Q/decision id. | Codex | Codex |
 
 ### Wave 1 — Independent modules (parallel, ≤4 at a time)

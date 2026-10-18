@@ -1,0 +1,5006 @@
+{
+  "name": "translation",
+  "spec": [
+    "02 §Translate",
+    "02 §Translation requests",
+    "03 §translation-requests",
+    "03 §job-progress",
+    "05 §6",
+    "05 §7",
+    "06 §OpenAI-compatible / LocalAI",
+    "06 §Structured batch protocol",
+    "01 M8",
+    "01 M9",
+    "01 M10",
+    "01 T1",
+    "01 T2",
+    "01 T3",
+    "01 T4",
+    "01 X2",
+    "09 Q5",
+    "09 Q27",
+    "09 Q28"
+  ],
+  "steps": [
+    {
+      "note": "raw string, primary service",
+      "request": {
+        "method": "POST",
+        "path": "/api/translate/line",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "sourceLanguage": "en",
+          "subtitleLine": "Good morning.",
+          "targetLanguage": "nl"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/plain",
+        "body": "[Dutch] Good morning."
+      }
+    },
+    {
+      "note": "empty input → empty string",
+      "request": {
+        "method": "POST",
+        "path": "/api/translate/line",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "sourceLanguage": "en",
+          "subtitleLine": "",
+          "targetLanguage": "nl"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/plain",
+        "body": null
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translate/languages",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "code": "af",
+            "name": "Afrikaans",
+            "targets": []
+          },
+          {
+            "code": "agq",
+            "name": "Aghem",
+            "targets": []
+          },
+          {
+            "code": "ain",
+            "name": "Ainu",
+            "targets": []
+          },
+          {
+            "code": "ak",
+            "name": "Akan",
+            "targets": []
+          },
+          {
+            "code": "sq",
+            "name": "Albanian",
+            "targets": []
+          },
+          {
+            "code": "ber",
+            "name": "Amazigh",
+            "targets": []
+          },
+          {
+            "code": "ber-Latn",
+            "name": "Amazigh (Latin)",
+            "targets": []
+          },
+          {
+            "code": "ber-Tfng",
+            "name": "Amazigh (Tifinagh)",
+            "targets": []
+          },
+          {
+            "code": "am",
+            "name": "Amharic",
+            "targets": []
+          },
+          {
+            "code": "blo",
+            "name": "Anii",
+            "targets": []
+          },
+          {
+            "code": "apw",
+            "name": "Apache, Western",
+            "targets": []
+          },
+          {
+            "code": "ar",
+            "name": "Arabic",
+            "targets": []
+          },
+          {
+            "code": "ar-DZ",
+            "name": "Arabic (Algeria)",
+            "targets": []
+          },
+          {
+            "code": "ar-EG",
+            "name": "Arabic (Egypt)",
+            "targets": []
+          },
+          {
+            "code": "ar-IQ",
+            "name": "Arabic (Iraq)",
+            "targets": []
+          },
+          {
+            "code": "ar-LB",
+            "name": "Arabic (Lebanon)",
+            "targets": []
+          },
+          {
+            "code": "ar-MA",
+            "name": "Arabic (Morocco)",
+            "targets": []
+          },
+          {
+            "code": "ar-SA",
+            "name": "Arabic (Saudi Arabia)",
+            "targets": []
+          },
+          {
+            "code": "ar-TN",
+            "name": "Arabic (Tunisia)",
+            "targets": []
+          },
+          {
+            "code": "ar-AE",
+            "name": "Arabic (United Arab Emirates)",
+            "targets": []
+          },
+          {
+            "code": "hy",
+            "name": "Armenian",
+            "targets": []
+          },
+          {
+            "code": "as",
+            "name": "Assamese",
+            "targets": []
+          },
+          {
+            "code": "syr",
+            "name": "Assyrian",
+            "targets": []
+          },
+          {
+            "code": "ast",
+            "name": "Asturian",
+            "targets": []
+          },
+          {
+            "code": "asa",
+            "name": "Asu",
+            "targets": []
+          },
+          {
+            "code": "az",
+            "name": "Azerbaijani",
+            "targets": []
+          },
+          {
+            "code": "az-Cyrl",
+            "name": "Azerbaijani (Cyrillic)",
+            "targets": []
+          },
+          {
+            "code": "az-Latn",
+            "name": "Azerbaijani (Latin)",
+            "targets": []
+          },
+          {
+            "code": "ksf",
+            "name": "Bafia",
+            "targets": []
+          },
+          {
+            "code": "bm",
+            "name": "Bambara",
+            "targets": []
+          },
+          {
+            "code": "bn",
+            "name": "Bangla",
+            "targets": []
+          },
+          {
+            "code": "bas",
+            "name": "Basaa",
+            "targets": []
+          },
+          {
+            "code": "ba",
+            "name": "Bashkir",
+            "targets": []
+          },
+          {
+            "code": "eu",
+            "name": "Basque",
+            "targets": []
+          },
+          {
+            "code": "be",
+            "name": "Belarusian",
+            "targets": []
+          },
+          {
+            "code": "bem",
+            "name": "Bemba",
+            "targets": []
+          },
+          {
+            "code": "bez",
+            "name": "Bena",
+            "targets": []
+          },
+          {
+            "code": "bho",
+            "name": "Bhojpuri",
+            "targets": []
+          },
+          {
+            "code": "byn",
+            "name": "Blin",
+            "targets": []
+          },
+          {
+            "code": "brx",
+            "name": "Bodo",
+            "targets": []
+          },
+          {
+            "code": "bs",
+            "name": "Bosnian",
+            "targets": []
+          },
+          {
+            "code": "bs-Cyrl",
+            "name": "Bosnian (Cyrillic)",
+            "targets": []
+          },
+          {
+            "code": "bs-Latn",
+            "name": "Bosnian (Latin)",
+            "targets": []
+          },
+          {
+            "code": "br",
+            "name": "Breton",
+            "targets": []
+          },
+          {
+            "code": "bg",
+            "name": "Bulgarian",
+            "targets": []
+          },
+          {
+            "code": "bua",
+            "name": "Buriat",
+            "targets": []
+          },
+          {
+            "code": "my",
+            "name": "Burmese",
+            "targets": []
+          },
+          {
+            "code": "yue",
+            "name": "Cantonese",
+            "targets": []
+          },
+          {
+            "code": "yue-Hans",
+            "name": "Cantonese, Simplified",
+            "targets": []
+          },
+          {
+            "code": "yue-Hant",
+            "name": "Cantonese, Traditional",
+            "targets": []
+          },
+          {
+            "code": "ca",
+            "name": "Catalan",
+            "targets": []
+          },
+          {
+            "code": "ceb",
+            "name": "Cebuano",
+            "targets": []
+          },
+          {
+            "code": "tzm",
+            "name": "Central Atlas Tamazight",
+            "targets": []
+          },
+          {
+            "code": "ccp",
+            "name": "Chakma",
+            "targets": []
+          },
+          {
+            "code": "ce",
+            "name": "Chechen",
+            "targets": []
+          },
+          {
+            "code": "chr",
+            "name": "Cherokee",
+            "targets": []
+          },
+          {
+            "code": "cic",
+            "name": "Chickasaw",
+            "targets": []
+          },
+          {
+            "code": "cgg",
+            "name": "Chiga",
+            "targets": []
+          },
+          {
+            "code": "zh",
+            "name": "Chinese",
+            "targets": []
+          },
+          {
+            "code": "zh-Hans",
+            "name": "Chinese, Simplified",
+            "targets": []
+          },
+          {
+            "code": "zh-CN",
+            "name": "Chinese, Simplified (China mainland)",
+            "targets": []
+          },
+          {
+            "code": "zh-SG",
+            "name": "Chinese, Simplified (Singapore)",
+            "targets": []
+          },
+          {
+            "code": "zh-Hant",
+            "name": "Chinese, Traditional",
+            "targets": []
+          },
+          {
+            "code": "zh-HK",
+            "name": "Chinese, Traditional (Hong Kong)",
+            "targets": []
+          },
+          {
+            "code": "zh-MO",
+            "name": "Chinese, Traditional (Macao)",
+            "targets": []
+          },
+          {
+            "code": "zh-TW",
+            "name": "Chinese, Traditional (Taiwan)",
+            "targets": []
+          },
+          {
+            "code": "cst",
+            "name": "Chochenyo",
+            "targets": []
+          },
+          {
+            "code": "cho",
+            "name": "Choctaw",
+            "targets": []
+          },
+          {
+            "code": "cv",
+            "name": "Chuvash",
+            "targets": []
+          },
+          {
+            "code": "ksh",
+            "name": "Colognian",
+            "targets": []
+          },
+          {
+            "code": "kw",
+            "name": "Cornish",
+            "targets": []
+          },
+          {
+            "code": "co",
+            "name": "Corsican",
+            "targets": []
+          },
+          {
+            "code": "hr",
+            "name": "Croatian",
+            "targets": []
+          },
+          {
+            "code": "cs",
+            "name": "Czech",
+            "targets": []
+          },
+          {
+            "code": "da",
+            "name": "Danish",
+            "targets": []
+          },
+          {
+            "code": "dv",
+            "name": "Dhivehi",
+            "targets": []
+          },
+          {
+            "code": "doi",
+            "name": "Dogri",
+            "targets": []
+          },
+          {
+            "code": "dua",
+            "name": "Duala",
+            "targets": []
+          },
+          {
+            "code": "nl",
+            "name": "Dutch",
+            "targets": []
+          },
+          {
+            "code": "nl-BE",
+            "name": "Dutch (Belgium)",
+            "targets": []
+          },
+          {
+            "code": "nl-NL",
+            "name": "Dutch (Netherlands)",
+            "targets": []
+          },
+          {
+            "code": "dz",
+            "name": "Dzongkha",
+            "targets": []
+          },
+          {
+            "code": "ebu",
+            "name": "Embu",
+            "targets": []
+          },
+          {
+            "code": "en",
+            "name": "English",
+            "targets": []
+          },
+          {
+            "code": "en-AU",
+            "name": "English (Australia)",
+            "targets": []
+          },
+          {
+            "code": "en-CA",
+            "name": "English (Canada)",
+            "targets": []
+          },
+          {
+            "code": "en-IN",
+            "name": "English (India)",
+            "targets": []
+          },
+          {
+            "code": "en-IE",
+            "name": "English (Ireland)",
+            "targets": []
+          },
+          {
+            "code": "en-NZ",
+            "name": "English (New Zealand)",
+            "targets": []
+          },
+          {
+            "code": "en-SG",
+            "name": "English (Singapore)",
+            "targets": []
+          },
+          {
+            "code": "en-ZA",
+            "name": "English (South Africa)",
+            "targets": []
+          },
+          {
+            "code": "en-GB",
+            "name": "English (United Kingdom)",
+            "targets": []
+          },
+          {
+            "code": "en-US",
+            "name": "English (United States)",
+            "targets": []
+          },
+          {
+            "code": "myv",
+            "name": "Erzya",
+            "targets": []
+          },
+          {
+            "code": "eo",
+            "name": "Esperanto",
+            "targets": []
+          },
+          {
+            "code": "et",
+            "name": "Estonian",
+            "targets": []
+          },
+          {
+            "code": "ee",
+            "name": "Ewe",
+            "targets": []
+          },
+          {
+            "code": "ewo",
+            "name": "Ewondo",
+            "targets": []
+          },
+          {
+            "code": "fo",
+            "name": "Faroese",
+            "targets": []
+          },
+          {
+            "code": "fil",
+            "name": "Filipino",
+            "targets": []
+          },
+          {
+            "code": "fi",
+            "name": "Finnish",
+            "targets": []
+          },
+          {
+            "code": "fr",
+            "name": "French",
+            "targets": []
+          },
+          {
+            "code": "fr-BE",
+            "name": "French (Belgium)",
+            "targets": []
+          },
+          {
+            "code": "fr-CA",
+            "name": "French (Canada)",
+            "targets": []
+          },
+          {
+            "code": "fr-FR",
+            "name": "French (France)",
+            "targets": []
+          },
+          {
+            "code": "fr-LU",
+            "name": "French (Luxembourg)",
+            "targets": []
+          },
+          {
+            "code": "fr-CH",
+            "name": "French (Switzerland)",
+            "targets": []
+          },
+          {
+            "code": "fur",
+            "name": "Friulian",
+            "targets": []
+          },
+          {
+            "code": "ff",
+            "name": "Fula",
+            "targets": []
+          },
+          {
+            "code": "ff-Adlm",
+            "name": "Fula (Adlam)",
+            "targets": []
+          },
+          {
+            "code": "ff-Latn",
+            "name": "Fula (Latin)",
+            "targets": []
+          },
+          {
+            "code": "gaa",
+            "name": "Ga",
+            "targets": []
+          },
+          {
+            "code": "gl",
+            "name": "Galician",
+            "targets": []
+          },
+          {
+            "code": "lg",
+            "name": "Ganda",
+            "targets": []
+          },
+          {
+            "code": "gez",
+            "name": "Geez",
+            "targets": []
+          },
+          {
+            "code": "ka",
+            "name": "Georgian",
+            "targets": []
+          },
+          {
+            "code": "de",
+            "name": "German",
+            "targets": []
+          },
+          {
+            "code": "de-AT",
+            "name": "German (Austria)",
+            "targets": []
+          },
+          {
+            "code": "de-DE",
+            "name": "German (Germany)",
+            "targets": []
+          },
+          {
+            "code": "de-LI",
+            "name": "German (Liechtenstein)",
+            "targets": []
+          },
+          {
+            "code": "de-LU",
+            "name": "German (Luxembourg)",
+            "targets": []
+          },
+          {
+            "code": "de-CH",
+            "name": "German (Switzerland)",
+            "targets": []
+          },
+          {
+            "code": "el",
+            "name": "Greek",
+            "targets": []
+          },
+          {
+            "code": "gn",
+            "name": "Guarani",
+            "targets": []
+          },
+          {
+            "code": "gu",
+            "name": "Gujarati",
+            "targets": []
+          },
+          {
+            "code": "guz",
+            "name": "Gusii",
+            "targets": []
+          },
+          {
+            "code": "ht",
+            "name": "Haitian Creole",
+            "targets": []
+          },
+          {
+            "code": "bgc",
+            "name": "Haryanvi",
+            "targets": []
+          },
+          {
+            "code": "ha",
+            "name": "Hausa",
+            "targets": []
+          },
+          {
+            "code": "haw",
+            "name": "Hawaiian",
+            "targets": []
+          },
+          {
+            "code": "he",
+            "name": "Hebrew",
+            "targets": []
+          },
+          {
+            "code": "hi",
+            "name": "Hindi",
+            "targets": []
+          },
+          {
+            "code": "hi-Latn",
+            "name": "Hindi (Latin)",
+            "targets": []
+          },
+          {
+            "code": "hmn",
+            "name": "Hmong",
+            "targets": []
+          },
+          {
+            "code": "hu",
+            "name": "Hungarian",
+            "targets": []
+          },
+          {
+            "code": "is",
+            "name": "Icelandic",
+            "targets": []
+          },
+          {
+            "code": "io",
+            "name": "Ido",
+            "targets": []
+          },
+          {
+            "code": "ig",
+            "name": "Igbo",
+            "targets": []
+          },
+          {
+            "code": "smn",
+            "name": "Inari Sami",
+            "targets": []
+          },
+          {
+            "code": "id",
+            "name": "Indonesian",
+            "targets": []
+          },
+          {
+            "code": "inh",
+            "name": "Ingush",
+            "targets": []
+          },
+          {
+            "code": "ia",
+            "name": "Interlingua",
+            "targets": []
+          },
+          {
+            "code": "ie",
+            "name": "Interlingue",
+            "targets": []
+          },
+          {
+            "code": "iu",
+            "name": "Inuktitut",
+            "targets": []
+          },
+          {
+            "code": "ga",
+            "name": "Irish",
+            "targets": []
+          },
+          {
+            "code": "isc",
+            "name": "Iskonawa",
+            "targets": []
+          },
+          {
+            "code": "it",
+            "name": "Italian",
+            "targets": []
+          },
+          {
+            "code": "it-IT",
+            "name": "Italian (Italy)",
+            "targets": []
+          },
+          {
+            "code": "it-CH",
+            "name": "Italian (Switzerland)",
+            "targets": []
+          },
+          {
+            "code": "ja",
+            "name": "Japanese",
+            "targets": []
+          },
+          {
+            "code": "jv",
+            "name": "Javanese",
+            "targets": []
+          },
+          {
+            "code": "kaj",
+            "name": "Jju",
+            "targets": []
+          },
+          {
+            "code": "dyo",
+            "name": "Jola-Fonyi",
+            "targets": []
+          },
+          {
+            "code": "kea",
+            "name": "Kabuverdianu",
+            "targets": []
+          },
+          {
+            "code": "kab",
+            "name": "Kabyle",
+            "targets": []
+          },
+          {
+            "code": "kgp",
+            "name": "Kaingang",
+            "targets": []
+          },
+          {
+            "code": "kkj",
+            "name": "Kako",
+            "targets": []
+          },
+          {
+            "code": "kl",
+            "name": "Kalaallisut",
+            "targets": []
+          },
+          {
+            "code": "kln",
+            "name": "Kalenjin",
+            "targets": []
+          },
+          {
+            "code": "kam",
+            "name": "Kamba",
+            "targets": []
+          },
+          {
+            "code": "xnr",
+            "name": "Kangri",
+            "targets": []
+          },
+          {
+            "code": "kn",
+            "name": "Kannada",
+            "targets": []
+          },
+          {
+            "code": "ks",
+            "name": "Kashmiri",
+            "targets": []
+          },
+          {
+            "code": "ks-Deva",
+            "name": "Kashmiri (Devanagari)",
+            "targets": []
+          },
+          {
+            "code": "ks-Arab",
+            "name": "Kashmiri (Naskh)",
+            "targets": []
+          },
+          {
+            "code": "kk",
+            "name": "Kazakh",
+            "targets": []
+          },
+          {
+            "code": "kk-Arab",
+            "name": "Kazakh (Arabic)",
+            "targets": []
+          },
+          {
+            "code": "kk-Cyrl",
+            "name": "Kazakh (Cyrillic)",
+            "targets": []
+          },
+          {
+            "code": "km",
+            "name": "Khmer",
+            "targets": []
+          },
+          {
+            "code": "ki",
+            "name": "Kikuyu",
+            "targets": []
+          },
+          {
+            "code": "sjd",
+            "name": "Kildin Sámi",
+            "targets": []
+          },
+          {
+            "code": "rw",
+            "name": "Kinyarwanda",
+            "targets": []
+          },
+          {
+            "code": "kok",
+            "name": "Konkani",
+            "targets": []
+          },
+          {
+            "code": "kok-Deva",
+            "name": "Konkani (Devanagari)",
+            "targets": []
+          },
+          {
+            "code": "kok-Latn",
+            "name": "Konkani (Latin)",
+            "targets": []
+          },
+          {
+            "code": "ko",
+            "name": "Korean",
+            "targets": []
+          },
+          {
+            "code": "khq",
+            "name": "Koyra Chiini",
+            "targets": []
+          },
+          {
+            "code": "ses",
+            "name": "Koyraboro Senni",
+            "targets": []
+          },
+          {
+            "code": "kpe",
+            "name": "Kpelle",
+            "targets": []
+          },
+          {
+            "code": "ku",
+            "name": "Kurdish",
+            "targets": []
+          },
+          {
+            "code": "ku-Latn",
+            "name": "Kurdish (Latin)",
+            "targets": []
+          },
+          {
+            "code": "ckb",
+            "name": "Kurdish, Sorani",
+            "targets": []
+          },
+          {
+            "code": "kxv",
+            "name": "Kuvi",
+            "targets": []
+          },
+          {
+            "code": "kxv-Deva",
+            "name": "Kuvi (Devanagari)",
+            "targets": []
+          },
+          {
+            "code": "kxv-Latn",
+            "name": "Kuvi (Latin)",
+            "targets": []
+          },
+          {
+            "code": "kxv-Orya",
+            "name": "Kuvi (Odia)",
+            "targets": []
+          },
+          {
+            "code": "kxv-Telu",
+            "name": "Kuvi (Telugu)",
+            "targets": []
+          },
+          {
+            "code": "nmg",
+            "name": "Kwasio",
+            "targets": []
+          },
+          {
+            "code": "ky",
+            "name": "Kyrgyz",
+            "targets": []
+          },
+          {
+            "code": "lkt",
+            "name": "Lakota",
+            "targets": []
+          },
+          {
+            "code": "lag",
+            "name": "Langi",
+            "targets": []
+          },
+          {
+            "code": "lo",
+            "name": "Lao",
+            "targets": []
+          },
+          {
+            "code": "lv",
+            "name": "Latvian",
+            "targets": []
+          },
+          {
+            "code": "ii",
+            "name": "Liangshan Yi",
+            "targets": []
+          },
+          {
+            "code": "lij",
+            "name": "Ligurian",
+            "targets": []
+          },
+          {
+            "code": "ln",
+            "name": "Lingala",
+            "targets": []
+          },
+          {
+            "code": "lt",
+            "name": "Lithuanian",
+            "targets": []
+          },
+          {
+            "code": "jbo",
+            "name": "Lojban",
+            "targets": []
+          },
+          {
+            "code": "lmo",
+            "name": "Lombard",
+            "targets": []
+          },
+          {
+            "code": "nds",
+            "name": "Low German",
+            "targets": []
+          },
+          {
+            "code": "dsb",
+            "name": "Lower Sorbian",
+            "targets": []
+          },
+          {
+            "code": "lu",
+            "name": "Luba-Katanga",
+            "targets": []
+          },
+          {
+            "code": "luo",
+            "name": "Luo",
+            "targets": []
+          },
+          {
+            "code": "lut",
+            "name": "Lushootseed",
+            "targets": []
+          },
+          {
+            "code": "lb",
+            "name": "Luxembourgish",
+            "targets": []
+          },
+          {
+            "code": "luy",
+            "name": "Luyia",
+            "targets": []
+          },
+          {
+            "code": "mk",
+            "name": "Macedonian",
+            "targets": []
+          },
+          {
+            "code": "jmc",
+            "name": "Machame",
+            "targets": []
+          },
+          {
+            "code": "mai",
+            "name": "Maithili",
+            "targets": []
+          },
+          {
+            "code": "vmw",
+            "name": "Makhuwa",
+            "targets": []
+          },
+          {
+            "code": "mgh",
+            "name": "Makhuwa-Meetto",
+            "targets": []
+          },
+          {
+            "code": "kde",
+            "name": "Makonde",
+            "targets": []
+          },
+          {
+            "code": "mg",
+            "name": "Malagasy",
+            "targets": []
+          },
+          {
+            "code": "ms",
+            "name": "Malay",
+            "targets": []
+          },
+          {
+            "code": "ms-Arab",
+            "name": "Malay (Arabic)",
+            "targets": []
+          },
+          {
+            "code": "ml",
+            "name": "Malayalam",
+            "targets": []
+          },
+          {
+            "code": "mt",
+            "name": "Maltese",
+            "targets": []
+          },
+          {
+            "code": "mid",
+            "name": "Mandaic",
+            "targets": []
+          },
+          {
+            "code": "mni",
+            "name": "Manipuri",
+            "targets": []
+          },
+          {
+            "code": "mni-Beng",
+            "name": "Manipuri (Bangla)",
+            "targets": []
+          },
+          {
+            "code": "mni-Mtei",
+            "name": "Manipuri (Meitei Mayek)",
+            "targets": []
+          },
+          {
+            "code": "gv",
+            "name": "Manx",
+            "targets": []
+          },
+          {
+            "code": "arn",
+            "name": "Mapuche",
+            "targets": []
+          },
+          {
+            "code": "mr",
+            "name": "Marathi",
+            "targets": []
+          },
+          {
+            "code": "mas",
+            "name": "Masai",
+            "targets": []
+          },
+          {
+            "code": "mzn",
+            "name": "Mazanderani",
+            "targets": []
+          },
+          {
+            "code": "mer",
+            "name": "Meru",
+            "targets": []
+          },
+          {
+            "code": "mgo",
+            "name": "Metaʼ",
+            "targets": []
+          },
+          {
+            "code": "mic",
+            "name": "Mi’kmaw",
+            "targets": []
+          },
+          {
+            "code": "moh",
+            "name": "Mohawk",
+            "targets": []
+          },
+          {
+            "code": "mn",
+            "name": "Mongolian",
+            "targets": []
+          },
+          {
+            "code": "mfe",
+            "name": "Morisyen",
+            "targets": []
+          },
+          {
+            "code": "mua",
+            "name": "Mundang",
+            "targets": []
+          },
+          {
+            "code": "mus",
+            "name": "Mvskoke",
+            "targets": []
+          },
+          {
+            "code": "mi",
+            "name": "Māori",
+            "targets": []
+          },
+          {
+            "code": "naq",
+            "name": "Nama",
+            "targets": []
+          },
+          {
+            "code": "nv",
+            "name": "Navajo",
+            "targets": []
+          },
+          {
+            "code": "ne",
+            "name": "Nepali",
+            "targets": []
+          },
+          {
+            "code": "nez",
+            "name": "Nez Perce",
+            "targets": []
+          },
+          {
+            "code": "nnh",
+            "name": "Ngiemboon",
+            "targets": []
+          },
+          {
+            "code": "jgo",
+            "name": "Ngomba",
+            "targets": []
+          },
+          {
+            "code": "yrl",
+            "name": "Nheengatu",
+            "targets": []
+          },
+          {
+            "code": "pcm",
+            "name": "Nigerian Pidgin",
+            "targets": []
+          },
+          {
+            "code": "nd",
+            "name": "North Ndebele",
+            "targets": []
+          },
+          {
+            "code": "se",
+            "name": "North Sámi",
+            "targets": []
+          },
+          {
+            "code": "lrc",
+            "name": "Northern Luri",
+            "targets": []
+          },
+          {
+            "code": "nso",
+            "name": "Northern Sotho",
+            "targets": []
+          },
+          {
+            "code": "no",
+            "name": "Norwegian",
+            "targets": []
+          },
+          {
+            "code": "nb",
+            "name": "Norwegian Bokmål",
+            "targets": []
+          },
+          {
+            "code": "nn",
+            "name": "Norwegian Nynorsk",
+            "targets": []
+          },
+          {
+            "code": "nus",
+            "name": "Nuer",
+            "targets": []
+          },
+          {
+            "code": "ny",
+            "name": "Nyanja",
+            "targets": []
+          },
+          {
+            "code": "nyn",
+            "name": "Nyankole",
+            "targets": []
+          },
+          {
+            "code": "nqo",
+            "name": "N’Ko",
+            "targets": []
+          },
+          {
+            "code": "oc",
+            "name": "Occitan",
+            "targets": []
+          },
+          {
+            "code": "or",
+            "name": "Odia",
+            "targets": []
+          },
+          {
+            "code": "om",
+            "name": "Oromo",
+            "targets": []
+          },
+          {
+            "code": "osa",
+            "name": "Osage",
+            "targets": []
+          },
+          {
+            "code": "os",
+            "name": "Ossetic",
+            "targets": []
+          },
+          {
+            "code": "ps",
+            "name": "Pashto",
+            "targets": []
+          },
+          {
+            "code": "fa",
+            "name": "Persian",
+            "targets": []
+          },
+          {
+            "code": "pms",
+            "name": "Piedmontese",
+            "targets": []
+          },
+          {
+            "code": "sje",
+            "name": "Pite Sámi",
+            "targets": []
+          },
+          {
+            "code": "pl",
+            "name": "Polish",
+            "targets": []
+          },
+          {
+            "code": "pt",
+            "name": "Portuguese",
+            "targets": []
+          },
+          {
+            "code": "pt-AO",
+            "name": "Portuguese (Angola)",
+            "targets": []
+          },
+          {
+            "code": "pt-BR",
+            "name": "Portuguese (Brazil)",
+            "targets": []
+          },
+          {
+            "code": "pt-MZ",
+            "name": "Portuguese (Mozambique)",
+            "targets": []
+          },
+          {
+            "code": "pt-PT",
+            "name": "Portuguese (Portugal)",
+            "targets": []
+          },
+          {
+            "code": "prg",
+            "name": "Prussian",
+            "targets": []
+          },
+          {
+            "code": "pa",
+            "name": "Punjabi",
+            "targets": []
+          },
+          {
+            "code": "pa-Guru",
+            "name": "Punjabi (Gurmukhi)",
+            "targets": []
+          },
+          {
+            "code": "pa-Arab",
+            "name": "Punjabi (Naskh)",
+            "targets": []
+          },
+          {
+            "code": "qu",
+            "name": "Quechua",
+            "targets": []
+          },
+          {
+            "code": "raj",
+            "name": "Rajasthani",
+            "targets": []
+          },
+          {
+            "code": "rej",
+            "name": "Rejang",
+            "targets": []
+          },
+          {
+            "code": "rej-Rjng",
+            "name": "Rejang (Rejang)",
+            "targets": []
+          },
+          {
+            "code": "rhg",
+            "name": "Rohingya",
+            "targets": []
+          },
+          {
+            "code": "rhg-Rohg",
+            "name": "Rohingya (Hanifi)",
+            "targets": []
+          },
+          {
+            "code": "ro",
+            "name": "Romanian",
+            "targets": []
+          },
+          {
+            "code": "rm",
+            "name": "Romansh",
+            "targets": []
+          },
+          {
+            "code": "rof",
+            "name": "Rombo",
+            "targets": []
+          },
+          {
+            "code": "rn",
+            "name": "Rundi",
+            "targets": []
+          },
+          {
+            "code": "ru",
+            "name": "Russian",
+            "targets": []
+          },
+          {
+            "code": "ru-BY",
+            "name": "Russian (Belarus)",
+            "targets": []
+          },
+          {
+            "code": "ru-KZ",
+            "name": "Russian (Kazakhstan)",
+            "targets": []
+          },
+          {
+            "code": "ru-RU",
+            "name": "Russian (Russia)",
+            "targets": []
+          },
+          {
+            "code": "ru-UA",
+            "name": "Russian (Ukraine)",
+            "targets": []
+          },
+          {
+            "code": "rwk",
+            "name": "Rwa",
+            "targets": []
+          },
+          {
+            "code": "sah",
+            "name": "Sakha",
+            "targets": []
+          },
+          {
+            "code": "saq",
+            "name": "Samburu",
+            "targets": []
+          },
+          {
+            "code": "sm",
+            "name": "Samoan",
+            "targets": []
+          },
+          {
+            "code": "sg",
+            "name": "Sango",
+            "targets": []
+          },
+          {
+            "code": "sbp",
+            "name": "Sangu",
+            "targets": []
+          },
+          {
+            "code": "sa",
+            "name": "Sanskrit",
+            "targets": []
+          },
+          {
+            "code": "sat",
+            "name": "Santali",
+            "targets": []
+          },
+          {
+            "code": "sat-Deva",
+            "name": "Santali (Devanagari)",
+            "targets": []
+          },
+          {
+            "code": "sat-Olck",
+            "name": "Santali (Ol Chiki)",
+            "targets": []
+          },
+          {
+            "code": "sc",
+            "name": "Sardinian",
+            "targets": []
+          },
+          {
+            "code": "gd",
+            "name": "Scottish Gaelic",
+            "targets": []
+          },
+          {
+            "code": "seh",
+            "name": "Sena",
+            "targets": []
+          },
+          {
+            "code": "sr",
+            "name": "Serbian",
+            "targets": []
+          },
+          {
+            "code": "sr-Cyrl",
+            "name": "Serbian (Cyrillic)",
+            "targets": []
+          },
+          {
+            "code": "sr-Latn",
+            "name": "Serbian (Latin)",
+            "targets": []
+          },
+          {
+            "code": "ksb",
+            "name": "Shambala",
+            "targets": []
+          },
+          {
+            "code": "shn",
+            "name": "Shan",
+            "targets": []
+          },
+          {
+            "code": "shp",
+            "name": "Shipibo-Konibo",
+            "targets": []
+          },
+          {
+            "code": "sn",
+            "name": "Shona",
+            "targets": []
+          },
+          {
+            "code": "scn",
+            "name": "Sicilian",
+            "targets": []
+          },
+          {
+            "code": "szl",
+            "name": "Silesian",
+            "targets": []
+          },
+          {
+            "code": "sd",
+            "name": "Sindhi",
+            "targets": []
+          },
+          {
+            "code": "sd-Arab",
+            "name": "Sindhi (Arabic)",
+            "targets": []
+          },
+          {
+            "code": "sd-Deva",
+            "name": "Sindhi (Devanagari)",
+            "targets": []
+          },
+          {
+            "code": "si",
+            "name": "Sinhala",
+            "targets": []
+          },
+          {
+            "code": "sk",
+            "name": "Slovak",
+            "targets": []
+          },
+          {
+            "code": "sl",
+            "name": "Slovenian",
+            "targets": []
+          },
+          {
+            "code": "xog",
+            "name": "Soga",
+            "targets": []
+          },
+          {
+            "code": "so",
+            "name": "Somali",
+            "targets": []
+          },
+          {
+            "code": "nr",
+            "name": "South Ndebele",
+            "targets": []
+          },
+          {
+            "code": "st",
+            "name": "Southern Sotho",
+            "targets": []
+          },
+          {
+            "code": "es",
+            "name": "Spanish",
+            "targets": []
+          },
+          {
+            "code": "es-AR",
+            "name": "Spanish (Argentina)",
+            "targets": []
+          },
+          {
+            "code": "es-CL",
+            "name": "Spanish (Chile)",
+            "targets": []
+          },
+          {
+            "code": "es-CO",
+            "name": "Spanish (Colombia)",
+            "targets": []
+          },
+          {
+            "code": "es-419",
+            "name": "Spanish (Latin America)",
+            "targets": []
+          },
+          {
+            "code": "es-MX",
+            "name": "Spanish (Mexico)",
+            "targets": []
+          },
+          {
+            "code": "es-PE",
+            "name": "Spanish (Peru)",
+            "targets": []
+          },
+          {
+            "code": "es-ES",
+            "name": "Spanish (Spain)",
+            "targets": []
+          },
+          {
+            "code": "es-VE",
+            "name": "Spanish (Venezuela)",
+            "targets": []
+          },
+          {
+            "code": "su",
+            "name": "Sundanese",
+            "targets": []
+          },
+          {
+            "code": "su-Latn",
+            "name": "Sundanese (Latin)",
+            "targets": []
+          },
+          {
+            "code": "sw",
+            "name": "Swahili",
+            "targets": []
+          },
+          {
+            "code": "csw",
+            "name": "Swampy Cree",
+            "targets": []
+          },
+          {
+            "code": "ss",
+            "name": "Swati",
+            "targets": []
+          },
+          {
+            "code": "sv",
+            "name": "Swedish",
+            "targets": []
+          },
+          {
+            "code": "gsw",
+            "name": "Swiss German",
+            "targets": []
+          },
+          {
+            "code": "shi",
+            "name": "Tachelhit",
+            "targets": []
+          },
+          {
+            "code": "shi-Latn",
+            "name": "Tachelhit (Latin)",
+            "targets": []
+          },
+          {
+            "code": "shi-Tfng",
+            "name": "Tachelhit (Tifinagh)",
+            "targets": []
+          },
+          {
+            "code": "dav",
+            "name": "Taita",
+            "targets": []
+          },
+          {
+            "code": "tg",
+            "name": "Tajik",
+            "targets": []
+          },
+          {
+            "code": "zgh",
+            "name": "Tamazight, Standard Moroccan",
+            "targets": []
+          },
+          {
+            "code": "ta",
+            "name": "Tamil",
+            "targets": []
+          },
+          {
+            "code": "trv",
+            "name": "Taroko",
+            "targets": []
+          },
+          {
+            "code": "twq",
+            "name": "Tasawaq",
+            "targets": []
+          },
+          {
+            "code": "tt",
+            "name": "Tatar",
+            "targets": []
+          },
+          {
+            "code": "te",
+            "name": "Telugu",
+            "targets": []
+          },
+          {
+            "code": "teo",
+            "name": "Teso",
+            "targets": []
+          },
+          {
+            "code": "th",
+            "name": "Thai",
+            "targets": []
+          },
+          {
+            "code": "bo",
+            "name": "Tibetan",
+            "targets": []
+          },
+          {
+            "code": "tig",
+            "name": "Tigre",
+            "targets": []
+          },
+          {
+            "code": "ti",
+            "name": "Tigrinya",
+            "targets": []
+          },
+          {
+            "code": "tok",
+            "name": "Toki Pona",
+            "targets": []
+          },
+          {
+            "code": "to",
+            "name": "Tongan",
+            "targets": []
+          },
+          {
+            "code": "ts",
+            "name": "Tsonga",
+            "targets": []
+          },
+          {
+            "code": "tn",
+            "name": "Tswana",
+            "targets": []
+          },
+          {
+            "code": "tr",
+            "name": "Turkish",
+            "targets": []
+          },
+          {
+            "code": "tk",
+            "name": "Turkmen",
+            "targets": []
+          },
+          {
+            "code": "tyv",
+            "name": "Tuvinian",
+            "targets": []
+          },
+          {
+            "code": "kcg",
+            "name": "Tyap",
+            "targets": []
+          },
+          {
+            "code": "uk",
+            "name": "Ukrainian",
+            "targets": []
+          },
+          {
+            "code": "sju",
+            "name": "Ume Sámi",
+            "targets": []
+          },
+          {
+            "code": "hsb",
+            "name": "Upper Sorbian",
+            "targets": []
+          },
+          {
+            "code": "ur",
+            "name": "Urdu",
+            "targets": []
+          },
+          {
+            "code": "ur-Arab",
+            "name": "Urdu (Naskh)",
+            "targets": []
+          },
+          {
+            "code": "ug",
+            "name": "Uyghur",
+            "targets": []
+          },
+          {
+            "code": "uz",
+            "name": "Uzbek",
+            "targets": []
+          },
+          {
+            "code": "uz-Arab",
+            "name": "Uzbek (Arabic)",
+            "targets": []
+          },
+          {
+            "code": "uz-Cyrl",
+            "name": "Uzbek (Cyrillic)",
+            "targets": []
+          },
+          {
+            "code": "uz-Latn",
+            "name": "Uzbek (Latin)",
+            "targets": []
+          },
+          {
+            "code": "vai",
+            "name": "Vai",
+            "targets": []
+          },
+          {
+            "code": "vai-Latn",
+            "name": "Vai (Latin)",
+            "targets": []
+          },
+          {
+            "code": "vai-Vaii",
+            "name": "Vai (Vai)",
+            "targets": []
+          },
+          {
+            "code": "ve",
+            "name": "Venda",
+            "targets": []
+          },
+          {
+            "code": "vec",
+            "name": "Venetian",
+            "targets": []
+          },
+          {
+            "code": "vi",
+            "name": "Vietnamese",
+            "targets": []
+          },
+          {
+            "code": "vun",
+            "name": "Vunjo",
+            "targets": []
+          },
+          {
+            "code": "wa",
+            "name": "Walloon",
+            "targets": []
+          },
+          {
+            "code": "wae",
+            "name": "Walser",
+            "targets": []
+          },
+          {
+            "code": "nnp",
+            "name": "Wancho",
+            "targets": []
+          },
+          {
+            "code": "cy",
+            "name": "Welsh",
+            "targets": []
+          },
+          {
+            "code": "fy",
+            "name": "Western Frisian",
+            "targets": []
+          },
+          {
+            "code": "hch",
+            "name": "Wixárika",
+            "targets": []
+          },
+          {
+            "code": "pqm",
+            "name": "Wolastoqey",
+            "targets": []
+          },
+          {
+            "code": "wal",
+            "name": "Wolaytta",
+            "targets": []
+          },
+          {
+            "code": "wo",
+            "name": "Wolof",
+            "targets": []
+          },
+          {
+            "code": "xh",
+            "name": "Xhosa",
+            "targets": []
+          },
+          {
+            "code": "yav",
+            "name": "Yangben",
+            "targets": []
+          },
+          {
+            "code": "yi",
+            "name": "Yiddish",
+            "targets": []
+          },
+          {
+            "code": "yo",
+            "name": "Yoruba",
+            "targets": []
+          },
+          {
+            "code": "dje",
+            "name": "Zarma",
+            "targets": []
+          },
+          {
+            "code": "za",
+            "name": "Zhuang",
+            "targets": []
+          },
+          {
+            "code": "zu",
+            "name": "Zulu",
+            "targets": []
+          }
+        ]
+      }
+    },
+    {
+      "note": "LocalAI lists no models",
+      "request": {
+        "method": "GET",
+        "path": "/api/translate/models",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "options": []
+        }
+      }
+    },
+    {
+      "note": "external tool via X-Api-Key, per line",
+      "request": {
+        "method": "POST",
+        "path": "/api/translate/content",
+        "headers": {
+          "content-type": "application/json",
+          "x-api-key": "<apikey>"
+        },
+        "body": {
+          "arrMediaId": 2,
+          "lines": [
+            {
+              "line": "Hello.",
+              "position": 1
+            },
+            {
+              "line": "Goodbye.",
+              "position": 2
+            }
+          ],
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "targetLanguage": "nl",
+          "title": "Content request"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "line": "[Dutch] Hello.",
+            "position": 1
+          },
+          {
+            "line": "[Dutch] Goodbye.",
+            "position": 2
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/setting",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "key": "use_batch_translation",
+          "value": "true"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "note": "structured batch",
+      "request": {
+        "method": "POST",
+        "path": "/api/translate/content",
+        "headers": {
+          "content-type": "application/json",
+          "x-api-key": "<apikey>"
+        },
+        "body": {
+          "arrMediaId": 2,
+          "lines": [
+            {
+              "line": "Hello.",
+              "position": 1
+            },
+            {
+              "line": "Goodbye.",
+              "position": 2
+            }
+          ],
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "targetLanguage": "nl",
+          "title": "Content request"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "line": "[Dutch] Hello.",
+            "position": 1
+          },
+          {
+            "line": "[Dutch] Goodbye.",
+            "position": 2
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/setting",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "key": "use_batch_translation",
+          "value": "false"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/media/movies",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "dateAdded": "2022-06-07T08:09:10",
+              "fileName": "Arrival.2016",
+              "id": 3,
+              "images": [
+                {
+                  "id": 5,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2022-06-07T08:09:10",
+                    "fileName": "Arrival.2016",
+                    "id": 3,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Arrival (2016)",
+                    "radarrId": 3,
+                    "title": "Arrival",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 3,
+                  "path": "/MediaCover/3/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 6,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2022-06-07T08:09:10",
+                    "fileName": "Arrival.2016",
+                    "id": 3,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Arrival (2016)",
+                    "radarrId": 3,
+                    "title": "Arrival",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 3,
+                  "path": "/MediaCover/3/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/Arrival (2016)",
+              "radarrId": 3,
+              "subtitles": [
+                {
+                  "caption": "",
+                  "fileName": "Arrival.2016.eng",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Arrival (2016)/Arrival.2016.eng.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "Arrival.2016.hi",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "hi",
+                  "path": "<media>/movies/Arrival (2016)/Arrival.2016.hi.srt"
+                }
+              ],
+              "title": "Arrival"
+            },
+            {
+              "dateAdded": "2021-03-04T05:06:07",
+              "fileName": "Inception.2010",
+              "id": 1,
+              "images": [
+                {
+                  "id": 1,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2021-03-04T05:06:07",
+                    "fileName": "Inception.2010",
+                    "id": 1,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Inception (2010)",
+                    "radarrId": 1,
+                    "title": "Inception",
+                    "translationAgeThreshold": 12,
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 1,
+                  "path": "/MediaCover/1/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 2,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2021-03-04T05:06:07",
+                    "fileName": "Inception.2010",
+                    "id": 1,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/Inception (2010)",
+                    "radarrId": 1,
+                    "title": "Inception",
+                    "translationAgeThreshold": 12,
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 1,
+                  "path": "/MediaCover/1/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/Inception (2010)",
+              "radarrId": 1,
+              "subtitles": [
+                {
+                  "caption": "",
+                  "fileName": "Inception.2010.en",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.en.srt"
+                },
+                {
+                  "caption": "sdh",
+                  "fileName": "Inception.2010.en.sdh",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.en.sdh.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "Inception.2010.fr",
+                  "format": ".ass",
+                  "isEmbedded": false,
+                  "language": "fr",
+                  "path": "<media>/movies/Inception (2010)/Inception.2010.fr.ass"
+                }
+              ],
+              "title": "Inception",
+              "translationAgeThreshold": 12
+            },
+            {
+              "dateAdded": "2020-01-02T03:04:05",
+              "fileName": "The.Matrix.1999",
+              "id": 2,
+              "images": [
+                {
+                  "id": 3,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2020-01-02T03:04:05",
+                    "fileName": "The.Matrix.1999",
+                    "id": 2,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/The Matrix (1999)",
+                    "radarrId": 2,
+                    "title": "The Matrix",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 2,
+                  "path": "/MediaCover/2/poster.jpg",
+                  "type": "poster"
+                },
+                {
+                  "id": 4,
+                  "movie": {
+                    "createdAt": "<timestamp>",
+                    "dateAdded": "2020-01-02T03:04:05",
+                    "fileName": "The.Matrix.1999",
+                    "id": 2,
+                    "includeInTranslation": true,
+                    "mediaHash": "",
+                    "path": "<media>/movies/The Matrix (1999)",
+                    "radarrId": 2,
+                    "title": "The Matrix",
+                    "updatedAt": "<timestamp>"
+                  },
+                  "movieId": 2,
+                  "path": "/MediaCover/2/fanart.jpg",
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "<media>/movies/The Matrix (1999)",
+              "radarrId": 2,
+              "subtitles": [
+                {
+                  "caption": "forced",
+                  "fileName": "The.Matrix.1999.es.forced",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "es",
+                  "path": "<media>/movies/The Matrix (1999)/The.Matrix.1999.es.forced.srt"
+                },
+                {
+                  "caption": "",
+                  "fileName": "The.Matrix.1999.en",
+                  "format": ".srt",
+                  "isEmbedded": false,
+                  "language": "en",
+                  "path": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt"
+                }
+              ],
+              "title": "The Matrix"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 3
+        }
+      }
+    },
+    {
+      "note": "request A; its first line is held by the mock for 15 s",
+      "request": {
+        "method": "POST",
+        "path": "/api/translate/file",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "mediaId": 1,
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "subtitleFormat": ".srt",
+          "subtitlePath": "<media>/movies/Inception (2010)/Inception.2010.en.srt",
+          "targetLanguage": "nl"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "jobId": 3
+        }
+      },
+      "waitFor": [
+        {
+          "channel": "JobProgress",
+          "name": "JobStateUpdated",
+          "payload": {
+            "jobId": "TranslationJob",
+            "state": "Processing"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "note": "request B stays Pending while A runs",
+      "request": {
+        "method": "POST",
+        "path": "/api/translate/file",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "mediaId": 2,
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "subtitleFormat": ".srt",
+          "subtitlePath": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt",
+          "targetLanguage": "nl"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "jobId": 4
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/active",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "mediaId": 1,
+            "mediaType": "Movie",
+            "status": "InProgress"
+          },
+          {
+            "mediaId": 2,
+            "mediaType": "Movie",
+            "status": "Pending"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/4",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "createdAt": "<timestamp>",
+          "events": [
+            {
+              "createdAt": "<timestamp>",
+              "id": 7,
+              "status": "Pending"
+            }
+          ],
+          "id": 4,
+          "jobId": "<id>",
+          "lines": [],
+          "mediaId": 2,
+          "mediaType": "Movie",
+          "progress": 0,
+          "sourceLanguage": "en",
+          "status": "Pending",
+          "subtitleToTranslate": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt",
+          "targetLanguage": "nl",
+          "title": "The Matrix",
+          "updatedAt": "<timestamp>"
+        }
+      }
+    },
+    {
+      "note": "cancel pending B; then wait for A to complete",
+      "request": {
+        "method": "POST",
+        "path": "/api/translationRequest/cancel",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 4,
+          "mediaId": 2,
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "status": "Pending",
+          "targetLanguage": "nl",
+          "title": "The Matrix"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/plain",
+        "body": "Translation request with id 4 has been cancelled"
+      },
+      "waitFor": [
+        {
+          "channel": "TranslationRequests",
+          "name": "RequestProgress",
+          "payload": {
+            "id": 3,
+            "status": "Completed"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "note": "detail with events and lines",
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/3",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "completedAt": "<timestamp>",
+          "createdAt": "<timestamp>",
+          "events": [
+            {
+              "createdAt": "<timestamp>",
+              "id": 5,
+              "status": "Pending"
+            },
+            {
+              "createdAt": "<timestamp>",
+              "id": 6,
+              "status": "InProgress"
+            },
+            {
+              "createdAt": "<timestamp>",
+              "id": 9,
+              "status": "Completed"
+            }
+          ],
+          "id": 3,
+          "jobId": "<id>",
+          "lines": [
+            {
+              "endTime": 3500,
+              "position": 1,
+              "service": "localai",
+              "source": "[hold] We need to go deeper.",
+              "startTime": 1000,
+              "target": "[Dutch] [hold] We need to go deeper."
+            },
+            {
+              "endTime": 6000,
+              "position": 2,
+              "service": "localai",
+              "source": "<i>Dreams feel real while we're in them.</i>",
+              "startTime": 4000,
+              "target": "[Dutch] <i>Dreams feel real while we're in them.</i>"
+            },
+            {
+              "endTime": 9500,
+              "position": 3,
+              "service": "localai",
+              "source": "You mustn't be afraid to dream a little bigger.",
+              "startTime": 7000,
+              "target": "[Dutch] You mustn't be afraid to dream a little bigger."
+            }
+          ],
+          "mediaId": 1,
+          "mediaType": "Movie",
+          "progress": 100,
+          "sourceLanguage": "en",
+          "status": "Completed",
+          "subtitleToTranslate": "<media>/movies/Inception (2010)/Inception.2010.en.srt",
+          "targetLanguage": "nl",
+          "title": "Inception",
+          "translatedSubtitle": "<media>/movies/Inception (2010)/Inception.2010.nl.srt",
+          "updatedAt": "<timestamp>"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/requests",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "errorMessage": "Translation was cancelled",
+              "id": 4,
+              "jobId": "<id>",
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Cancelled",
+              "subtitleToTranslate": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt",
+              "targetLanguage": "nl",
+              "title": "The Matrix",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 3,
+              "jobId": "<id>",
+              "mediaId": 1,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "subtitleToTranslate": "<media>/movies/Inception (2010)/Inception.2010.en.srt",
+              "targetLanguage": "nl",
+              "title": "Inception",
+              "translatedSubtitle": "<media>/movies/Inception (2010)/Inception.2010.nl.srt",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 2,
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "targetLanguage": "nl",
+              "title": "Content request",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 1,
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "targetLanguage": "nl",
+              "title": "Content request",
+              "updatedAt": "<timestamp>"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 4
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/requests",
+        "query": {
+          "ascending": "true",
+          "orderBy": "Title"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 1,
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "targetLanguage": "nl",
+              "title": "Content request",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 2,
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "targetLanguage": "nl",
+              "title": "Content request",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 3,
+              "jobId": "<id>",
+              "mediaId": 1,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "subtitleToTranslate": "<media>/movies/Inception (2010)/Inception.2010.en.srt",
+              "targetLanguage": "nl",
+              "title": "Inception",
+              "translatedSubtitle": "<media>/movies/Inception (2010)/Inception.2010.nl.srt",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "errorMessage": "Translation was cancelled",
+              "id": 4,
+              "jobId": "<id>",
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Cancelled",
+              "subtitleToTranslate": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt",
+              "targetLanguage": "nl",
+              "title": "The Matrix",
+              "updatedAt": "<timestamp>"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 4
+        }
+      }
+    },
+    {
+      "note": "09 Q5: .NET returns newest first for ascending=true",
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/requests",
+        "query": {
+          "ascending": "true",
+          "orderBy": "CreatedAt"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "errorMessage": "Translation was cancelled",
+              "id": 4,
+              "jobId": "<id>",
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Cancelled",
+              "subtitleToTranslate": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt",
+              "targetLanguage": "nl",
+              "title": "The Matrix",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 3,
+              "jobId": "<id>",
+              "mediaId": 1,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "subtitleToTranslate": "<media>/movies/Inception (2010)/Inception.2010.en.srt",
+              "targetLanguage": "nl",
+              "title": "Inception",
+              "translatedSubtitle": "<media>/movies/Inception (2010)/Inception.2010.nl.srt",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 2,
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "targetLanguage": "nl",
+              "title": "Content request",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 1,
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "targetLanguage": "nl",
+              "title": "Content request",
+              "updatedAt": "<timestamp>"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 4
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/requests",
+        "query": {
+          "ascending": "false",
+          "orderBy": "CompletedAt"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 1,
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "targetLanguage": "nl",
+              "title": "Content request",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 2,
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "targetLanguage": "nl",
+              "title": "Content request",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "errorMessage": "Translation was cancelled",
+              "id": 4,
+              "jobId": "<id>",
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Cancelled",
+              "subtitleToTranslate": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt",
+              "targetLanguage": "nl",
+              "title": "The Matrix",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 3,
+              "jobId": "<id>",
+              "mediaId": 1,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "subtitleToTranslate": "<media>/movies/Inception (2010)/Inception.2010.en.srt",
+              "targetLanguage": "nl",
+              "title": "Inception",
+              "translatedSubtitle": "<media>/movies/Inception (2010)/Inception.2010.nl.srt",
+              "updatedAt": "<timestamp>"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 4
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/requests",
+        "query": {
+          "searchQuery": "matrix"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "errorMessage": "Translation was cancelled",
+              "id": 4,
+              "jobId": "<id>",
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Cancelled",
+              "subtitleToTranslate": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt",
+              "targetLanguage": "nl",
+              "title": "The Matrix",
+              "updatedAt": "<timestamp>"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 1
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/requests",
+        "query": {
+          "pageNumber": "2",
+          "pageSize": "1"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 3,
+              "jobId": "<id>",
+              "mediaId": 1,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "subtitleToTranslate": "<media>/movies/Inception (2010)/Inception.2010.en.srt",
+              "targetLanguage": "nl",
+              "title": "Inception",
+              "translatedSubtitle": "<media>/movies/Inception (2010)/Inception.2010.nl.srt",
+              "updatedAt": "<timestamp>"
+            }
+          ],
+          "pageNumber": 2,
+          "pageSize": 1,
+          "totalCount": 4
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/4",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "completedAt": "<timestamp>",
+          "createdAt": "<timestamp>",
+          "errorMessage": "Translation was cancelled",
+          "events": [
+            {
+              "createdAt": "<timestamp>",
+              "id": 7,
+              "status": "Pending"
+            },
+            {
+              "createdAt": "<timestamp>",
+              "id": 8,
+              "message": "Translation was cancelled",
+              "status": "Cancelled"
+            }
+          ],
+          "id": 4,
+          "jobId": "<id>",
+          "lines": [],
+          "mediaId": 2,
+          "mediaType": "Movie",
+          "progress": 0,
+          "sourceLanguage": "en",
+          "status": "Cancelled",
+          "subtitleToTranslate": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt",
+          "targetLanguage": "nl",
+          "title": "The Matrix",
+          "updatedAt": "<timestamp>"
+        }
+      }
+    },
+    {
+      "note": "resume cancelled B",
+      "request": {
+        "method": "POST",
+        "path": "/api/translationRequest/resume",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 4,
+          "mediaId": 2,
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "status": "Cancelled",
+          "targetLanguage": "nl",
+          "title": "The Matrix"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/plain",
+        "body": "Translation request with id 4 has been resumed, new job id <id>"
+      },
+      "waitFor": [
+        {
+          "channel": "TranslationRequests",
+          "name": "RequestProgress",
+          "payload": {
+            "id": 4,
+            "status": "Completed"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "note": "A is Completed: not resumable → 404",
+      "request": {
+        "method": "POST",
+        "path": "/api/translationRequest/resume",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 3,
+          "mediaId": 1,
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "status": "Completed",
+          "targetLanguage": "nl",
+          "title": "Inception"
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": null
+      }
+    },
+    {
+      "note": "request C for a missing file fails",
+      "request": {
+        "method": "POST",
+        "path": "/api/translate/file",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "mediaId": 3,
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "subtitleFormat": ".srt",
+          "subtitlePath": "<media>/movies/Arrival (2016)/Arrival.2016.missing.en.srt",
+          "targetLanguage": "nl"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "jobId": 5
+        }
+      },
+      "waitFor": [
+        {
+          "channel": "JobProgress",
+          "name": "JobStateUpdated",
+          "payload": {
+            "jobId": "TranslationJob",
+            "state": "Failed"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "note": "failed: errorMessage, stackTrace",
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/5",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "createdAt": "<timestamp>",
+          "errorMessage": "Could not find file '<media>/movies/Arrival (2016)/Arrival.2016.missing.en.srt'.",
+          "events": [
+            {
+              "createdAt": "<timestamp>",
+              "id": 13,
+              "status": "Pending"
+            },
+            {
+              "createdAt": "<timestamp>",
+              "id": 14,
+              "status": "InProgress"
+            },
+            {
+              "createdAt": "<timestamp>",
+              "id": 15,
+              "message": "Could not find file '<media>/movies/Arrival (2016)/Arrival.2016.missing.en.srt'.",
+              "status": "Failed"
+            }
+          ],
+          "id": 5,
+          "jobId": "<id>",
+          "lines": [],
+          "mediaId": 3,
+          "mediaType": "Movie",
+          "progress": 0,
+          "sourceLanguage": "en",
+          "stackTrace": "<text>",
+          "status": "Failed",
+          "subtitleToTranslate": "<media>/movies/Arrival (2016)/Arrival.2016.missing.en.srt",
+          "targetLanguage": "nl",
+          "title": "Arrival",
+          "updatedAt": "<timestamp>"
+        }
+      }
+    },
+    {
+      "note": "creates request D, which fails too; C is kept",
+      "request": {
+        "method": "POST",
+        "path": "/api/translationRequest/retry",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 5,
+          "mediaId": 3,
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "status": "Failed",
+          "targetLanguage": "nl",
+          "title": "Arrival"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/plain",
+        "body": "Translation request with id 5 has been restarted, new job id <id>"
+      },
+      "waitFor": [
+        {
+          "channel": "JobProgress",
+          "name": "JobStateUpdated",
+          "payload": {
+            "jobId": "TranslationJob",
+            "state": "Failed"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/3",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "completedAt": "<timestamp>",
+          "createdAt": "<timestamp>",
+          "events": [
+            {
+              "createdAt": "<timestamp>",
+              "id": 5,
+              "status": "Pending"
+            },
+            {
+              "createdAt": "<timestamp>",
+              "id": 6,
+              "status": "InProgress"
+            },
+            {
+              "createdAt": "<timestamp>",
+              "id": 9,
+              "status": "Completed"
+            }
+          ],
+          "id": 3,
+          "jobId": "<id>",
+          "lines": [
+            {
+              "endTime": 3500,
+              "position": 1,
+              "service": "localai",
+              "source": "[hold] We need to go deeper.",
+              "startTime": 1000,
+              "target": "[Dutch] [hold] We need to go deeper."
+            },
+            {
+              "endTime": 6000,
+              "position": 2,
+              "service": "localai",
+              "source": "<i>Dreams feel real while we're in them.</i>",
+              "startTime": 4000,
+              "target": "[Dutch] <i>Dreams feel real while we're in them.</i>"
+            },
+            {
+              "endTime": 9500,
+              "position": 3,
+              "service": "localai",
+              "source": "You mustn't be afraid to dream a little bigger.",
+              "startTime": 7000,
+              "target": "[Dutch] You mustn't be afraid to dream a little bigger."
+            }
+          ],
+          "mediaId": 1,
+          "mediaType": "Movie",
+          "progress": 100,
+          "sourceLanguage": "en",
+          "status": "Completed",
+          "subtitleToTranslate": "<media>/movies/Inception (2010)/Inception.2010.en.srt",
+          "targetLanguage": "nl",
+          "title": "Inception",
+          "translatedSubtitle": "<media>/movies/Inception (2010)/Inception.2010.nl.srt",
+          "updatedAt": "<timestamp>"
+        }
+      }
+    },
+    {
+      "note": "09 Q28: a Completed request can be cancelled",
+      "request": {
+        "method": "POST",
+        "path": "/api/translationRequest/cancel",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 3,
+          "mediaId": 1,
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "status": "Completed",
+          "targetLanguage": "nl",
+          "title": "Inception"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/plain",
+        "body": "Translation request with id 3 has been cancelled"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/3",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "completedAt": "<timestamp>",
+          "createdAt": "<timestamp>",
+          "errorMessage": "Translation was cancelled",
+          "events": [
+            {
+              "createdAt": "<timestamp>",
+              "id": 5,
+              "status": "Pending"
+            },
+            {
+              "createdAt": "<timestamp>",
+              "id": 6,
+              "status": "InProgress"
+            },
+            {
+              "createdAt": "<timestamp>",
+              "id": 9,
+              "status": "Completed"
+            },
+            {
+              "createdAt": "<timestamp>",
+              "id": 19,
+              "message": "Translation was cancelled",
+              "status": "Cancelled"
+            }
+          ],
+          "id": 3,
+          "jobId": "<id>",
+          "lines": [
+            {
+              "endTime": 3500,
+              "position": 1,
+              "service": "localai",
+              "source": "[hold] We need to go deeper.",
+              "startTime": 1000,
+              "target": "[Dutch] [hold] We need to go deeper."
+            },
+            {
+              "endTime": 6000,
+              "position": 2,
+              "service": "localai",
+              "source": "<i>Dreams feel real while we're in them.</i>",
+              "startTime": 4000,
+              "target": "[Dutch] <i>Dreams feel real while we're in them.</i>"
+            },
+            {
+              "endTime": 9500,
+              "position": 3,
+              "service": "localai",
+              "source": "You mustn't be afraid to dream a little bigger.",
+              "startTime": 7000,
+              "target": "[Dutch] You mustn't be afraid to dream a little bigger."
+            }
+          ],
+          "mediaId": 1,
+          "mediaType": "Movie",
+          "progress": 0,
+          "sourceLanguage": "en",
+          "status": "Cancelled",
+          "subtitleToTranslate": "<media>/movies/Inception (2010)/Inception.2010.en.srt",
+          "targetLanguage": "nl",
+          "title": "Inception",
+          "translatedSubtitle": "<media>/movies/Inception (2010)/Inception.2010.nl.srt",
+          "updatedAt": "<timestamp>"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/translationRequest/remove",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 5,
+          "mediaId": 3,
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "status": "Failed",
+          "targetLanguage": "nl",
+          "title": "Arrival"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/plain",
+        "body": "Translation request with id 5 has been removed"
+      }
+    },
+    {
+      "note": "removed → 404",
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/5",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/problem+json",
+        "body": {
+          "status": 404,
+          "title": "Not Found",
+          "traceId": "<uuid>",
+          "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5"
+        }
+      }
+    },
+    {
+      "note": "unknown → 404",
+      "request": {
+        "method": "POST",
+        "path": "/api/translationRequest/cancel",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 9999,
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "status": "Pending",
+          "targetLanguage": "nl",
+          "title": "Missing"
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": null
+      }
+    },
+    {
+      "note": "unknown → 404",
+      "request": {
+        "method": "POST",
+        "path": "/api/translationRequest/remove",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 9999,
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "status": "Pending",
+          "targetLanguage": "nl",
+          "title": "Missing"
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": null
+      }
+    },
+    {
+      "note": "unknown → 404",
+      "request": {
+        "method": "POST",
+        "path": "/api/translationRequest/retry",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 9999,
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "status": "Pending",
+          "targetLanguage": "nl",
+          "title": "Missing"
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": null
+      }
+    },
+    {
+      "note": "unknown → 404",
+      "request": {
+        "method": "POST",
+        "path": "/api/translationRequest/resume",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 9999,
+          "mediaType": "Movie",
+          "sourceLanguage": "en",
+          "status": "Pending",
+          "targetLanguage": "nl",
+          "title": "Missing"
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": null
+      }
+    },
+    {
+      "note": "missing required fields → 400",
+      "request": {
+        "method": "POST",
+        "path": "/api/translationRequest/cancel",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "id": 3
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/problem+json",
+        "body": {
+          "errors": {
+            "$": [
+              "JSON deserialization for type 'Lingarr.Core.Entities.TranslationRequest' was missing required properties including: 'title', 'sourceLanguage', 'targetLanguage', 'mediaType', 'status'."
+            ],
+            "cancelRequest": [
+              "The cancelRequest field is required."
+            ]
+          },
+          "status": 400,
+          "title": "One or more validation errors occurred.",
+          "traceId": "<uuid>",
+          "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/media/shows",
+        "query": {
+          "searchQuery": "Breaking"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "createdAt": "<timestamp>",
+              "dateAdded": "2019-05-06T07:08:09",
+              "id": 1,
+              "images": [
+                {
+                  "id": 7,
+                  "path": "/MediaCover/10/poster.jpg",
+                  "showId": 1,
+                  "type": "poster"
+                },
+                {
+                  "id": 8,
+                  "path": "/MediaCover/10/fanart.jpg",
+                  "showId": 1,
+                  "type": "fanart"
+                }
+              ],
+              "includeInTranslation": true,
+              "path": "/media/tv/Breaking Bad",
+              "seasons": [
+                {
+                  "createdAt": "<timestamp>",
+                  "episodes": [
+                    {
+                      "createdAt": "<timestamp>",
+                      "dateAdded": "2019-05-07T10:00:00",
+                      "episodeNumber": 1,
+                      "fileName": "Breaking.Bad.S01E01",
+                      "id": 1,
+                      "includeInTranslation": true,
+                      "mediaHash": "",
+                      "path": "<media>/tv/Breaking Bad/Season 01",
+                      "seasonId": 1,
+                      "sonarrId": 101,
+                      "title": "Pilot",
+                      "updatedAt": "<timestamp>"
+                    },
+                    {
+                      "createdAt": "<timestamp>",
+                      "dateAdded": "2019-05-08T10:00:00",
+                      "episodeNumber": 2,
+                      "fileName": "Breaking.Bad.S01E02",
+                      "id": 2,
+                      "includeInTranslation": true,
+                      "mediaHash": "",
+                      "path": "<media>/tv/Breaking Bad/Season 01",
+                      "seasonId": 1,
+                      "sonarrId": 102,
+                      "title": "Cat's in the Bag...",
+                      "updatedAt": "<timestamp>"
+                    }
+                  ],
+                  "id": 1,
+                  "includeInTranslation": true,
+                  "path": "<media>/tv/Breaking Bad/Season 01",
+                  "seasonNumber": 1,
+                  "showId": 1,
+                  "updatedAt": "<timestamp>"
+                },
+                {
+                  "createdAt": "<timestamp>",
+                  "episodes": [],
+                  "id": 2,
+                  "includeInTranslation": true,
+                  "path": "",
+                  "seasonNumber": 2,
+                  "showId": 1,
+                  "updatedAt": "<timestamp>"
+                }
+              ],
+              "sonarrId": 10,
+              "title": "Breaking Bad",
+              "translationAgeThreshold": 48,
+              "updatedAt": "<timestamp>"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 20,
+          "totalCount": 1
+        }
+      }
+    },
+    {
+      "note": "server-side discovery: one request per episode with a subtitle",
+      "request": {
+        "method": "POST",
+        "path": "/api/translate/bulk",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "mediaIds": [
+            1
+          ],
+          "mediaType": "Show",
+          "targetLanguage": "nl"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      },
+      "waitFor": [
+        {
+          "channel": "TranslationRequests",
+          "name": "RequestProgress",
+          "payload": {
+            "status": "Completed"
+          },
+          "count": 2
+        }
+      ]
+    },
+    {
+      "note": "missing required fields → 400",
+      "request": {
+        "method": "POST",
+        "path": "/api/translate/file",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "mediaId": 1,
+          "sourceLanguage": "en",
+          "targetLanguage": "nl"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/problem+json",
+        "body": {
+          "errors": {
+            "$": [
+              "JSON deserialization for type 'Lingarr.Server.Models.FileSystem.TranslateAbleSubtitle' was missing required properties including: 'subtitlePath', 'mediaType', 'subtitleFormat'."
+            ],
+            "translateAbleSubtitle": [
+              "The translateAbleSubtitle field is required."
+            ]
+          },
+          "status": 400,
+          "title": "One or more validation errors occurred.",
+          "traceId": "<uuid>",
+          "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/requests",
+        "query": {
+          "orderBy": "Title",
+          "pageSize": "50"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "createdAt": "<timestamp>",
+              "errorMessage": "Could not find file '<media>/movies/Arrival (2016)/Arrival.2016.missing.en.srt'.",
+              "id": 6,
+              "jobId": "<id>",
+              "mediaId": 3,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "stackTrace": "<text>",
+              "status": "Failed",
+              "subtitleToTranslate": "<media>/movies/Arrival (2016)/Arrival.2016.missing.en.srt",
+              "targetLanguage": "nl",
+              "title": "Arrival",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 7,
+              "jobId": "<id>",
+              "mediaId": 1,
+              "mediaType": "Episode",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "subtitleToTranslate": "<media>/tv/Breaking Bad/Season 01/Breaking.Bad.S01E01.en.srt",
+              "targetLanguage": "nl",
+              "title": "Breaking Bad - S01E01 - Pilot",
+              "translatedSubtitle": "<media>/tv/Breaking Bad/Season 01/Breaking.Bad.S01E01.nl.srt",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 8,
+              "jobId": "<id>",
+              "mediaId": 2,
+              "mediaType": "Episode",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "subtitleToTranslate": "<media>/tv/Breaking Bad/Season 01/Breaking.Bad.S01E02.en.srt",
+              "targetLanguage": "nl",
+              "title": "Breaking Bad - S01E02 - Cat's in the Bag...",
+              "translatedSubtitle": "<media>/tv/Breaking Bad/Season 01/Breaking.Bad.S01E02.nl.srt",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 1,
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "targetLanguage": "nl",
+              "title": "Content request",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 2,
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "targetLanguage": "nl",
+              "title": "Content request",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "errorMessage": "Translation was cancelled",
+              "id": 3,
+              "jobId": "<id>",
+              "mediaId": 1,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Cancelled",
+              "subtitleToTranslate": "<media>/movies/Inception (2010)/Inception.2010.en.srt",
+              "targetLanguage": "nl",
+              "title": "Inception",
+              "translatedSubtitle": "<media>/movies/Inception (2010)/Inception.2010.nl.srt",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 4,
+              "jobId": "<id>",
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "subtitleToTranslate": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt",
+              "targetLanguage": "nl",
+              "title": "The Matrix",
+              "translatedSubtitle": "<media>/movies/The Matrix (1999)/The.Matrix.1999.nl.srt",
+              "updatedAt": "<timestamp>"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 50,
+          "totalCount": 7
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/active",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": []
+      }
+    },
+    {
+      "note": "unknown → 404",
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/9999",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/problem+json",
+        "body": {
+          "status": 404,
+          "title": "Not Found",
+          "traceId": "<uuid>",
+          "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5"
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 2,
+          "mediaType": "Movie",
+          "status": "InProgress"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 4
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": null,
+        "id": 1,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 1,
+        "service": "localai",
+        "source": "Hello.",
+        "startTime": null,
+        "target": "[Dutch] Hello.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 4
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 1,
+        "jobId": null,
+        "progress": 50,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 4
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": null,
+        "id": 1,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 2,
+        "service": "localai",
+        "source": "Goodbye.",
+        "startTime": null,
+        "target": "[Dutch] Goodbye.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 4
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 1,
+        "jobId": null,
+        "progress": 100,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 4
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 4
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": "<timestamp>",
+        "errorMessage": null,
+        "id": 1,
+        "jobId": null,
+        "progress": 100,
+        "stackTrace": null,
+        "status": "Completed"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 4
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 2,
+          "mediaType": "Movie",
+          "status": "InProgress"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 6
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 0,
+        "id": 2,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 1,
+        "service": "localai",
+        "source": "Hello.",
+        "startTime": 0,
+        "target": "[Dutch] Hello.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 6
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 0,
+        "id": 2,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 2,
+        "service": "localai",
+        "source": "Goodbye.",
+        "startTime": 0,
+        "target": "[Dutch] Goodbye.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 6
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 2,
+        "jobId": null,
+        "progress": 100,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 6
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 6
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": "<timestamp>",
+        "errorMessage": null,
+        "id": 2,
+        "jobId": null,
+        "progress": 100,
+        "stackTrace": null,
+        "status": "Completed"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 6
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 1,
+          "mediaType": "Movie",
+          "status": "Pending"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 9
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 1,
+          "mediaType": "Movie",
+          "status": "InProgress"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 9
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 9
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 1,
+          "mediaType": "Movie",
+          "status": "InProgress"
+        },
+        {
+          "mediaId": 2,
+          "mediaType": "Movie",
+          "status": "Pending"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 10
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 1,
+          "mediaType": "Movie",
+          "status": "InProgress"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 13
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": "<timestamp>",
+        "errorMessage": "Translation was cancelled",
+        "id": 4,
+        "jobId": "<id>",
+        "progress": 0,
+        "stackTrace": null,
+        "status": "Cancelled"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 13
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 3500,
+        "id": 3,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 1,
+        "service": "localai",
+        "source": "[hold] We need to go deeper.",
+        "startTime": 1000,
+        "target": "[Dutch] [hold] We need to go deeper.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 13
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 3,
+        "jobId": "<id>",
+        "progress": 33,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 13
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 6000,
+        "id": 3,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 2,
+        "service": "localai",
+        "source": "<i>Dreams feel real while we're in them.</i>",
+        "startTime": 4000,
+        "target": "[Dutch] <i>Dreams feel real while we're in them.</i>",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 13
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 3,
+        "jobId": "<id>",
+        "progress": 67,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 13
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 9500,
+        "id": 3,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 3,
+        "service": "localai",
+        "source": "You mustn't be afraid to dream a little bigger.",
+        "startTime": 7000,
+        "target": "[Dutch] You mustn't be afraid to dream a little bigger.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 13
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 3,
+        "jobId": "<id>",
+        "progress": 100,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 13
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 13
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": "<timestamp>",
+        "errorMessage": null,
+        "id": 3,
+        "jobId": "<id>",
+        "progress": 100,
+        "stackTrace": null,
+        "status": "Completed"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 13
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Succeeded"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 13
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 2,
+          "mediaType": "Movie",
+          "status": "Pending"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 22
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 2,
+          "mediaType": "Movie",
+          "status": "InProgress"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 22
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 4000,
+        "id": 4,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 1,
+        "service": "localai",
+        "source": "Wake up, Neo.",
+        "startTime": 2000,
+        "target": "[Dutch] Wake up, Neo.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 22
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 4,
+        "jobId": "<id>",
+        "progress": 33,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 22
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 7000,
+        "id": 4,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 2,
+        "service": "localai",
+        "source": "The Matrix has you.",
+        "startTime": 5000,
+        "target": "[Dutch] The Matrix has you.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 22
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 4,
+        "jobId": "<id>",
+        "progress": 67,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 22
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 10000,
+        "id": 4,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 3,
+        "service": "localai",
+        "source": "Follow the white rabbit.",
+        "startTime": 8000,
+        "target": "[Dutch] Follow the white rabbit.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 22
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 4,
+        "jobId": "<id>",
+        "progress": 100,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 22
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 22
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": "<timestamp>",
+        "errorMessage": null,
+        "id": 4,
+        "jobId": "<id>",
+        "progress": 100,
+        "stackTrace": null,
+        "status": "Completed"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 22
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 22
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Succeeded"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 22
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 3,
+          "mediaType": "Movie",
+          "status": "Pending"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 24
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 3,
+          "mediaType": "Movie",
+          "status": "InProgress"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 24
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 24
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": "Could not find file '<media>/movies/Arrival (2016)/Arrival.2016.missing.en.srt'.",
+        "id": 5,
+        "jobId": "<id>",
+        "progress": 0,
+        "stackTrace": "<text>",
+        "status": "Failed"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 24
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 24
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Failed"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 24
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 3,
+          "mediaType": "Movie",
+          "status": "Pending"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 26
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 3,
+          "mediaType": "Movie",
+          "status": "InProgress"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 26
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 26
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": "Could not find file '<media>/movies/Arrival (2016)/Arrival.2016.missing.en.srt'.",
+        "id": 6,
+        "jobId": "<id>",
+        "progress": 0,
+        "stackTrace": "<text>",
+        "status": "Failed"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 26
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 26
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Failed"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 26
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 28
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": "<timestamp>",
+        "errorMessage": "Translation was cancelled",
+        "id": 3,
+        "jobId": "<id>",
+        "progress": 0,
+        "stackTrace": null,
+        "status": "Cancelled"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 28
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 1,
+          "mediaType": "Episode",
+          "status": "Pending"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 1,
+          "mediaType": "Episode",
+          "status": "Pending"
+        },
+        {
+          "mediaId": 2,
+          "mediaType": "Episode",
+          "status": "Pending"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 1,
+          "mediaType": "Episode",
+          "status": "InProgress"
+        },
+        {
+          "mediaId": 2,
+          "mediaType": "Episode",
+          "status": "Pending"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 3000,
+        "id": 7,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 1,
+        "service": "localai",
+        "source": "My name is Walter Hartwell White.",
+        "startTime": 1000,
+        "target": "[Dutch] My name is Walter Hartwell White.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 7,
+        "jobId": "<id>",
+        "progress": 50,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 6000,
+        "id": 7,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 2,
+        "service": "localai",
+        "source": "I live at 308 Negra Arroyo Lane.",
+        "startTime": 4000,
+        "target": "[Dutch] I live at 308 Negra Arroyo Lane.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 7,
+        "jobId": "<id>",
+        "progress": 100,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 2,
+          "mediaType": "Episode",
+          "status": "Pending"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": "<timestamp>",
+        "errorMessage": null,
+        "id": 7,
+        "jobId": "<id>",
+        "progress": 100,
+        "stackTrace": null,
+        "status": "Completed"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 2,
+          "mediaType": "Episode",
+          "status": "InProgress"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 3000,
+        "id": 8,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 1,
+        "service": "localai",
+        "source": "Chemistry is the study of change.",
+        "startTime": 1000,
+        "target": "[Dutch] Chemistry is the study of change.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 8,
+        "jobId": "<id>",
+        "progress": 50,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 6000,
+        "id": 8,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 2,
+        "service": "localai",
+        "source": "That is all of life.",
+        "startTime": 4000,
+        "target": "[Dutch] That is all of life.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 8,
+        "jobId": "<id>",
+        "progress": 100,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 38
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": "<timestamp>",
+        "errorMessage": null,
+        "id": 8,
+        "jobId": "<id>",
+        "progress": 100,
+        "stackTrace": null,
+        "status": "Completed"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 38
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 38
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Succeeded"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 38
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 38
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Succeeded"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 38
+    }
+  ]
+}

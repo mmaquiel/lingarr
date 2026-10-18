@@ -1758,6 +1758,17 @@ dependencies = [
 [[package]]
 name = "lingarr-contract"
 version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
 
 [[package]]
 name = "lingarr-core"

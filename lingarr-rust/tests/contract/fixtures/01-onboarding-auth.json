@@ -1,0 +1,701 @@
+{
+  "name": "onboarding-auth",
+  "spec": [
+    "02 §Authorization model",
+    "02 §Auth",
+    "02 §Version",
+    "01 G1",
+    "01 G2",
+    "01 A1",
+    "01 A2",
+    "01 A3",
+    "01 A4",
+    "01 A5",
+    "01 A6",
+    "09 Q1",
+    "09 Q2"
+  ],
+  "steps": [
+    {
+      "note": "anonymous",
+      "request": {
+        "method": "GET",
+        "path": "/api/version"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "currentVersion": "<version>",
+          "isDevelopment": true,
+          "latestVersion": "<version>",
+          "newVersion": false
+        }
+      }
+    },
+    {
+      "note": "before onboarding: requiresOnboarding",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/authenticated"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "authenticated": false,
+          "requiresOnboarding": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/users/any"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": false
+      }
+    },
+    {
+      "note": "protected route before onboarding → 403",
+      "request": {
+        "method": "GET",
+        "path": "/api/setting/theme"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "message": "Onboarding required",
+          "onboardingRequired": true
+        }
+      }
+    },
+    {
+      "note": "protected route before onboarding → 403",
+      "request": {
+        "method": "GET",
+        "path": "/api/media/movies"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "message": "Onboarding required",
+          "onboardingRequired": true
+        }
+      }
+    },
+    {
+      "note": "username < 2 → 400",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "password": "secret1",
+          "username": "a"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "message": "Username must be at least 2 characters long"
+        }
+      }
+    },
+    {
+      "note": "password < 4 → 400",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "password": "123",
+          "username": "admin"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "message": "Password must be at least 4 characters long"
+        }
+      }
+    },
+    {
+      "note": "creates the user and signs in",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "password": "secret1",
+          "username": "admin"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "set-cookie": "<cookie>"
+        },
+        "body": null
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/users/any"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": true
+      }
+    },
+    {
+      "note": "anonymous during onboarding",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/apikey/generate"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "apiKey": "<apikey>"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/onboarding",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "enableUserAuth": "true"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "note": "no cookie → 401",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/authenticated"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "authenticated": false,
+          "requiresOnboarding": false
+        }
+      }
+    },
+    {
+      "note": "signup cookie",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/authenticated",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "authType": "Cookie",
+          "authenticated": true,
+          "requiresOnboarding": false
+        }
+      }
+    },
+    {
+      "note": "no credentials → 401",
+      "request": {
+        "method": "GET",
+        "path": "/api/media/movies"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "authenticated": false,
+          "message": "Authentication required"
+        }
+      }
+    },
+    {
+      "note": "blank password → 400",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "password": "",
+          "username": "admin"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "message": "Username and password are required"
+        }
+      }
+    },
+    {
+      "note": "wrong password → 401",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "password": "wrong",
+          "username": "admin"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "message": "Invalid username or password"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "password": "secret1",
+          "username": "admin"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "set-cookie": "<cookie>"
+        },
+        "body": null
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/users",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "createdAt": "<timestamp>",
+            "id": 1,
+            "lastLoginAt": "<timestamp>",
+            "username": "admin"
+          }
+        ]
+      }
+    },
+    {
+      "note": "X-Api-Key",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/users",
+        "headers": {
+          "x-api-key": "<apikey>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "createdAt": "<timestamp>",
+            "id": 1,
+            "lastLoginAt": "<timestamp>",
+            "username": "admin"
+          }
+        ]
+      }
+    },
+    {
+      "note": "wrong X-Api-Key → 401",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/users",
+        "headers": {
+          "x-api-key": "wrong-api-key"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "authenticated": false,
+          "message": "Authentication required"
+        }
+      }
+    },
+    {
+      "note": "username < 2 → 400",
+      "request": {
+        "method": "PUT",
+        "path": "/api/auth/users/1",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "username": "x"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "message": "Username must be at least 2 characters long"
+        }
+      }
+    },
+    {
+      "note": "unknown user → 404",
+      "request": {
+        "method": "PUT",
+        "path": "/api/auth/users/9999",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "username": "nobody"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "message": "User not found"
+        }
+      }
+    },
+    {
+      "note": "still anonymous after onboarding (09 Q2: .NET-only); signs in as the new user",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "password": "pass2",
+          "username": "second"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "set-cookie": "<cookie>"
+        },
+        "body": null
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/users",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "createdAt": "<timestamp>",
+            "id": 1,
+            "lastLoginAt": "<timestamp>",
+            "username": "admin"
+          },
+          {
+            "createdAt": "<timestamp>",
+            "id": 2,
+            "username": "second"
+          }
+        ]
+      }
+    },
+    {
+      "note": "duplicate username → 400",
+      "request": {
+        "method": "PUT",
+        "path": "/api/auth/users/2",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "username": "admin"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "message": "Username already exists"
+        }
+      }
+    },
+    {
+      "note": "password < 4 → 400",
+      "request": {
+        "method": "PUT",
+        "path": "/api/auth/users/2",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "password": "ab"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "message": "Password must be at least 4 characters long"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "path": "/api/auth/users/2",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "password": "newpass",
+          "username": "second2"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "message": "User updated successfully"
+        }
+      }
+    },
+    {
+      "note": "09 Q1: the .NET PUT hashes with a different scheme, so the new password is rejected",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "password": "newpass",
+          "username": "second2"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "message": "Invalid username or password"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "DELETE",
+        "path": "/api/auth/users/2",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "message": "User deleted successfully"
+        }
+      }
+    },
+    {
+      "note": "last user → 400",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/auth/users/1",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "message": "Cannot delete the last user"
+        }
+      }
+    },
+    {
+      "note": "unknown user → 404",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/auth/users/9999",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "message": "User not found"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/logout",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "headers": {
+          "set-cookie": "<cleared>"
+        },
+        "body": {
+          "message": "Logged out successfully"
+        }
+      }
+    },
+    {
+      "note": "after logout → 401",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/authenticated"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "authenticated": false,
+          "requiresOnboarding": false
+        }
+      }
+    },
+    {
+      "note": "logout needs credentials → 401",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/logout"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "authenticated": false,
+          "message": "Authentication required"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "password": "secret1",
+          "username": "admin"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "set-cookie": "<cookie>"
+        },
+        "body": null
+      }
+    },
+    {
+      "note": "regenerate (Settings → Authentication)",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/apikey/generate",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "apiKey": "<apikey>"
+        }
+      }
+    },
+    {
+      "note": "the regenerated key works",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/users",
+        "headers": {
+          "x-api-key": "<apikey>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "createdAt": "<timestamp>",
+            "id": 1,
+            "lastLoginAt": "<timestamp>",
+            "username": "admin"
+          }
+        ]
+      }
+    }
+  ],
+  "events": []
+}

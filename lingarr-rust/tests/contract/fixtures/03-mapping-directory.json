@@ -1,0 +1,263 @@
+{
+  "name": "mapping-directory",
+  "spec": [
+    "02 §Mapping",
+    "02 §Directory",
+    "02 §Image proxy",
+    "05 §1",
+    "01 S6"
+  ],
+  "steps": [
+    {
+      "note": "empty",
+      "request": {
+        "method": "GET",
+        "path": "/api/mapping/get",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": []
+      }
+    },
+    {
+      "note": "mediaType as a number",
+      "request": {
+        "method": "POST",
+        "path": "/api/mapping/set",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": [
+          {
+            "destinationPath": "/elsewhere",
+            "mediaType": 0,
+            "sourcePath": "/somewhere"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/mapping/get",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "destinationPath": "/elsewhere",
+            "mediaType": "Movie",
+            "sourcePath": "/somewhere"
+          }
+        ]
+      }
+    },
+    {
+      "note": "replaces all rows",
+      "request": {
+        "method": "POST",
+        "path": "/api/mapping/set",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": [
+          {
+            "destinationPath": "<media>/movies",
+            "mediaType": "Movie",
+            "sourcePath": "/media/movies"
+          },
+          {
+            "destinationPath": "<media>/tv",
+            "mediaType": "Show",
+            "sourcePath": "/media/tv"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/mapping/get",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "destinationPath": "<media>/movies",
+            "mediaType": "Movie",
+            "sourcePath": "/media/movies"
+          },
+          {
+            "destinationPath": "<media>/tv",
+            "mediaType": "Show",
+            "sourcePath": "/media/tv"
+          }
+        ]
+      }
+    },
+    {
+      "note": "invalid mediaType → 400",
+      "request": {
+        "method": "POST",
+        "path": "/api/mapping/set",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": [
+          {
+            "destinationPath": "/b",
+            "mediaType": "Bogus",
+            "sourcePath": "/a"
+          }
+        ]
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/problem+json",
+        "body": {
+          "errors": {
+            "$[0].mediaType": [
+              "The JSON value could not be converted to Lingarr.Core.Enum.MediaType. Path: $[0].mediaType | LineNumber: 0 | BytePositionInLine: 44."
+            ],
+            "mappings": [
+              "The mappings field is required."
+            ]
+          },
+          "status": 400,
+          "title": "One or more validation errors occurred.",
+          "traceId": "<uuid>",
+          "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1"
+        }
+      }
+    },
+    {
+      "note": "sub-directories only, sorted",
+      "request": {
+        "method": "GET",
+        "path": "/api/directory/get",
+        "query": {
+          "path": "<media>"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "fullPath": "<media>/movies",
+            "name": "movies"
+          },
+          {
+            "fullPath": "<media>/tv",
+            "name": "tv"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/directory/get",
+        "query": {
+          "path": "<media>/movies"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "fullPath": "<media>/movies/Arrival (2016)",
+            "name": "Arrival (2016)"
+          },
+          {
+            "fullPath": "<media>/movies/Inception (2010)",
+            "name": "Inception (2010)"
+          },
+          {
+            "fullPath": "<media>/movies/The Matrix (1999)",
+            "name": "The Matrix (1999)"
+          }
+        ]
+      }
+    },
+    {
+      "note": "missing → 404",
+      "request": {
+        "method": "GET",
+        "path": "/api/directory/get",
+        "query": {
+          "path": "<media>/missing"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "text/plain",
+        "body": "Directory not found: <media>/missing"
+      }
+    },
+    {
+      "note": "Radarr not configured → 400",
+      "request": {
+        "method": "GET",
+        "path": "/api/image/movie/MediaCover/1/poster.jpg",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "text/plain",
+        "body": "Radarr settings are not configured correctly."
+      }
+    },
+    {
+      "note": "Sonarr not configured → 400",
+      "request": {
+        "method": "GET",
+        "path": "/api/image/show/MediaCover/10/poster.jpg",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "text/plain",
+        "body": "Sonarr settings are not configured correctly."
+      }
+    }
+  ],
+  "events": []
+}

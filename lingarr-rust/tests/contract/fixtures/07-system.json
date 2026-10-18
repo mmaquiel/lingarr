@@ -1,0 +1,240 @@
+{
+  "name": "system",
+  "spec": [
+    "02 §Version",
+    "02 §Request templates",
+    "02 §Statistics",
+    "02 §Logs",
+    "01 G5",
+    "01 D1",
+    "01 D2",
+    "01 S3",
+    "01 S8",
+    "09 Q10"
+  ],
+  "steps": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/version",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "currentVersion": "<version>",
+          "isDevelopment": true,
+          "latestVersion": "<version>",
+          "newVersion": false
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/requesttemplate/defaults",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "anthropic_request_template": "{\"model\":\"{model}\",\"max_tokens\":1024,\"system\":\"{systemPrompt}\",\"messages\":[{\"role\":\"user\",\"content\":\"{userMessage}\"}]}",
+          "deepseek_request_template": "{\"model\":\"{model}\",\"messages\":[{\"role\":\"system\",\"content\":\"{systemPrompt}\"},{\"role\":\"user\",\"content\":\"{userMessage}\"}],\"stream\":false}",
+          "gemini_request_template": "{\"systemInstruction\":{\"parts\":[{\"text\":\"{systemPrompt}\"}]},\"contents\":[{\"parts\":[{\"text\":\"{userMessage}\"}]}]}",
+          "local_ai_chat_request_template": "{\"model\":\"{model}\",\"messages\":[{\"role\":\"system\",\"content\":\"{systemPrompt}\"},{\"role\":\"user\",\"content\":\"{userMessage}\"}]}",
+          "local_ai_generate_request_template": "{\"model\":\"{model}\",\"prompt\":\"{systemPrompt}\\n\\n{userMessage}\",\"stream\":false}",
+          "openai_request_template": "{\"model\":\"{model}\",\"messages\":[{\"role\":\"system\",\"content\":\"{systemPrompt}\"},{\"role\":\"user\",\"content\":\"{userMessage}\"}]}"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/statistics",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "createdAt": "<timestamp>",
+          "id": 1,
+          "subtitlesByLanguage": {
+            "de": 2,
+            "en": 7,
+            "en:nl": 2,
+            "es": 1,
+            "fr": 1,
+            "hi": 1,
+            "nl": 4
+          },
+          "subtitlesByLanguageJson": "{\"nl\":4,\"en\":7,\"fr\":1,\"es\":1,\"hi\":1,\"de\":2,\"en:nl\":2}",
+          "totalCharactersTranslated": 503,
+          "totalEpisodes": 3,
+          "totalFilesTranslated": 8,
+          "totalLinesTranslated": 19,
+          "totalMovies": 3,
+          "totalSubtitles": 16,
+          "translationsByMediaType": {
+            "Episode": 3,
+            "Movie": 5
+          },
+          "translationsByMediaTypeJson": "{\"Movie\":5,\"Episode\":3}",
+          "translationsByModel": {
+            "localai:contract-model": 8
+          },
+          "translationsByModelJson": "{\"localai:contract-model\":8}",
+          "translationsByService": {
+            "localai": 8
+          },
+          "translationsByServiceJson": "{\"localai\":8}",
+          "updatedAt": "<timestamp>"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/statistics/daily/30",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "createdAt": "<timestamp>",
+            "date": "<timestamp>",
+            "id": 1,
+            "translationCount": 8,
+            "updatedAt": "<timestamp>"
+          }
+        ]
+      }
+    },
+    {
+      "note": "non-numeric days → 400",
+      "request": {
+        "method": "GET",
+        "path": "/api/statistics/daily/abc",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/problem+json",
+        "body": {
+          "errors": {
+            "days": [
+              "The value 'abc' is not valid."
+            ]
+          },
+          "status": 400,
+          "title": "One or more validation errors occurred.",
+          "traceId": "<uuid>",
+          "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1"
+        }
+      }
+    },
+    {
+      "note": "first buffered entry, compared by shape",
+      "request": {
+        "method": "GET",
+        "path": "/api/logs/stream",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "stream": true,
+        "body": {
+          "LogLevel": "<number>",
+          "category": "<text>",
+          "formattedDate": "<text>",
+          "formattedSource": "<text>",
+          "formattedTime": "<text>",
+          "logLevel": "<text>",
+          "message": "<text>",
+          "timestamp": "<text>"
+        }
+      }
+    },
+    {
+      "note": "no credentials → 401",
+      "request": {
+        "method": "GET",
+        "path": "/api/logs/stream"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "authenticated": false,
+          "message": "Authentication required"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/statistics/reset",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "message": "Statistics have been reset successfully"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/statistics",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "createdAt": "<timestamp>",
+          "id": 1,
+          "subtitlesByLanguage": {},
+          "subtitlesByLanguageJson": "{}",
+          "totalCharactersTranslated": 0,
+          "totalEpisodes": 0,
+          "totalFilesTranslated": 0,
+          "totalLinesTranslated": 0,
+          "totalMovies": 0,
+          "totalSubtitles": 0,
+          "translationsByMediaType": {},
+          "translationsByMediaTypeJson": "{}",
+          "translationsByModel": {},
+          "translationsByModelJson": "{}",
+          "translationsByService": {},
+          "translationsByServiceJson": "{}",
+          "updatedAt": "<timestamp>"
+        }
+      }
+    }
+  ],
+  "events": []
+}

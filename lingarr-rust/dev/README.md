@@ -1,25 +1,25 @@
 # Development test databases and quality checks
 
-From the project root, the orchestrator starts the shared test databases:
+From the project root, the orchestrator starts the shared Postgres test database:
 
 ```sh
 podman-compose -f dev/db.compose.yml up -d
 ```
 
-The orchestrator waits for both databases to accept connections before running
+The orchestrator waits for Postgres to accept connections before running
 DB tests. Agents must not run `podman` or `podman-compose`; they connect to the
-existing databases over localhost. `ci.sh` never starts or stops containers.
+existing database over localhost. `ci.sh` never starts or stops containers.
 
 | Environment variable | Default URL from `db.compose.yml` |
 | --- | --- |
 | `LINGARR_TEST_POSTGRES_URL` | `postgres://lingarr:lingarr@127.0.0.1:55432/lingarr` |
-| `LINGARR_TEST_MYSQL_URL` | `mysql://lingarr:lingarr@127.0.0.1:53306/lingarr` |
 
-`ci.sh` exports these defaults only when the corresponding variable is unset.
+`ci.sh` exports this default only when `LINGARR_TEST_POSTGRES_URL` is unset.
 Existing values, including explicitly empty values, are preserved. When running
-`cargo test` directly, export the URLs yourself to enable the external database
-tests; tests skip an engine when its variable is unset. SQLite tests use temporary
+`cargo test` directly, export the URL yourself to enable the Postgres
+tests; tests skip Postgres when its variable is unset. SQLite tests use temporary
 files and always run. Database storage in the compose file is ephemeral.
+SQLite and Postgres are the only supported database engines (spec 09, decision 15).
 
 Run all quality gates from the project root:
 

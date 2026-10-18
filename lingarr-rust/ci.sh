@@ -13,9 +13,9 @@ dependencies, dependency policy, and the release web build (when present).
 -p PACKAGE    Select a package for --quick; may be repeated.
 -h, --help    Show this help.
 
-Run from the project root. Test databases must already be running; this script
-never starts containers. Existing DB environment variables, even empty ones,
-are preserved.
+Run from the project root. The Postgres test database must already be running;
+this script never starts containers. An existing Postgres environment variable,
+even an empty one, is preserved.
 EOF
 }
 
@@ -54,10 +54,9 @@ elif [[ "$quick" == false && ${#packages[@]} -ne 0 ]]; then
     exit 2
 fi
 
-# Defaults match dev/db.compose.yml. Use '-' rather than ':-' to preserve
+# The default matches dev/db.compose.yml. Use '-' rather than ':-' to preserve
 # explicitly empty values as well as nonempty overrides.
 export LINGARR_TEST_POSTGRES_URL="${LINGARR_TEST_POSTGRES_URL-postgres://lingarr:lingarr@127.0.0.1:55432/lingarr}"
-export LINGARR_TEST_MYSQL_URL="${LINGARR_TEST_MYSQL_URL-mysql://lingarr:lingarr@127.0.0.1:53306/lingarr}"
 
 results=()
 failures=0

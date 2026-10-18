@@ -3,6 +3,8 @@
 ## Status
 
 Done. Full CI and the required quick command pass on `rm/f5-ci`.
+Rebased onto `rust-migration` at `d99c52c` without conflicts and reran `./ci.sh`
+successfully with the SQLite/Postgres-only database policy.
 
 ## Implemented
 
@@ -12,12 +14,14 @@ Done. Full CI and the required quick command pass on `rm/f5-ci`.
   cargo-machete, cargo-deny, and conditional Trunk release build gates.
 - Package-scoped `--quick -p` checks, repeated package selection, and argument
   validation. Web selections use WASM Clippy and omit native web tests.
-- Test database defaults matching `dev/db.compose.yml`, exported only when
-  unset; custom and explicitly empty values are preserved. No containers started.
+- Postgres test database default matching `dev/db.compose.yml`, exported only
+  when `LINGARR_TEST_POSTGRES_URL` is unset; custom and explicitly empty values
+  are preserved. SQLite and Postgres are the only supported database engines
+  (spec 09, decision 15). No containers started.
 - `deny.toml` with the requested license allowances, TLS crate bans, duplicate
   version warnings, and denial of unapproved registries and all git sources.
 - `rustfmt.toml` with edition 2024 and width 100; `dev/README.md` with database
-  orchestration, URLs, agent restrictions, tooling, and CI usage.
+  orchestration, the Postgres URL, agent restrictions, tooling, and CI usage.
 
 Validation:
 
@@ -28,7 +32,7 @@ Validation:
 - `bash -n ci.sh` and `git diff --check`: PASS.
 - An isolated temporary command-stub harness verified fail-fast exit status and
   summary, multiple failures with keep-going, exact full gate ordering and target
-  separation, unset/custom/empty database variables, multiple quick packages,
+  separation, unset/custom/empty database configuration, multiple quick packages,
   web-only and mixed quick selection, conditional Trunk execution in `crates/web`,
   Trunk failure propagation, invalid arguments, and help. No harness fixtures
   remain in the repository.

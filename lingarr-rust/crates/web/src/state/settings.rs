@@ -200,3 +200,59 @@ where
     })
     .await
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::api::transport::fake;
+    use crate::state::AppState;
+    use crate::state::keys;
+    use leptos::prelude::GetUntracked;
+    use serde_json::json;
+
+    // 01 G3: all settings come from the two bulk calls, plain and encrypted.
+    #[test]
+    fn bulk_load() {
+        fake::respond(
+            "POST api/setting/multiple/get",
+            200,
+            r#"{"auth_enabled":"true","radarr_url":"http://radarr:7878"}"#,
+        );
+        fake::respond(
+            "POST api/setting/multiple/encrypted/get",
+            200,
+            r#"{"api_key":"k1"}"#,
+        );
+        let settings = AppState::for_tests().settings;
+        fake::block_on(settings.load()).unwrap();
+        assert_eq!(
+            fake::lines(),
+            [
+                "POST api/setting/multiple/get",
+                "POST api/setting/multiple/encrypted/get"
+            ]
+        );
+        let calls = fake::calls();
+        assert_eq!(calls[0].json(), json!(keys::PLAIN_KEYS));
+        assert_eq!(calls[1].json(), json!(keys::ENCRYPTED_KEYS));
+        assert!(settings.loaded().get_untracked());
+        assert!(settings.is_true(keys::AUTH_ENABLED));
+        assert_eq!(settings.get_untracked("radarr_url"), "http://radarr:7878");
+        assert_eq!(settings.get_encrypted(keys::API_KEY), "k1");
+    }
+
+    // 01 G3: a failed bulk call fails the load and nothing counts as loaded.
+    #[test]
+    fn bulk_load_failure() {
+        fake::set_location("/");
+        fake::respond("POST api/setting/multiple/get", 200, "{}");
+        fake::respond(
+            "POST api/setting/multiple/encrypted/get",
+            500,
+            r#"{"message":"boom"}"#,
+        );
+        let settings = AppState::for_tests().settings;
+        let error = fake::block_on(settings.load()).unwrap_err();
+        assert_eq!(error.message(), "boom");
+        assert!(!settings.loaded().get_untracked());
+    }
+}

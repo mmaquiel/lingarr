@@ -1,12 +1,12 @@
 //! Settings sub-navigation (01 §Settings; 09 decision 11) and logout (01 A3).
 
 use super::is_active;
-use crate::api;
+use crate::api::{self, ApiResult};
 use crate::base::href;
 use crate::components::icons::{Icon, IconKind};
-use crate::events::use_events;
+use crate::events::{EventStream, use_events};
 use crate::state::keys::AUTH_ENABLED;
-use crate::state::use_app;
+use crate::state::{AuthState, use_app};
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use leptos_router::NavigateOptions;
@@ -30,6 +30,15 @@ pub const SETTINGS_NAV: [(&str, IconKind, &str); 8] = [
     ("Logs", IconKind::Logs, "/settings/logs"),
 ];
 
+/// 01 A3: `POST /api/auth/logout`, then close the event stream (cancelling a pending
+/// retry) and forget the G1 answer, so the next protected route checks again.
+async fn log_out(auth: AuthState, events: EventStream) -> ApiResult<()> {
+    api::auth::logout().await?;
+    events.disconnect();
+    auth.reset();
+    Ok(())
+}
+
 #[component]
 pub fn SettingsLayout() -> impl IntoView {
     let app = use_app();
@@ -41,12 +50,8 @@ pub fn SettingsLayout() -> impl IntoView {
     let logout = move |_| {
         let navigate = navigate.clone();
         spawn_local(async move {
-            match api::auth::logout().await {
-                Ok(()) => {
-                    events.disconnect();
-                    app.auth.reset();
-                    navigate("/auth/login", NavigateOptions::default());
-                }
+            match log_out(app.auth, events).await {
+                Ok(()) => navigate("/auth/login", NavigateOptions::default()),
                 Err(e) => app
                     .notifications
                     .error(format!("Logout failed: {}", e.message())),
@@ -104,5 +109,43 @@ pub fn SettingsLayout() -> impl IntoView {
                 <Outlet />
             </div>
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::transport::fake;
+    use crate::events::{is_current, next_generation};
+    use crate::state::AppState;
+
+    // 01 A3: logout calls the API, then closes the stream so a retry pending from before
+    // can't reopen it, and the guard checks again.
+    #[test]
+    fn logout_closes_stream_and_resets_guard() {
+        fake::respond("POST api/auth/logout", 200, "");
+        let app = AppState::for_tests();
+        let events = EventStream::new();
+        app.auth.set_authenticated();
+        let connection = next_generation();
+        fake::block_on(log_out(app.auth, events)).unwrap();
+        assert_eq!(fake::lines(), ["POST api/auth/logout"]);
+        assert_eq!(app.auth.cached(), None);
+        assert!(!is_current(connection));
+    }
+
+    // 01 A3: a failed logout keeps the session and the stream.
+    #[test]
+    fn failed_logout_keeps_session() {
+        fake::set_location("/settings/authentication");
+        fake::respond("POST api/auth/logout", 500, r#"{"message":"boom"}"#);
+        let app = AppState::for_tests();
+        let events = EventStream::new();
+        app.auth.set_authenticated();
+        let connection = next_generation();
+        let error = fake::block_on(log_out(app.auth, events)).unwrap_err();
+        assert_eq!(error.message(), "boom");
+        assert_eq!(app.auth.cached(), Some(true));
+        assert!(is_current(connection));
     }
 }

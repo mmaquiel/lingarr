@@ -110,3 +110,24 @@ The full guide is in `crates/web/README.md`. In short:
 6. Put pure logic in testable functions with `// 01 …` citations.
 
 File ownership: W2-web-media owns `pages/dashboard.rs`, `pages/media/*`, `api/media.rs` and `api/statistics.rs`. W2-web-translations owns `pages/translations/*` and `api/translations.rs`. W2-web-settings owns `pages/settings/*` (except `authentication.rs`), `api/{schedule,mapping,directory,logs,templates}.rs` and a new `api/translate.rs`.
+
+## Review fixes
+
+These fix the findings of `w1-web-shell.review.md` as the fix brief decided. Where they conflict with the sections above, this section is current: reload handlers now also run on the first `open`, and there are 60 tests.
+
+1. **[blocking] Debounce after cleanup** (`components/inputs.rs`). The pending edit is no longer a `StoredValue`. It is a `PendingEdit` of plain data (timer handle, value, validity), shared by the timer and an `on_cleanup` hook. Validity is worked out on input, so the timer callback doesn't read the `error` signal any more. On cleanup the timer is cancelled. A pending edit that passed validation is passed to `on_change` at once, so navigating away within the 1 s debounce still saves a valid edit (01 G7). An invalid edit is dropped. The cleanup reads no signals. It only calls `on_change`, which belongs to the same owner or a parent, and Leptos runs cleanups before it disposes that owner's arena (children → cleanups → arena). Tests: `cleanup_flushes_valid_edit`, `cleanup_drops_invalid_edit`, `debounce_keeps_latest_edit`.
+2. **Reload on every open** (`events.rs`). `on_reconnect` handlers now run on every `open`, including the first (03 §Reconnect; 01 G3). The open handling is `EventStream::opened`. The main layout's active-translations reload therefore also covers the gap between its mount load and the first open. Docs and README are updated. Tests: `reloads_on_every_open`, and `reload_replaces_list` (a request that finished before the stream opened is cleared by the open's reload).
+3. **Retry timer** (`events.rs`). The registry keeps the retry's `TimeoutHandle`, and `disconnect()` cancels it. The registry also has a connection generation, bumped by every connect and disconnect. A retry runs only if its generation is still current, so a stale timer can't reopen the stream after logout or close a newer connection. A new retry replaces and cancels an older one. Tests: `logout_invalidates_pending_retry`, plus the A3 test below. The browser timer itself can't run natively.
+4. **Use-case tests**. `api::Client::send` now goes through `api::transport`. In the browser that is the old `gloo-net` code, unchanged. Under `cfg(test)` it is `transport::fake`, which records each request (method, path, JSON body), answers from scripted responses (404 if none), records G2 hard navigations, and provides `block_on`. `AppState::for_tests()` builds the stores without `window`. Each flow is a small async function, and its component calls it:
+   - A1 `onboarding::complete` (now includes the settings reload): `completion_order_with_auth` (signup → apikey/generate → onboarding `{"enableUserAuth":"true"}` → both bulk loads), `completion_order_without_auth`, `completion_stops_on_error`.
+   - A2 `login::sign_in`: `login_success`, `login_failure_messages`. This fixed a bug: the "Invalid username or password" fallback was unreachable, because `ApiError` always carries a non-empty generic message. The new `ApiError::has_server_message` is tested in `default_messages`.
+   - A3 `settings_layout::log_out`: `logout_closes_stream_and_resets_guard`, `failed_logout_keeps_session`.
+   - A4 `authentication::set_auth_enabled`: `enable_refused_without_users`, `enable_checks_users_then_saves`, `disable_saves_without_check`. Saving now goes through `Settings::set`, which is awaited: a save error shows in the card, and success shows the "Saved" toast.
+   - A6 `authentication::regenerate_api_key`: `api_key_generated_then_saved_encrypted`, `api_key_not_saved_when_generation_fails`.
+   - G1 `AuthState::refresh` (the guard's check, now `async`): `caches_authenticated` (one call, `true` cached, logout resets it) and `redirects_when_not_authenticated` (login/onboarding targets, no interceptor navigation). G2: `interceptor_navigates`.
+   - G3: `bulk_load` and `bulk_load_failure` (both bulk calls with the 07 key lists), `reloads_on_every_open`, `reload_replaces_list`.
+   - G4: `main_layout::apply_event` (the layout's subscriber) is tested by `setting_update_overwrites_local_value` and `active_translations_event_replaces_list`, and topic filtering by `dispatches_by_topic`.
+
+   No browser harness was added; browser e2e stays with W3-e2e.
+
+Verification: `cargo test -p lingarr-web` passes 60 tests (34 before). `./ci.sh --quick -p lingarr-web` passes. Native `cargo clippy -p lingarr-web --all-targets -- -D warnings` passes. `trunk build --release` in `crates/web` passes.

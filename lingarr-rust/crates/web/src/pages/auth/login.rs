@@ -2,13 +2,26 @@
 
 use crate::api;
 use crate::components::{Button, Card, StatusMessage, TextInput};
-use crate::state::use_app;
+use crate::state::{AuthState, use_app};
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use leptos_router::NavigateOptions;
 use leptos_router::hooks::use_navigate;
 
 const DEFAULT_ERROR: &str = "Invalid username or password";
+
+/// 01 A2: `POST /api/auth/login`, then the session counts as authenticated (G1). The error
+/// is the server's `message`, or [`DEFAULT_ERROR`] when the response has none.
+async fn sign_in(auth: AuthState, username: &str, password: &str) -> Result<(), String> {
+    match api::auth::login(username, password).await {
+        Ok(()) => {
+            auth.set_authenticated();
+            Ok(())
+        }
+        Err(e) if e.has_server_message() => Err(e.message().to_owned()),
+        Err(_) => Err(DEFAULT_ERROR.to_owned()),
+    }
+}
 
 #[component]
 pub fn LoginPage() -> impl IntoView {
@@ -33,25 +46,15 @@ pub fn LoginPage() -> impl IntoView {
         error.set(String::new());
         let navigate = navigate.clone();
         spawn_local(async move {
-            match api::auth::login(&user, &pass).await {
-                Ok(()) => {
-                    app.auth.set_authenticated();
-                    navigate(
-                        "/",
-                        NavigateOptions {
-                            replace: true,
-                            ..Default::default()
-                        },
-                    );
-                }
-                Err(e) => {
-                    let message = if e.message().is_empty() {
-                        DEFAULT_ERROR
-                    } else {
-                        e.message()
-                    };
-                    error.set(message.to_owned());
-                }
+            match sign_in(app.auth, &user, &pass).await {
+                Ok(()) => navigate(
+                    "/",
+                    NavigateOptions {
+                        replace: true,
+                        ..Default::default()
+                    },
+                ),
+                Err(message) => error.set(message),
             }
             loading.set(false);
         });
@@ -89,5 +92,56 @@ pub fn LoginPage() -> impl IntoView {
                 </Card>
             </div>
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::transport::fake;
+    use crate::state::AppState;
+    use serde_json::json;
+
+    // 01 A2: success logs in and the G1 guard lets the dashboard through.
+    #[test]
+    fn login_success() {
+        fake::respond(
+            "POST api/auth/login",
+            200,
+            r#"{"message":"Login successful"}"#,
+        );
+        let app = AppState::for_tests();
+        fake::block_on(sign_in(app.auth, "admin", "secret")).unwrap();
+        let calls = fake::calls();
+        assert_eq!(fake::lines(), ["POST api/auth/login"]);
+        assert_eq!(
+            calls[0].json(),
+            json!({"username": "admin", "password": "secret"})
+        );
+        assert_eq!(app.auth.cached(), Some(true));
+    }
+
+    // 01 A2: failure shows `message`, or "Invalid username or password" without one; a 401
+    // on the login page doesn't hard-navigate (G2).
+    #[test]
+    fn login_failure_messages() {
+        fake::set_location("/auth/login");
+        let app = AppState::for_tests();
+        fake::respond(
+            "POST api/auth/login",
+            401,
+            r#"{"message":"Account locked"}"#,
+        );
+        assert_eq!(
+            fake::block_on(sign_in(app.auth, "admin", "x")),
+            Err("Account locked".to_owned())
+        );
+        fake::respond("POST api/auth/login", 401, "");
+        assert_eq!(
+            fake::block_on(sign_in(app.auth, "admin", "x")),
+            Err(DEFAULT_ERROR.to_owned())
+        );
+        assert_eq!(app.auth.cached(), None);
+        assert!(fake::navigations().is_empty());
     }
 }

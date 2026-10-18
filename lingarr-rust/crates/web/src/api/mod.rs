@@ -2,7 +2,8 @@
 //!
 //! Every call goes through [`Client`]: URLs are resolved against `document.baseURI`
 //! ([`crate::base::api_url`]), bodies and responses use `lingarr-types` payloads, and a
-//! non-2xx response becomes an [`ApiError`] carrying the body's `message`.
+//! non-2xx response becomes an [`ApiError`] carrying the body's `message`. Requests go
+//! through `transport` (the browser's `fetch`, or a scripted fake in native tests).
 //!
 //! One module per API area holds the calls pages need. Wave 2 tasks add their calls to the
 //! module of their area (and only there).
@@ -19,11 +20,12 @@ pub mod settings;
 pub mod statistics;
 pub mod templates;
 pub mod translations;
+pub(crate) mod transport;
 pub mod version;
 
 pub use error::{ApiError, Intercept, intercept};
 
-use gloo_net::http::{Method, RequestBuilder};
+use gloo_net::http::Method;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -119,34 +121,14 @@ impl Client {
         body: Option<String>,
         headers: &[(&str, &str)],
     ) -> ApiResult<String> {
-        let mut builder = RequestBuilder::new(&crate::base::api_url(path))
-            .method(method)
-            .header("Accept", "application/json");
-        for (name, value) in headers {
-            builder = builder.header(name, value);
-        }
-        let request = match body {
-            Some(json) => builder
-                .header("Content-Type", "application/json")
-                .body(json),
-            None => builder.build(),
-        }
-        .map_err(|e| ApiError::Network(e.to_string()))?;
-
-        let response = request
-            .send()
-            .await
-            .map_err(|e| ApiError::Network(format!("Network error: {e}")))?;
-        let status = response.status();
-        let text = response.text().await.unwrap_or_default();
+        let (status, text) = transport::fetch(method, path, body, headers).await?;
         if (200..300).contains(&status) {
             return Ok(text);
         }
         if self.intercept
-            && let Some(target) =
-                intercept(status, &text, &crate::base::current_app_path()).target()
+            && let Some(target) = intercept(status, &text, &transport::current_app_path()).target()
         {
-            crate::base::hard_navigate(target);
+            transport::hard_navigate(target);
         }
         Err(ApiError::from_response(status, &text))
     }
@@ -206,6 +188,23 @@ mod tests {
         .unwrap();
         assert!(v.is_development);
         assert!(matches!(decode::<bool>("nope"), Err(ApiError::Decode(_))));
+    }
+
+    // 01 G2: a 401 outside the auth pages hard-navigates to login; the G1 check's client
+    // (without interceptor) never navigates.
+    #[test]
+    fn interceptor_navigates() {
+        use transport::fake;
+        fake::set_location("/movies");
+        fake::respond("GET api/version", 401, "");
+        let result = fake::block_on(Client::new().get::<()>("api/version"));
+        assert_eq!(result.unwrap_err().status(), Some(401));
+        assert_eq!(fake::navigations(), ["/auth/login"]);
+
+        fake::respond("GET api/version", 401, "");
+        let result = fake::block_on(Client::without_interceptor().get::<()>("api/version"));
+        assert!(result.is_err());
+        assert_eq!(fake::navigations().len(), 1);
     }
 
     // 02 §Media / §Directory: query parameters are encoded.

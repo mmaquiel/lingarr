@@ -39,8 +39,17 @@ pub struct AppState {
 
 impl AppState {
     fn new() -> Self {
+        Self::with_theme(ThemeState::new())
+    }
+
+    /// The stores of native tests: there is no `window`, so no stored theme.
+    #[cfg(test)]
+    pub(crate) fn for_tests() -> Self {
+        Self::with_theme(ThemeState::for_tests())
+    }
+
+    fn with_theme(theme: ThemeState) -> Self {
         let notifications = Notifications::new();
-        let theme = ThemeState::new();
         Self {
             settings: Settings::new(theme, notifications),
             theme,

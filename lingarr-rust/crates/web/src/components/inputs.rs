@@ -15,6 +15,7 @@ use super::icons::{Icon, IconKind};
 use crate::state::use_settings;
 use crate::validation::Validator;
 use leptos::prelude::*;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// Default autosave debounce of setting inputs (the original's 1 s).
@@ -36,6 +37,58 @@ impl InputKind {
             Self::Password => "password",
             Self::Number => "number",
         }
+    }
+}
+
+/// The edit waiting for its debounce timeout: the timer handle, the value and whether it
+/// is valid. The timer and the cleanup share it as plain data, so neither reads the
+/// signals of a removed input.
+struct PendingEdit<H> {
+    slot: Arc<Mutex<Option<(H, String, bool)>>>,
+}
+
+impl<H> Default for PendingEdit<H> {
+    fn default() -> Self {
+        Self {
+            slot: Arc::new(Mutex::new(None)),
+        }
+    }
+}
+
+impl<H> Clone for PendingEdit<H> {
+    fn clone(&self) -> Self {
+        Self {
+            slot: Arc::clone(&self.slot),
+        }
+    }
+}
+
+impl<H> PendingEdit<H> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Option<(H, String, bool)>> {
+        self.slot.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Holds an edit until its timer fires.
+    fn hold(&self, handle: H, value: String, valid: bool) {
+        *self.lock() = Some((handle, value, valid));
+    }
+
+    /// Forgets the held edit (a newer one replaces it); returns its timer to cancel.
+    fn cancel(&self) -> Option<H> {
+        self.lock().take().map(|(handle, ..)| handle)
+    }
+
+    /// The timer fired: the edit to emit.
+    fn take_due(&self) -> Option<(String, bool)> {
+        self.lock().take().map(|(_, value, valid)| (value, valid))
+    }
+
+    /// The input is removed: the timer to cancel, and the value to save now if it is valid
+    /// (01 G7: navigating away must not lose a valid edit).
+    fn take_on_cleanup(&self) -> Option<(H, Option<String>)> {
+        self.lock()
+            .take()
+            .map(|(handle, value, valid)| (handle, valid.then_some(value)))
     }
 }
 
@@ -69,34 +122,50 @@ pub fn TextInput(
     let error = RwSignal::new(None::<String>);
     let validated = !matches!(validator, Validator::None);
     let touched = RwSignal::new(false);
-    let pending = StoredValue::new(None::<TimeoutHandle>);
+    let pending = PendingEdit::<TimeoutHandle>::default();
     let show_password = RwSignal::new(false);
 
-    let emit = move |v: String| {
+    let emit = move |v: String, valid: bool| {
         editing.set(false);
-        let valid = error.get_untracked().is_none();
         on_change.run((v, valid));
     };
+    // 01 G7: when the input is removed (e.g. navigating away) the timer is cancelled and a
+    // pending valid edit is saved at once; an invalid one is dropped.
+    on_cleanup({
+        let pending = pending.clone();
+        move || {
+            if let Some((handle, flush)) = pending.take_on_cleanup() {
+                handle.clear();
+                if let Some(v) = flush {
+                    on_change.run((v, true));
+                }
+            }
+        }
+    });
     let on_input = move |ev: leptos::ev::Event| {
         let v = event_target_value(&ev);
         editing.set(true);
         touched.set(true);
         text.set(v.clone());
-        error.set(
-            validator
-                .validate(&v)
-                .err()
-                .map(|default| error_message.get_untracked().unwrap_or(default)),
-        );
-        if let Some(handle) = pending.get_value() {
-            handle.clear();
+        let invalid = validator.validate(&v).err();
+        let valid = invalid.is_none();
+        error.set(invalid.map(|default| error_message.get_untracked().unwrap_or(default)));
+        if let Some(previous) = pending.cancel() {
+            previous.clear();
         }
         if debounce_ms == 0 {
-            emit(v);
-        } else {
-            let handle =
-                set_timeout_with_handle(move || emit(v), Duration::from_millis(debounce_ms)).ok();
-            pending.set_value(handle);
+            emit(v, valid);
+            return;
+        }
+        let due = pending.clone();
+        let fire = move || {
+            if let Some((v, valid)) = due.take_due() {
+                emit(v, valid);
+            }
+        };
+        match set_timeout_with_handle(fire, Duration::from_millis(debounce_ms)) {
+            Ok(handle) => pending.hold(handle, v, valid),
+            Err(_) => emit(v, valid),
         }
     };
 
@@ -337,5 +406,45 @@ pub fn SettingSelect(
             label=label
             placeholder=placeholder
         />
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // 01 G7: an edit still in its debounce when the input is removed cancels the timer and
+    // is saved at once when valid.
+    #[test]
+    fn cleanup_flushes_valid_edit() {
+        let pending = PendingEdit::default();
+        pending.hold(1, "http://radarr:7878".to_owned(), true);
+        assert_eq!(
+            pending.take_on_cleanup(),
+            Some((1, Some("http://radarr:7878".to_owned())))
+        );
+        // The timer was cancelled; had it fired anyway, it would find nothing to emit.
+        assert_eq!(pending.take_due(), None);
+    }
+
+    // 01 G7: invalid values are never sent, not even on cleanup.
+    #[test]
+    fn cleanup_drops_invalid_edit() {
+        let pending = PendingEdit::default();
+        pending.hold(1, "not a url".to_owned(), false);
+        assert_eq!(pending.take_on_cleanup(), Some((1, None)));
+    }
+
+    // 01 G7: a newer edit replaces the held one; after the timer fired, cleanup has nothing
+    // left to cancel or save.
+    #[test]
+    fn debounce_keeps_latest_edit() {
+        let pending = PendingEdit::default();
+        pending.hold(1, "a".to_owned(), true);
+        assert_eq!(pending.cancel(), Some(1));
+        pending.hold(2, "ab".to_owned(), true);
+        assert_eq!(pending.take_due(), Some(("ab".to_owned(), true)));
+        assert_eq!(pending.take_on_cleanup(), None);
+        assert_eq!(pending.cancel(), None);
     }
 }

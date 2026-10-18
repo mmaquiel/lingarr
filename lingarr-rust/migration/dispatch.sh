@@ -30,8 +30,14 @@ import sys,json
 for w in json.load(sys.stdin)['result']['worktrees']:
     if w['path']=='$wt': print(w.get('open_workspace_id') or '')")
   [ -n "$ws" ] || { echo "no open workspace for $wt" >&2; exit 1; }
-  first=$(herdr pane list --workspace "$ws" | json "d['result']['panes'][0]['pane_id']")
-  pane=$(herdr pane split "$first" --direction right --cwd "$wt/lingarr-rust" --no-focus | json "d['result']['pane']['pane_id']")
+  # Reuse a pane whose agent has exited (keeps one pane per workspace); split only if every pane is busy.
+  pane=$(herdr pane list --workspace "$ws" | json "next((p['pane_id'] for p in d['result']['panes'] if not p.get('agent')), '')")
+  if [ -n "$pane" ]; then
+    herdr pane run "$pane" "cd $wt/lingarr-rust" >/dev/null
+  else
+    first=$(herdr pane list --workspace "$ws" | json "d['result']['panes'][0]['pane_id']")
+    pane=$(herdr pane split "$first" --direction right --cwd "$wt/lingarr-rust" --no-focus | json "d['result']['pane']['pane_id']")
+  fi
 fi
 
 case "$kind" in

@@ -59,6 +59,7 @@ pub fn active_count(items: &[ActiveTranslation]) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::transport::fake;
     use lingarr_types::enums::MediaType;
 
     // 01 G5: badge counts Pending + InProgress.
@@ -76,5 +77,31 @@ mod tests {
         ];
         assert_eq!(active_count(&items), 2);
         assert_eq!(active_count(&[]), 0);
+    }
+
+    // 01 G3: the (re)connect reload replaces the list; a failed reload keeps the last one.
+    #[test]
+    fn reload_replaces_list() {
+        fake::set_location("/");
+        fake::respond(
+            "GET api/translationRequest/active",
+            200,
+            r#"[{"mediaId":1,"mediaType":"Movie","status":"InProgress"}]"#,
+        );
+        fake::respond("GET api/translationRequest/active", 200, "[]");
+        fake::respond("GET api/translationRequest/active", 500, "");
+        let translations = ActiveTranslations::new();
+        fake::block_on(translations.load());
+        assert_eq!(translations.count(), 1);
+        // The request finished before the stream opened: the open's reload clears it.
+        fake::block_on(translations.load());
+        assert_eq!(translations.count(), 0);
+        translations.set(vec![ActiveTranslation {
+            media_id: Some(2),
+            media_type: MediaType::Episode,
+            status: TranslationStatus::Pending,
+        }]);
+        fake::block_on(translations.load());
+        assert_eq!(translations.count(), 1);
     }
 }

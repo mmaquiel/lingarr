@@ -36,5 +36,6 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 30 | w1-web-shell | review | codex | wP | changes-required (1 blocking, 3 should-fix) |
 | 31 | w1-languages | fix | codex | wK | done (+ XK correction), merged |
 | 32 | w1-web-shell | fix | claude | wP | running (review: debounce after cleanup, first-open reload, retry timer, use-case tests) |
-| 33 | w1-integrations | review | claude | wR | running |
+| 33 | w1-integrations | review | claude | wR | changes-required (2 should-fix: timeouts/HTTP in tx, image path traversal; 2 nits) |
 | 34 | w1-http | review | claude | wQ | running |
+| 35 | w1-integrations | fix | codex | wR | running |

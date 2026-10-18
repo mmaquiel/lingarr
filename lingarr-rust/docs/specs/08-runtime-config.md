@@ -4,7 +4,8 @@
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ASPNETCORE_URLS` → keep as a documented alias or replace by e.g. `LISTEN_ADDR` | `http://+:9876` in docs | Listen address. Keep port 9876 default for compatibility. |
+| `LISTEN_ADDR` | `0.0.0.0:9876` | Listen address (`host:port`). **Decided:** `ASPNETCORE_URLS` is accepted as an alias when `LISTEN_ADDR` is unset and it holds a single `http://<host>:<port>` URL (`+`/`*` → `0.0.0.0`); anything else in it is a startup error. |
+| `WEB_ROOT` | `/app/web` | Directory with the built SPA (`index.html` + assets). Missing directory → the API still works and non-API routes return 404 (warning logged). |
 | `BASE_PATH` | unset | URL prefix (e.g. `/lingarr`): all routes (API incl. the `/api/events` stream, static, SPA) are served below it; injected `<base href="/lingarr/">` in `index.html`. Trailing `/` trimmed. |
 | `MAX_CONCURRENT_JOBS` | `1` | Worker count of the job runner. |
 | `DB_CONNECTION` | `sqlite` | `sqlite`, `postgres`/`postgresql`. `mysql` (supported by the original) is rejected at startup with a clear error (09 decision 15). |
@@ -41,6 +42,7 @@
 - Container (multi-arch amd64/arm64): app root `/app`, volume `/app/config` (sqlite DB, encryption key file), media mounted by the user (e.g. `/movies`, `/tv`) at paths that must match what Radarr/Sonarr report after **path mappings** (05 §1). Writable media dirs required (subtitles are written beside the source).
 - `ffmpeg` and `ffprobe` must be installed in the runtime image (embedded subtitle extraction).
 - Static data needed at runtime: `Statics/ai_languages.json` (copy as-is). `index.html` + SPA assets served from the web root.
+- `GET <BASE_PATH>/api/health` (anonymous, not in the original) returns 200 `{"status":"ok"}` once the server is serving; it is meant for container healthchecks.
 - The DB must be reachable at startup; migrations run synchronously before serving and a failure aborts startup (users rely on a healthcheck/`depends_on`).
 - Build: Node (SPA `npm ci && npm run build`) → copy `dist/` into the server web root; server compiled per target arch. Version string injected at build time (`VERSION`, default `0.0.0-dev` ⇒ `isDevelopment=true`).
 - Dev-only tooling in the original (job dashboard at `/hangfire`, Swagger UI) is not required.

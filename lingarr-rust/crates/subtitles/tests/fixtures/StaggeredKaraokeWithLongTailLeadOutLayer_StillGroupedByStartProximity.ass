@@ -1,0 +1,13 @@
+[Script Info]
+Title: Test
+ScriptType: v4.00+
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize
+Style: Default,Arial,20
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 7,0:22:16.46,0:22:21.51,ED1-R,lead-out,0,0,0,Effector [fx],{\an5\move(501,55,501,25,4840,5040)}n
+Dialogue: 7,0:22:16.63,0:22:21.68,ED1-R,lead-out,0,0,0,Effector [fx],{\an5\move(562,55,562,25,4840,5040)}z
+Dialogue: 7,0:22:16.96,0:22:22.01,ED1-R,lead-out,0,0,0,Effector [fx],{\an5\move(625,55,625,25,4840,5040)}k

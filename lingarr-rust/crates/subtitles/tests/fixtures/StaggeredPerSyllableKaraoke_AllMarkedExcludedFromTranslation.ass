@@ -1,0 +1,14 @@
+[Script Info]
+Title: Test
+ScriptType: v4.00+
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize
+Style: Default,Arial,20
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 10,0:22:16.29,0:22:16.46,ED1-R,hi-light,0,0,0,Effector [fx],{\an5\pos(513.45,55)}na
+Dialogue: 10,0:22:16.46,0:22:16.63,ED1-R,hi-light,0,0,0,Effector [fx],{\an5\pos(562.35,55)}ze
+Dialogue: 10,0:22:16.63,0:22:16.96,ED1-R,hi-light,0,0,0,Effector [fx],{\an5\pos(625.13,55)}ki
+Dialogue: 10,0:22:16.96,0:22:17.13,ED1-R,hi-light,0,0,0,Effector [fx],{\an5\pos(686.91,55)}mi

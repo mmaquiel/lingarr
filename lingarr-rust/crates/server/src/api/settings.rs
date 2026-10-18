@@ -132,23 +132,34 @@ pub async fn write(state: &AppState, mut values: SettingsMap, encrypted: bool) -
     });
     Ok(())
 }
-fn publish(state: &AppState, key: &str, value: &str, secret: bool) {
-    // SettingUpdate.value is required by the frozen wire type. Redact secrets to
-    // an empty string, including keys written through /encrypted.
-    state.events.publish(Event::SettingUpdate(SettingUpdate {
-        key: key.into(),
-        value: if secret || ENCRYPTED_KEYS.contains(&key) {
-            String::new()
-        } else {
-            value.into()
-        },
-    }));
+/// 03 §setting-updates: every changed non-secret key; encrypted keys never publish.
+fn publish(state: &AppState, key: &str, value: &str) {
+    if !is_encrypted_key(key) {
+        state.events.publish(Event::SettingUpdate(SettingUpdate {
+            key: key.into(),
+            value: value.into(),
+        }));
+    }
 }
 async fn derived(state: &AppState, key: &str, value: &str) -> lingarr_core::error::Result<()> {
     if state.settings.set(key, value).await?.is_some() {
-        publish(state, key, value, false);
+        publish(state, key, value);
     }
     Ok(())
+}
+/// 04 §Setting reactions: a group runs only when all of its keys are non-empty in the DB.
+async fn complete(state: &AppState, keys: &[&str]) -> lingarr_core::error::Result<bool> {
+    for key in keys {
+        let value = if is_encrypted_key(key) {
+            state.settings.get_decrypted(key).await?
+        } else {
+            state.settings.get(key).await?
+        };
+        if value.is_none_or(|v| v.is_empty()) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 async fn reactions(
     state: &AppState,
@@ -157,8 +168,10 @@ async fn reactions(
     encrypted: bool,
 ) -> lingarr_core::error::Result<()> {
     let changed = |keys: &[&str]| changes.iter().any(|c| keys.contains(&c.key.as_str()));
-    for change in changes {
-        publish(state, &change.key, &values[&change.key], encrypted);
+    if !encrypted {
+        for change in changes {
+            publish(state, &change.key, &values[&change.key]);
+        }
     }
     // Keep independent groups running even if one queue/DB operation fails.
     for (url, key, completed, kind) in [
@@ -177,17 +190,7 @@ async fn reactions(
     ] {
         if changed(&[url, key]) {
             let result: lingarr_core::error::Result<()> = async {
-                if state
-                    .settings
-                    .get(url)
-                    .await?
-                    .is_some_and(|v| !v.is_empty())
-                    && state
-                        .settings
-                        .get_decrypted(key)
-                        .await?
-                        .is_some_and(|v| !v.is_empty())
-                {
+                if complete(state, &[url, key]).await? {
                     tracing::info!(
                         integration = url,
                         "Integration settings completed; scheduling sync"
@@ -195,7 +198,7 @@ async fn reactions(
                     // Completion is also signalled when credentials change on an
                     // already configured integration (03 §setting-updates).
                     state.settings.set(completed, "true").await?;
-                    publish(state, completed, "true", false);
+                    publish(state, completed, "true");
                     state
                         .jobs
                         .enqueue_at(
@@ -212,12 +215,16 @@ async fn reactions(
             }
         }
     }
-    if changed(&[
+    const AUTOMATION: &[&str] = &[
         AUTOMATION_ENABLED,
         TRANSLATION_SCHEDULE,
         MAX_TRANSLATIONS_PER_RUN,
-    ]) {
+    ];
+    if changed(AUTOMATION) {
         let result: lingarr_core::error::Result<()> = async {
+            if !complete(state, AUTOMATION).await? {
+                return Ok(());
+            }
             if state.settings.get_bool(AUTOMATION_ENABLED).await? {
                 let cron = state
                     .settings
@@ -247,6 +254,9 @@ async fn reactions(
     if changed(&[SOURCE_LANGUAGES]) {
         let result: lingarr_core::error::Result<()> = async {
             use sea_orm::TransactionTrait;
+            if !complete(state, &[SOURCE_LANGUAGES]).await? {
+                return Ok(());
+            }
             let tx = state.db.begin().await.map_err(LingarrError::database)?;
             movies::Entity::update_many()
                 .col_expr(
@@ -272,33 +282,43 @@ async fn reactions(
             tracing::error!(%error, "Source language reaction failed");
         }
     }
-    if changed(&[MOVIE_SCHEDULE, SHOW_SCHEDULE]) {
-        for (key, kind) in [
-            (MOVIE_SCHEDULE, JobKind::SyncMovie),
-            (SHOW_SCHEDULE, JobKind::SyncShow),
-        ] {
-            let result: lingarr_core::error::Result<()> = async {
-                state
-                    .jobs
-                    .add_or_update_recurring(RecurringJobSpec::for_kind(
-                        kind,
-                        state.settings.get(key).await?.unwrap_or_default(),
-                    ))
-                    .await
+    const SCHEDULES: &[&str] = &[MOVIE_SCHEDULE, SHOW_SCHEDULE];
+    if changed(SCHEDULES) {
+        match complete(state, SCHEDULES).await {
+            Ok(false) => {}
+            Ok(true) => {
+                for (key, kind) in [
+                    (MOVIE_SCHEDULE, JobKind::SyncMovie),
+                    (SHOW_SCHEDULE, JobKind::SyncShow),
+                ] {
+                    let result: lingarr_core::error::Result<()> = async {
+                        state
+                            .jobs
+                            .add_or_update_recurring(RecurringJobSpec::for_kind(
+                                kind,
+                                state.settings.get(key).await?.unwrap_or_default(),
+                            ))
+                            .await
+                    }
+                    .await;
+                    if let Err(error) = result {
+                        tracing::error!(%error, "Sync schedule reaction failed");
+                    }
+                }
             }
-            .await;
-            if let Err(error) = result {
-                tracing::error!(%error, "Sync schedule reaction failed");
-            }
+            Err(error) => tracing::error!(%error, "Sync schedule reaction failed"),
         }
     }
-    if let Some(change) = changes.iter().find(|c| c.key == SERVICE_TYPE) {
+    if let Some(change) = changes.iter().find(|c| c.key == SERVICE_TYPE)
+        && complete(state, &[SERVICE_TYPE]).await?
+    {
         let previous = parse_service_types(&change.previous)[0];
         let current = parse_service_types(&values[SERVICE_TYPE])[0];
         if current != previous && !current.supports_batch() {
             derived(state, USE_BATCH_TRANSLATION, "false").await?;
         }
     }
+    // "true" is non-empty, so the get_bool check also covers the group guard.
     if changed(&[USE_BATCH_TRANSLATION]) && state.settings.get_bool(USE_BATCH_TRANSLATION).await? {
         derived(state, AI_CONTEXT_PROMPT_ENABLED, "false").await?;
     }

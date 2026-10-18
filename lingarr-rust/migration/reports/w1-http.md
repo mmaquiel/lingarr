@@ -26,8 +26,9 @@ None within this brief. The existing W2 startup recovery hook remains outside th
 ## Spec gaps
 
 - Rust's orphan rules prohibit implementing Axum's foreign `IntoResponse` trait directly for the foreign `lingarr_core::error::LingarrError` in this crate. A local `ApiError` wrapper implements the required conversion without changing the frozen core crate.
-- 03 documents integration-completion `SettingUpdate` events, while this brief additionally requires an event for every changed key. The brief is followed. The frozen `SettingUpdate.value` is a required string, so encrypted values are represented by `""`; neither plaintext nor ciphertext is broadcast.
+- 03 documents integration-completion `SettingUpdate` events, while this brief additionally requires an event for every changed key. The brief is followed. (Superseded by the review fixes: 03 now says every changed non-secret key, and encrypted keys publish nothing.)
 - HTTPS detection accepts the URI scheme or `X-Forwarded-Proto`, supporting the existing HTTP listener behind a TLS reverse proxy.
+- **Cross-site request check (for 02 §Authorization model / 08 §Authentication & security mechanics):** cookie-authenticated requests with a state-changing method (anything but GET/HEAD/OPTIONS) get 403 `{message:"Cross-site request rejected"}` when `Sec-Fetch-Site` is `cross-site` or `same-site`, or, when that header is absent, when `Origin` is present and its host[:port] matches neither `Host` nor `X-Forwarded-Host` (`Origin: null` is a mismatch). The check sits after the cookie lookup in the order of checks; a cross-site request that also carries a valid `X-Api-Key` is allowed. Anonymous routes (including the pre-onboarding ones) and API-key requests are exempt. `X-Forwarded-Host` is accepted for the same reverse-proxy reason as `X-Forwarded-Proto`; neither header can be set by a cross-site form.
 
 ## Requested changes
 
@@ -50,3 +51,15 @@ Coverage includes:
 - Actual unnormalized HTTP request targets for the cached-index regression (raw TCP is used because reqwest normalizes dot segments before transmission).
 
 Each new test cites its governing specification. `git diff --check` also passes.
+
+## Review fixes
+
+Fixes for `migration/reports/w1-http.review.md`, following the decisions in `migration/briefs/w1-http-fix.md`. `./ci.sh --quick -p lingarr-server` passes (fmt, Clippy, 28 tests) with the Postgres URL exported by `ci.sh`.
+
+- **[should-fix] Directory listing and symlinks** (`api/directory.rs`): entries are classified with `tokio::fs::metadata(entry.path())`, which follows symlinks, so a symlinked directory is listed. Entries whose metadata can't be read (dangling links, permission errors) are skipped. Only failing to open or read the requested directory itself gives the 02 404/403. Test: a unix-only symlink to a directory is listed and a dangling link is skipped (`mappings_directory_templates_version`).
+- **[should-fix] `SettingUpdate` per key** (`api/settings.rs`): per-key events stay, including derived writes. Encrypted keys (`is_encrypted_key`) and every key written through `/encrypted` publish nothing, which matches the amended 03 row. The old `""` redaction is removed. Tests: an `/encrypted` write produces no event; no event is published for an encrypted key, even `radarr_api_key` written through `multiple/set`; the derived `ai_context_prompt_enabled:"false"` and `radarr_settings_completed:"true"` events are published.
+- **[nit] Empty-group guard** (`api/settings.rs`): a new `complete()` helper reads the group's keys from the DB, decrypting the encrypted ones. A group runs only when all of its keys are non-empty. This applies to Radarr/Sonarr, automation, `source_languages`, schedules and `service_type`. For `use_batch_translation`, the existing `== "true"` check already implies non-empty. Tests: `source_languages=""` leaves `media_hash` set; `movie_schedule=""` leaves both recurring crons unchanged, and no reaction error occurs.
+- **[nit] `formattedSource`** (`logs.rs`): `formatted_source()` splits on `:` and `.` and keeps the last segment (`lingarr_server::api::settings` → `settings`). Unit test `formatted_source_takes_last_segment`.
+- **[nit] Username timing** (`api/auth.rs`): when the user is missing, login verifies against `DUMMY_HASH`, a well-formed 16-byte-salt / 32-byte-hash constant. This runs the same 100 000-iteration PBKDF2 before the 401. Test `dummy_hash_runs_pbkdf2` checks the format, so `verify` can't return early, and checks that it never matches.
+- **[nit] Cross-site POSTs** (`api/auth.rs`): implemented as decided; details are under Spec gaps. Tests in `authorization_and_all_auth_routes`: `Sec-Fetch-Site` cross-site/same-site → 403 with the message; foreign `Origin` and `Origin: null` → 403; same-origin, `none`, matching `Origin`, `Origin` matching `X-Forwarded-Host`, and no headers → 200; `Sec-Fetch-Site: cross-site` beats a matching `Origin`; cross-site GET → 200; cross-site logout → 403 and the session survives; a cross-site API-key POST → 200; the cross-site pre-onboarding anonymous `apikey/generate` → 200.
+- **[nit] DEPENDENCIES.md**: done by the orchestrator on the base; nothing changed here.

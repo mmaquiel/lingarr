@@ -82,6 +82,10 @@ impl Visit for Fields {
         self.record_str(field, &format!("{value:?}"));
     }
 }
+/// Last segment of a `::` (Rust module path) or `.` (legacy category) target.
+fn formatted_source(category: &str) -> &str {
+    category.rsplit([':', '.']).next().unwrap_or(category)
+}
 impl<S: Subscriber> Layer<S> for LogLayer {
     fn on_event(&self, event: &Event<'_>, _context: Context<'_, S>) {
         let mut fields = Fields::default();
@@ -111,7 +115,7 @@ impl<S: Subscriber> Layer<S> for LogLayer {
             timestamp,
             formatted_time: timestamp.format("%H:%M:%S").to_string(),
             formatted_date: timestamp.format("%Y-%m-%d").to_string(),
-            formatted_source: category.rsplit('.').next().unwrap_or(&category).to_owned(),
+            formatted_source: formatted_source(&category).to_owned(),
             category,
         });
     }
@@ -169,5 +173,16 @@ mod tests {
         inner.entries.push_back(old);
         drop(inner);
         assert!(logs.subscribe().0.is_empty());
+    }
+    // 02 §Logs: formattedSource is the last segment of the category.
+    #[test]
+    fn formatted_source_takes_last_segment() {
+        for (category, source) in [
+            ("lingarr_server::api::settings", "settings"),
+            ("Lingarr.Server.Services.SettingService", "SettingService"),
+            ("lingarr_server", "lingarr_server"),
+        ] {
+            assert_eq!(formatted_source(category), source);
+        }
     }
 }

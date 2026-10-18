@@ -30,11 +30,11 @@ async fn list(Query(query): Query<DirectoryQuery>) -> Result<Json<Vec<DirectoryI
         .await
         .map_err(|e| io_error(e, &query.path))?
     {
-        if entry
-            .metadata()
+        // Follow symlinks; an unreadable entry (dangling link, permissions) is skipped
+        // so it cannot fail the whole listing.
+        if tokio::fs::metadata(entry.path())
             .await
-            .map_err(|e| io_error(e, &query.path))?
-            .is_dir()
+            .is_ok_and(|m| m.is_dir())
         {
             items.push(DirectoryItem {
                 name: entry.file_name().to_string_lossy().into(),

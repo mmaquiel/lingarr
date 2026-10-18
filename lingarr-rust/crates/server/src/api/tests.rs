@@ -129,6 +129,19 @@ async fn chunk_until(response: &mut Response, needle: &str) -> String {
     .unwrap()
 }
 
+// 08 §Authentication: the missing-user dummy hash is well-formed, so login runs
+// the full PBKDF2 for unknown usernames too.
+#[test]
+fn dummy_hash_runs_pbkdf2() {
+    use base64::{Engine, prelude::BASE64_STANDARD};
+    let (salt, hash) = auth::DUMMY_HASH.split_once(':').unwrap();
+    assert_eq!(BASE64_STANDARD.decode(salt).unwrap().len(), 16);
+    assert_eq!(BASE64_STANDARD.decode(hash).unwrap().len(), 32);
+    for password in ["", "password", "abcd"] {
+        assert!(!auth::verify(password, auth::DUMMY_HASH));
+    }
+}
+
 // 02 §Authorization model, §Auth; 08 §Authentication; 09 Q1, Q2, Q12, Q44.
 #[tokio::test]
 async fn authorization_and_all_auth_routes() {
@@ -220,15 +233,14 @@ async fn authorization_and_all_auth_routes() {
             .await["message"],
             "Invalid username or password"
         );
+        // Anonymous pre-onboarding routes are exempt from the cross-site check.
         let generated = body(
-            server
-                .request(
-                    &anonymous,
-                    Method::POST,
-                    "/api/auth/apikey/generate",
-                    json!(null),
-                )
-                .await,
+            anonymous
+                .post(format!("{}/api/auth/apikey/generate", server.url))
+                .header("Sec-Fetch-Site", "cross-site")
+                .send()
+                .await
+                .unwrap(),
             200,
         )
         .await;
@@ -469,6 +481,87 @@ async fn authorization_and_all_auth_routes() {
             .await;
         assert_eq!(login.status(), 200);
         assert_eq!(server.get("/api/setting/theme").await.status(), 200);
+        // Cross-site cookie requests that change state are rejected.
+        for (headers, status) in [
+            (vec![("Sec-Fetch-Site", "cross-site")], 403),
+            (vec![("Sec-Fetch-Site", "same-site")], 403),
+            (vec![("Origin", "http://evil.example")], 403),
+            (vec![("Origin", "null")], 403),
+            (vec![("Sec-Fetch-Site", "same-origin")], 200),
+            (vec![("Sec-Fetch-Site", "none")], 200),
+            (vec![("Origin", server.url.as_str())], 200),
+            (
+                vec![
+                    ("Origin", "https://lingarr.example"),
+                    ("X-Forwarded-Host", "lingarr.example"),
+                ],
+                200,
+            ),
+            // Sec-Fetch-Site wins over a matching Origin.
+            (
+                vec![
+                    ("Sec-Fetch-Site", "cross-site"),
+                    ("Origin", server.url.as_str()),
+                ],
+                403,
+            ),
+            (vec![], 200),
+        ] {
+            let mut request = server
+                .client
+                .post(format!("{}/api/setting", server.url))
+                .json(&json!({"key":"theme","value":"csrf"}));
+            for (name, value) in &headers {
+                request = request.header(*name, *value);
+            }
+            let response = request.send().await.unwrap();
+            assert_eq!(response.status(), status, "{headers:?}");
+            if status == 403 {
+                assert_eq!(
+                    response.json::<Value>().await.unwrap(),
+                    json!({"message":"Cross-site request rejected"})
+                );
+            }
+        }
+        // Safe methods are not checked.
+        assert_eq!(
+            server
+                .client
+                .get(format!("{}/api/setting/theme", server.url))
+                .header("Sec-Fetch-Site", "cross-site")
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            200
+        );
+        // A cross-site logout does not end the session.
+        assert_eq!(
+            server
+                .client
+                .post(format!("{}/api/auth/logout", server.url))
+                .header("Sec-Fetch-Site", "cross-site")
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            403
+        );
+        assert_eq!(server.get("/api/setting/theme").await.status(), 200);
+        // API-key requests are exempt.
+        assert_eq!(
+            anonymous
+                .post(format!("{}/api/setting", server.url))
+                .header("X-Api-Key", api_key)
+                .header("Sec-Fetch-Site", "cross-site")
+                .json(&json!({"key":"theme","value":"api"}))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            200
+        );
+        server.settle().await;
         assert!(
             body(server.get("/api/auth/users").await, 200).await[0]
                 .get("lastLoginAt")
@@ -726,13 +819,8 @@ async fn settings_atomic_validation_encryption_and_reactions() {
             200
         );
         server.settle().await;
-        assert_eq!(
-            events.recv().await.unwrap(),
-            Event::SettingUpdate(SettingUpdate {
-                key: "openai_api_key".into(),
-                value: "".into()
-            })
-        );
+        // 03 §setting-updates: encrypted keys never produce an event.
+        assert!(events.try_recv().is_err());
         assert_eq!(
             body(
                 server
@@ -884,6 +972,23 @@ async fn settings_atomic_validation_encryption_and_reactions() {
             server.queue.recurring()[JobKind::SyncShow.name()].cron,
             "2 * * * *"
         );
+        // 04: a group with an empty key does not run (no empty cron registered).
+        assert_eq!(
+            server
+                .post("/api/setting", json!({"key":"movie_schedule","value":""}))
+                .await
+                .status(),
+            200
+        );
+        server.settle().await;
+        assert_eq!(
+            server.queue.recurring()[JobKind::SyncMovie.name()].cron,
+            "1 * * * *"
+        );
+        assert_eq!(
+            server.queue.recurring()[JobKind::SyncShow.name()].cron,
+            "2 * * * *"
+        );
         let movie = movies::ActiveModel {
             radarr_id: Set(1),
             title: Set("Movie".into()),
@@ -953,6 +1058,33 @@ async fn settings_atomic_validation_encryption_and_reactions() {
                 .unwrap()
                 .media_hash,
             None
+        );
+        // 04: clearing source_languages is an empty group and keeps the hashes.
+        movies::ActiveModel {
+            id: Set(movie.id),
+            media_hash: Set(Some("hash".into())),
+            ..Default::default()
+        }
+        .update(db.db())
+        .await
+        .unwrap();
+        assert_eq!(
+            server
+                .post("/api/setting", json!({"key":"source_languages","value":""}))
+                .await
+                .status(),
+            200
+        );
+        server.settle().await;
+        assert_eq!(
+            movies::Entity::find_by_id(movie.id)
+                .one(db.db())
+                .await
+                .unwrap()
+                .unwrap()
+                .media_hash
+                .as_deref(),
+            Some("hash")
         );
         for (key, value) in [
             ("ai_context_prompt_enabled", "true"),
@@ -1060,11 +1192,20 @@ async fn settings_atomic_validation_encryption_and_reactions() {
                 .unwrap(),
             "[\"gemini\"]"
         );
-        assert!(std::iter::from_fn(|| events.try_recv().ok()).any(|e| e
-            == Event::SettingUpdate(SettingUpdate {
-                key: "radarr_settings_completed".into(),
-                value: "true".into()
-            })));
+        let published: Vec<_> = std::iter::from_fn(|| events.try_recv().ok()).collect();
+        assert!(published.contains(&Event::SettingUpdate(SettingUpdate {
+            key: "radarr_settings_completed".into(),
+            value: "true".into()
+        })));
+        // Derived writes publish too (Q9 / batch → context prompt off).
+        assert!(published.contains(&Event::SettingUpdate(SettingUpdate {
+            key: "ai_context_prompt_enabled".into(),
+            value: "false".into()
+        })));
+        // radarr_api_key was written through multiple/set: still no secret event.
+        assert!(!published.iter().any(
+            |e| matches!(e, Event::SettingUpdate(u) if lingarr_core::settings::is_encrypted_key(&u.key))
+        ));
         server.stop().await;
         db.close().await.unwrap();
     }
@@ -1122,6 +1263,18 @@ async fn mappings_directory_templates_version() {
         std::fs::create_dir(temp.path().join("z")).unwrap();
         std::fs::create_dir(temp.path().join("a")).unwrap();
         std::fs::write(temp.path().join("file"), "x").unwrap();
+        // A symlinked directory is listed; a dangling link is skipped, not an error.
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(temp.path().join("z"), temp.path().join("m")).unwrap();
+            std::os::unix::fs::symlink(temp.path().join("gone"), temp.path().join("dangling"))
+                .unwrap();
+        }
+        let expected: &[&str] = if cfg!(unix) {
+            &["a", "m", "z"]
+        } else {
+            &["a", "z"]
+        };
         let mut directory_url =
             reqwest::Url::parse(&format!("{}/api/directory/get", server.url)).unwrap();
         directory_url
@@ -1129,8 +1282,15 @@ async fn mappings_directory_templates_version() {
             .append_pair("path", temp.path().to_str().unwrap());
         let listing = server.client.get(directory_url).send().await.unwrap();
         let listing = body(listing, 200).await;
-        assert_eq!(listing[0]["name"], "a");
-        assert_eq!(listing[1]["name"], "z");
+        assert_eq!(
+            listing
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|item| item["name"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            expected
+        );
         assert_eq!(
             listing[0]["fullPath"],
             temp.path().join("a").to_str().unwrap()

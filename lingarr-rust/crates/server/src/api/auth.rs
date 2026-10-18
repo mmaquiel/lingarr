@@ -170,13 +170,19 @@ async fn check(
         return Ok(None);
     }
     let cookies = jar(state, &headers);
+    let mut cross_site = false;
     if let Some((id, name)) = principal(state, &cookies)
         .await
         .map_err(IntoResponse::into_response)?
     {
-        // Logout's deletion must win over sliding renewal.
-        return Ok((path != "/auth/logout")
-            .then(|| cookies.add(session_cookie(state, id, &name, secure(&headers, &uri)))));
+        if is_unsafe(&method) && is_cross_site(&headers) {
+            // The cookie does not count; a valid API key below still does.
+            cross_site = true;
+        } else {
+            // Logout's deletion must win over sliding renewal.
+            return Ok((path != "/auth/logout")
+                .then(|| cookies.add(session_cookie(state, id, &name, secure(&headers, &uri)))));
+        }
     }
     if let Some(provided) = headers.get("x-api-key") {
         let stored = state
@@ -189,7 +195,35 @@ async fn check(
             return Ok(None);
         }
     }
+    if cross_site {
+        return Err((
+            StatusCode::FORBIDDEN,
+            message("Cross-site request rejected"),
+        )
+            .into_response());
+    }
     Err(unauthorized())
+}
+fn is_unsafe(method: &Method) -> bool {
+    !matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS)
+}
+/// SameSite=Lax still sends the cookie from other ports of the same host, so
+/// state-changing cookie requests must come from this origin.
+fn is_cross_site(headers: &HeaderMap) -> bool {
+    if let Some(site) = headers.get("sec-fetch-site") {
+        return site == "cross-site" || site == "same-site";
+    }
+    let Some(origin) = headers.get(axum::http::header::ORIGIN) else {
+        return false;
+    };
+    let Some(authority) = origin.to_str().ok().and_then(|o| o.split_once("://")) else {
+        return true;
+    };
+    // Behind a reverse proxy the public host may only be in X-Forwarded-Host.
+    ![axum::http::header::HOST.as_str(), "x-forwarded-host"]
+        .iter()
+        .filter_map(|name| headers.get(*name)?.to_str().ok())
+        .any(|host| host.eq_ignore_ascii_case(authority.1))
 }
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -220,7 +254,11 @@ fn hash(password: &str) -> Result<String> {
         BASE64_STANDARD.encode(output)
     ))
 }
-fn verify(password: &str, encoded: &str) -> bool {
+/// Well-formed (16-byte salt, 32-byte hash) so `verify` runs the full PBKDF2; no
+/// password derives an all-zero hash.
+pub(super) const DUMMY_HASH: &str =
+    "AAAAAAAAAAAAAAAAAAAAAA==:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+pub(super) fn verify(password: &str, encoded: &str) -> bool {
     let Some((salt, expected)) = encoded.split_once(':') else {
         return false;
     };
@@ -264,10 +302,10 @@ async fn login(
         .filter(users::Column::Username.eq(&input.username))
         .one(state.db.as_ref())
         .await?;
+    // A missing user still pays for PBKDF2 so timing does not reveal usernames.
     let encoded = user
         .as_ref()
-        .map(|u| u.password_hash.clone())
-        .unwrap_or_default();
+        .map_or_else(|| DUMMY_HASH.into(), |u| u.password_hash.clone());
     let valid = tokio::task::spawn_blocking(move || verify(&input.password, &encoded))
         .await
         .map_err(|e| LingarrError::Internal(e.to_string()))?;

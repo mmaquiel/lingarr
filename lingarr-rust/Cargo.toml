@@ -1,0 +1,116 @@
+# Lingarr (Rust) workspace.
+# Owned by the orchestrator: agents don't edit this file (see docs/specs/10-execution-plan.md §3, §8).
+# Every dependency must be listed in DEPENDENCIES.md with its reason.
+
+[workspace]
+resolver = "3"
+members = [
+    "crates/types",
+    "crates/core",
+    "crates/db",
+    "crates/subtitles",
+    "crates/languages",
+    "crates/providers",
+    "crates/integrations",
+    "crates/media",
+    "crates/jobs",
+    "crates/translation",
+    "crates/server",
+    "crates/web",
+]
+# `web` targets wasm32 and is built with Trunk; native cargo commands skip it by default.
+default-members = [
+    "crates/types",
+    "crates/core",
+    "crates/db",
+    "crates/subtitles",
+    "crates/languages",
+    "crates/providers",
+    "crates/integrations",
+    "crates/media",
+    "crates/jobs",
+    "crates/translation",
+    "crates/server",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.dependencies]
+# internal crates
+lingarr-types = { path = "crates/types" }
+lingarr-core = { path = "crates/core" }
+lingarr-db = { path = "crates/db" }
+lingarr-subtitles = { path = "crates/subtitles" }
+lingarr-languages = { path = "crates/languages" }
+lingarr-providers = { path = "crates/providers" }
+lingarr-integrations = { path = "crates/integrations" }
+lingarr-media = { path = "crates/media" }
+lingarr-jobs = { path = "crates/jobs" }
+lingarr-translation = { path = "crates/translation" }
+
+# runtime / server
+tokio = { version = "1.53", default-features = false, features = ["rt-multi-thread", "macros", "fs", "process", "signal", "time", "sync", "io-util", "net"] }
+tokio-util = { version = "0.7", default-features = false, features = ["rt"] }
+tokio-stream = { version = "0.1", default-features = false, features = ["sync"] }
+futures = { version = "0.3", default-features = false, features = ["std"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio", "tracing", "macros"] }
+axum-extra = { version = "0.12", default-features = false, features = ["cookie-signed"] }
+tower-http = { version = "0.7", default-features = false, features = ["fs", "trace", "compression-gzip"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "stream"] }
+
+# data
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sea-orm = { version = "2.0", default-features = false, features = ["runtime-tokio-rustls", "sqlx-sqlite", "sqlx-postgres", "sqlx-mysql", "with-chrono", "with-json", "macros"] }
+sea-orm-migration = { version = "2.0", default-features = false, features = ["runtime-tokio-rustls", "sqlx-sqlite", "sqlx-postgres", "sqlx-mysql"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
+uuid = { version = "1", default-features = false, features = ["v4", "std"] }
+croner = "4"
+
+# errors / logging
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi", "std", "registry"] }
+
+# crypto
+aes-gcm = "0.11"
+pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
+sha2 = "0.11"
+hmac = "0.13"
+rand = "0.10"
+base64 = "0.23"
+subtle = "2.6"
+
+# text
+regex = "1"
+
+# languages (09 decision 4)
+icu_locale = "2.3"
+icu_experimental = "=0.6.0"
+
+# web (Leptos CSR, 09 decision 13)
+leptos = { version = "=0.8.22", features = ["csr"] }
+leptos_router = "0.8"
+gloo-net = { version = "0.7", default-features = false, features = ["http", "json", "eventsource"] }
+web-sys = "0.3"
+wasm-bindgen = "0.2"
+console_error_panic_hook = "0.1"
+
+# dev only
+wiremock = "0.6"
+tempfile = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.release-wasm]
+inherits = "release"
+opt-level = "z"

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <base href="/" />
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Lingarr</title>
+        <link data-trunk rel="tailwind-css" href="style/main.css" />
+        <!-- wasm-opt runs on release builds; rustc's default wasm features must be enabled. -->
+        <link
+            data-trunk
+            rel="rust"
+            data-bin="lingarr-web"
+            data-wasm-opt="z"
+            data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue"
+        />
+    </head>
+    <body class="bg-primary text-primary-content"></body>
+</html>

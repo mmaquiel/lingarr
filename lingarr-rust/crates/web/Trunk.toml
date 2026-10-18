@@ -1,0 +1,23 @@
+# Trunk build of the Leptos CSR app (10 §2 web client).
+#
+# `public_url = "./"` makes every generated asset URL relative, so the browser resolves it
+# against `<base href>`. The server rewrites that tag to `{BASE_PATH}/` (01 intro), which is
+# what lets one build run at `/` and under any `BASE_PATH`.
+
+[build]
+target = "index.html"
+dist = "dist"
+public_url = "./"
+filehash = true
+
+# Trunk downloads the standalone Tailwind binary (no npm); `style/main.css` uses v4 syntax.
+[tools]
+tailwindcss = "4.1.13"
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 8080
+
+# `trunk serve` forwards the API (incl. the SSE streams) to a running Lingarr server.
+[[proxy]]
+backend = "http://127.0.0.1:9876/api"

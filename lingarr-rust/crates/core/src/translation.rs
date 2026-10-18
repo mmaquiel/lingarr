@@ -311,7 +311,8 @@ impl BatchTranslationService for FakeTranslationService {
 }
 
 /// [`TranslationServiceFactory`] returning registered fakes; unregistered providers get a
-/// fresh `FakeTranslationService::new(provider)` with prefix `"[<id>] "`.
+/// fresh `FakeTranslationService::new(provider)` with prefix `"[<id>] "` per create call
+/// (06 §Common abstraction). Explicitly registered services remain shared for inspection.
 #[derive(Debug, Default)]
 pub struct FakeTranslationServiceFactory {
     services: Mutex<HashMap<ProviderId, Arc<FakeTranslationService>>>,
@@ -336,15 +337,13 @@ impl FakeTranslationServiceFactory {
 
 impl TranslationServiceFactory for FakeTranslationServiceFactory {
     fn create(&self, provider: ProviderId) -> Arc<dyn TranslationService> {
-        let mut services = self.services.lock().unwrap();
-        services
-            .entry(provider)
-            .or_insert_with(|| {
-                Arc::new(
-                    FakeTranslationService::new(provider).with_prefix(format!("[{provider}] ")),
-                )
-            })
-            .clone()
+        let services = self.services.lock().unwrap();
+        match services.get(&provider) {
+            Some(service) => service.clone(),
+            None => Arc::new(
+                FakeTranslationService::new(provider).with_prefix(format!("[{provider}] ")),
+            ),
+        }
     }
 }
 
@@ -429,6 +428,37 @@ mod tests {
             .unwrap();
         assert_eq!(out, BTreeMap::from([(1, ">a".into()), (2, ">b".into())]));
         assert_eq!(svc.batch_calls().len(), 1);
+    }
+
+    // 06 §Common abstraction: default instances are per request; explicit overrides
+    // remain shared so a test can inspect calls and configure failure state.
+    #[tokio::test]
+    async fn fake_factory_instance_isolation() {
+        let shared = Arc::new(FakeTranslationService::new(ProviderId::LocalAi).failing(1));
+        let factory = FakeTranslationServiceFactory::new().with(shared.clone());
+        for provider in [
+            ProviderId::OpenAi,
+            ProviderId::Anthropic,
+            ProviderId::Gemini,
+            ProviderId::DeepSeek,
+        ] {
+            let a = factory.create(provider);
+            let b = factory.create(provider);
+            assert!(!Arc::ptr_eq(&a, &b));
+            assert_eq!(a.provider(), provider);
+            assert_eq!(b.provider(), provider);
+        }
+        assert_eq!(factory.services.lock().unwrap().len(), 1);
+        let a = factory.create(ProviderId::LocalAi);
+        let b = factory.create(ProviderId::LocalAi);
+        let registered: Arc<dyn TranslationService> = shared.clone();
+        assert!(Arc::ptr_eq(&a, &b));
+        assert!(Arc::ptr_eq(&a, &registered));
+        let cancel = CancellationToken::new();
+        let request = TranslateRequest::new("hi", "en", "de");
+        assert!(a.translate(request.clone(), &cancel).await.is_err());
+        assert_eq!(b.translate(request, &cancel).await.unwrap(), "hi");
+        assert_eq!(shared.calls().len(), 2);
     }
 
     // 06 §Common abstraction: factory and chain.

@@ -1,7 +1,7 @@
 # f2-core report
 
 ## Status
-done. `./ci.sh --quick -p lingarr-core` passes (fmt, clippy `-D warnings`, 33 tests). `#![deny(missing_docs)]` enforces a doc comment on every public item; each cites its spec section.
+done. `./ci.sh --quick -p lingarr-core` passes (fmt, clippy `-D warnings`, 40 tests). `#![deny(missing_docs)]` enforces a doc comment on every public item; each cites its spec section.
 
 ## Implemented
 - **`settings`**: a constant for each of the 70 keys in 07 §Settings catalogue, grouped like 07. Also `ENCRYPTED_KEYS` (8), `DEFAULTS` (the seeds from 07, incl. `service_type = ["openai"]` and both long prompts with real newlines) and the helpers `default_value`, `is_known_key`, `is_encrypted_key`.
@@ -45,8 +45,7 @@ done. `./ci.sh --quick -p lingarr-core` passes (fmt, clippy `-D warnings`, 33 te
 9. **Hash sorting is ordinal.** The original used .NET's culture-sensitive `OrderBy`, so hashes can differ from the original's for non-ASCII paths. That doesn't matter because the original databases aren't imported (decision 12). Source and target codes are de-duplicated, because the original used sets.
 
 ## Not implemented
-- **Coalescing scheduled syncs (Q34, second half)** isn't in the queue contract. It would need a "unique while enqueued" option on `JobRequest`. If wanted, add it before freezing; building requests through `JobRequest::new` / `JobKind::request` keeps that addition non-breaking for callers.
-- **Q30 (job id saved before the job starts):** a cross-crate transaction can't be expressed through `JobQueue`. Suggested fix in the translation crate: insert the row as Pending, enqueue, then write only `job_id`, never `status`. The job sets InProgress itself from `ctx.job_id`, so the overwrite race goes away.
+- None of the core contracts requested by the briefs remain unimplemented. Q30 now uses a caller-chosen id: persist the request as Pending with that job id before enqueueing. Startup recovery handles a crash before enqueue by creating a fresh job (04 §Startup sequence step 3). The persistent queue, database writes and startup recovery implementation remain owned by their downstream crates.
 
 ## Spec gaps
 - 07 seeds `subtitle_validation_maxfilesizebytes = 1048576` (1 MiB), while 05 §7.5 gives a 2 MiB *parse fallback*. Implemented: seed 1 MiB, as in 07. The fallback belongs to the validator.
@@ -54,9 +53,10 @@ done. `./ci.sh --quick -p lingarr-core` passes (fmt, clippy `-D warnings`, 33 te
 - 04/05 don't say whether bare-string `service_type` values are trimmed or matched case-insensitively. Implemented: trimmed, exact match (`OpenAI` is dropped as unknown).
 
 ## Requested changes
-- **`lingarr-types`:** derive `PartialOrd, Ord` on `MatchTier` so candidates can be sorted by tier (05 §7.6). Until then, `languages::tier_rank` provides the ordering.
+- **`lingarr-types`:** the orchestrator accepted deriving `PartialOrd, Ord` on `MatchTier` separately (05 §7.6). This fix leaves `crates/types` unchanged and keeps `languages::tier_rank`.
+- **Workspace lockfile (orchestrator-owned):** adding the expressly allowed `uuid.workspace = true` to core causes Cargo to resolve `uuid 1.28.0`, `getrandom 0.4.3` and `r-efi 6.0.0` and add core's `uuid` dependency to `Cargo.lock`. CI passed with that generated lockfile. The fix brief permits changes only in `crates/core` and the reports, so the generated lockfile changes were discarded; the orchestrator must regenerate and commit the workspace lockfile when integrating. No workspace manifest or dependency-policy file was changed.
 
-## Tests (33, all passing)
+## Tests (40, all passing)
 - **settings:**
   - `DEFAULTS` equals the key constants and an independently typed list of the 07 catalogue (70 keys, no duplicates).
   - None of the 11 dropped keys is present.
@@ -76,3 +76,12 @@ done. `./ci.sh --quick -p lingarr-core` passes (fmt, clippy `-D warnings`, 33 te
   - SHA-256 and base64 are pinned with published vectors (FIPS 180-2 "abc" gives `ungWv48B…FAa0=`, and the empty string gives `47DEQpj8…hSuFU=`).
   - Hashing is order-independent.
   - No external tool was available to hash the full media input string independently.
+
+## Review fixes
+1. **Finding 1 — Q30, persistence before a job is runnable:** added `JobId::new()` (random UUID v4 via the allowed workspace `uuid` dependency), `JobRequest.id` and `.with_id(id)`. The queue contract and `TranslationJobArgs` document saving Pending and the chosen job id before enqueue, with no status write afterward. The fake respects supplied ids and rejects accidental id reuse instead of overwriting. Regression coverage models a worker updating a persisted request before enqueue returns, a crash after enqueue, and a crash between persistence and enqueue followed by recovery with a fresh id.
+2. **Finding 2 — Q34, sync coalescing:** added `JobRequest.unique_key` and `.unique(key)`. Enqueue and delayed enqueue atomically return the existing Enqueued/Scheduled job without modifying its time or arguments; Processing and final jobs do not coalesce. Uniqueness keys apply across queue names/types. `JobKind::request()` sets the type-name key for `SyncMovieJob` and `SyncShowJob`, the syncs scheduled by Radarr/Sonarr setting reactions. The fake serialises lookup and insertion under its queue mutex. Tests cover supplied ids, both enqueue methods, unchanged time/args, all non-coalescing states, independent movie/show keys, unkeyed jobs, custom keys and 16 concurrent autosaves.
+3. **Finding 3 — recovery access:** added object-safe `list_jobs(JobFilter) -> Result<Vec<JobSummary>>` and `delete_orphaned_processing() -> Result<u64>` as boxed futures. The filter accepts stored states, an optional exact job type and a limit; results sort by id before limiting, empty states mean all, and zero limit means none. Scheduled jobs match stored Enqueued. The summary exposes id, type, queue, stored state and run time. The fake tracks live records separately from call history, lists, filters and limits them, and deletes every Processing record while preserving other jobs and recurring registrations. Tests exercise ad hoc sync/webhook orphans, all filters, repeated cleanup, state lookup after deletion and history preservation. Recovery must run before workers claim jobs (04 §Startup step 3; one process owns the queue).
+4. **Finding 4 — reporter race:** replaced independent atomic flags with a shared `std::sync::Mutex` guarding Idle → Started → Finished and event publication together. Start only publishes from Idle; finish publishes exactly once, including when it precedes start, and later starts are no-ops. Existing finish-without-start behaviour (Processing followed by one final state) is preserved. A 10,000-run concurrent-clone regression races start against two competing finishes and asserts exact event ordering and one winner for every run, without relying on scheduler timing.
+5. **Finding 5 — fake factory isolation:** explicitly registered services remain shared for inspection; unregistered providers receive a new default fake on every `create()`. Tests check distinct default instances for all four unregistered providers, that defaults are not cached, and that a registered override shares identity, call history and failure state.
+
+Validation: `./ci.sh --quick -p lingarr-core` passes formatting, Clippy with `-D warnings`, all 40 unit tests and doc tests. All added public items cite their spec sections. No unresolved implementation decision blocks the core fixes; the workspace lockfile follow-up is recorded under Requested changes because it is outside the permitted file scope. The uncommitted fix brief is excluded from the commit.

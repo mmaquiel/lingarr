@@ -31,6 +31,16 @@ impl ApiError {
         }
     }
 
+    /// False when the response body had no error text, i.e. [`Self::message`] is only the
+    /// generic "Request failed with status N"; pages with a default of their own (01 A2)
+    /// show that instead.
+    pub fn has_server_message(&self) -> bool {
+        match self {
+            Self::Http { status, message } => *message != default_message(*status),
+            Self::Network(_) | Self::Decode(_) => true,
+        }
+    }
+
     /// HTTP status, if the server answered.
     pub fn status(&self) -> Option<u16> {
         match self {
@@ -162,7 +172,10 @@ mod tests {
                 "Request failed with status 502",
                 "{body}"
             );
+            assert!(!ApiError::from_response(502, body).has_server_message());
         }
+        assert!(ApiError::from_response(401, r#"{"message":"No"}"#).has_server_message());
+        assert!(ApiError::Network("Network error: x".into()).has_server_message());
     }
 
     // 01 G2 / 02 §Authorization model step 2: onboarding 403.

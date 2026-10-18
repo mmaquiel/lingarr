@@ -9,3 +9,4 @@ Target: ~75 % Codex across all dispatches (docs/specs/10-execution-plan.md §4).
 | 3 | f1-types | review | codex | wC | changes-required → spec narrowed (Q44) |
 | 4 | f5-ci | review | codex | wD | approve |
 | 5 | f2-core | impl | claude | – | running |
+| 6 | c1-contract | impl | claude | wF | running |

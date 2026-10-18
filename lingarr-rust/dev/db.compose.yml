@@ -1,0 +1,29 @@
+# Test databases for the DB-touching crates. Started by the orchestrator only (agents don't run podman):
+#   podman-compose -f dev/db.compose.yml up -d
+# Tests read these URLs from the environment and skip the engine when the variable is unset:
+#   LINGARR_TEST_POSTGRES_URL=postgres://lingarr:lingarr@127.0.0.1:55432/lingarr
+#   LINGARR_TEST_MYSQL_URL=mysql://lingarr:lingarr@127.0.0.1:53306/lingarr
+# SQLite tests always run (temp files).
+services:
+  postgres:
+    image: docker.io/library/postgres:17-alpine
+    environment:
+      POSTGRES_USER: lingarr
+      POSTGRES_PASSWORD: lingarr
+      POSTGRES_DB: lingarr
+    ports:
+      - "127.0.0.1:55432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+  mysql:
+    image: docker.io/library/mysql:8.4
+    environment:
+      MYSQL_USER: lingarr
+      MYSQL_PASSWORD: lingarr
+      MYSQL_DATABASE: lingarr
+      MYSQL_ROOT_PASSWORD: lingarr-root
+    command: ["--max-connections=200"]
+    ports:
+      - "127.0.0.1:53306:3306"
+    tmpfs:
+      - /var/lib/mysql

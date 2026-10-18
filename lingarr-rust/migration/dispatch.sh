@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Orchestrator helper: start an implementer or reviewer agent for a task, in its own Herdr workspace.
+# Usage: migration/dispatch.sh <task-id> <codex|claude> <impl|review>
+# Prints JSON: {"name","workspace","pane","worktree"}. Flags follow docs/specs/10-execution-plan.md §4 "Agent permissions".
+set -euo pipefail
+
+task="$1"
+kind="$2"
+role="${3:-impl}"
+REPO=/Users/mmaquiel/Developer/lingarr
+branch="rm/$task"
+
+json() { python3 -c "import sys,json; d=json.load(sys.stdin); print(eval(sys.argv[1]))" "$1"; }
+
+if [ "$role" = impl ]; then
+  name="$task"
+  out=$(herdr worktree create --cwd "$REPO" --branch "$branch" --base rust-migration --label "$task" --no-focus)
+  ws=$(printf '%s' "$out" | json "d['result']['workspace']['workspace_id']")
+  pane=$(printf '%s' "$out" | json "d['result']['root_pane']['pane_id']")
+  wt=$(printf '%s' "$out" | json "d['result']['worktree']['path']")
+  herdr pane run "$pane" "cd $wt/lingarr-rust" >/dev/null
+else
+  name="${task}-rev"
+  wt=$(git -C "$REPO" worktree list --porcelain | awk -v b="refs/heads/$branch" '/^worktree /{p=$2} $0=="branch "b{print p}')
+  [ -n "$wt" ] || { echo "no worktree for $branch" >&2; exit 1; }
+  ws=$(herdr worktree list --cwd "$REPO" | python3 -c "
+import sys,json
+for w in json.load(sys.stdin)['result']['worktrees']:
+    if w['path']=='$wt': print(w.get('open_workspace_id') or '')")
+  [ -n "$ws" ] || { echo "no open workspace for $wt" >&2; exit 1; }
+  first=$(herdr pane list --workspace "$ws" | json "d['result']['panes'][0]['pane_id']")
+  pane=$(herdr pane split "$first" --direction right --cwd "$wt/lingarr-rust" --no-focus | json "d['result']['pane']['pane_id']")
+fi
+
+case "$kind" in
+  codex)
+    herdr agent start "$name" --kind codex --pane "$pane" --timeout 90000 -- \
+      -s workspace-write -a never \
+      -c sandbox_workspace_write.network_access=true \
+      -c 'model_reasoning_effort="high"' \
+      -c "projects.\"$wt/lingarr-rust\".trust_level=\"trusted\"" \
+      --add-dir "$REPO/.git" --add-dir "$HOME/.cargo" >/dev/null ;;
+  claude)
+    herdr agent start "$name" --kind claude --pane "$pane" --timeout 90000 -- \
+      --permission-mode dontAsk \
+      --add-dir "$REPO/.git" \
+      --settings "$REPO/lingarr-rust/migration/agent-settings.json" >/dev/null ;;
+  *) echo "unknown kind $kind" >&2; exit 1 ;;
+esac
+
+printf '{"name":"%s","workspace":"%s","pane":"%s","worktree":"%s"}\n' "$name" "$ws" "$pane" "$wt"

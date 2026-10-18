@@ -353,10 +353,18 @@ async fn every_batch_protocol_has_expected_schema_and_merges_duplicate_positions
         let user = r#"[{"position":3,"line":"a\nb"},{"position":1,"line":"quoted \"text\""}]"#;
         let expected = match provider {
             ProviderId::Anthropic => {
+                let mut schema = envelope;
+                schema["properties"]["translations"]["description"] =
+                    json!("Array of translated subtitle items with their positions");
+                schema["properties"]["translations"]["items"]["properties"]["position"]["description"] =
+                    json!("Position/index of the subtitle item");
+                schema["properties"]["translations"]["items"]["properties"]["line"]["description"] =
+                    json!("Translated subtitle text");
+                let envelope = schema;
                 json!({"model":"test-model","max_tokens":1024,"system":"From en to nl","tools":[{"name":"record_translation_batch","description":"Record batch translation results using well-structured JSON.","input_schema":envelope}],"tool_choice":{"type":"tool","name":"record_translation_batch"},"messages":[{"role":"user","content":user}]})
             }
             ProviderId::Gemini => {
-                json!({"systemInstruction":{"parts":[{"text":"From en to nl"}]},"contents":[{"parts":[{"text":user}]}],"generationConfig":{"maxOutputTokens":1024,"response_mime_type":"application/json","response_schema":{"type":"array","items":item_schema}}})
+                json!({"systemInstruction":{"parts":[{"text":"From en to nl"}]},"contents":[{"parts":[{"text":user}]}],"generationConfig":{"response_mime_type":"application/json","response_schema":{"type":"array","items":item_schema}}})
             }
             ProviderId::LocalAi if !chat => {
                 json!({"model":"test-model","prompt":format!("From en to nl\n\nPlease return the response as a JSON array with objects containing 'position' and 'line' fields. Example: [{{\"position\": 1, \"line\": \"translated text\"}}]\n\n{user}"),"stream":false})
@@ -706,8 +714,21 @@ async fn response_failures_are_validated_and_localai_chat_retries() {
                     1
                 }
             );
+            if body != "not-json" {
+                assert_eq!(
+                    error.contains("; stop_reason:"),
+                    provider == ProviderId::Anthropic,
+                    "{error}"
+                );
+            }
             if provider == ProviderId::Anthropic && body != "not-json" {
                 assert!(error.contains("stop_reason: \"max_tokens\""));
+            }
+            if provider == ProviderId::LocalAi && chat {
+                assert!(
+                    error.contains("Retry limit reached after invalid response:"),
+                    "{error}"
+                );
             }
         }
     }
@@ -730,6 +751,16 @@ async fn response_failures_are_validated_and_localai_chat_retries() {
             }
         );
     }
+    // The original Gemini per-line call returns `Text ?? ""`; only missing parts fail.
+    let fixture = Fixture::new(ProviderId::Gemini, true, &[]).await;
+    fixture
+        .answer(ResponseTemplate::new(200).set_body_json(line_response(
+            ProviderId::Gemini,
+            true,
+            "",
+        )))
+        .await;
+    assert_eq!(fixture.translate().await.unwrap(), "");
 }
 
 // 06 §Retry policy: cancellation interrupts waits and in-flight requests, including batch fallback.

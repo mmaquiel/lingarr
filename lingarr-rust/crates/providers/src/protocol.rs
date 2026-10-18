@@ -49,16 +49,22 @@ pub(crate) fn batch_body(
             body
         }
         ProviderId::Anthropic => {
+            schema["properties"]["translations"]["description"] =
+                json!("Array of translated subtitle items with their positions");
+            schema["properties"]["translations"]["items"]["properties"]["position"]["description"] =
+                json!("Position/index of the subtitle item");
+            schema["properties"]["translations"]["items"]["properties"]["line"]["description"] =
+                json!("Translated subtitle text");
             // TODO(Q18): make configurable.
             json!({"model":config.model,"max_tokens":1024,"system":prompt,
                 "tools":[{"name":"record_translation_batch","description":"Record batch translation results using well-structured JSON.","input_schema":schema}],
                 "tool_choice":{"type":"tool","name":"record_translation_batch"},"messages":[{"role":"user","content":user}]})
         }
         ProviderId::Gemini => {
-            // TODO(Q18): make configurable. Q18 requires the 1024 batch output cap,
-            // expressed as maxOutputTokens on Gemini (the wire shape omits this in 06).
+            // TODO(Q18): make configurable. The original sends no output token cap for
+            // Gemini, so none is added here (Q18 only keeps the existing caps).
             json!({"systemInstruction":{"parts":[{"text":prompt}]},"contents":[{"parts":[{"text":user}]}],
-                "generationConfig":{"maxOutputTokens":1024,"response_mime_type":"application/json","response_schema":{"type":"array","items":item_schema}}})
+                "generationConfig":{"response_mime_type":"application/json","response_schema":{"type":"array","items":item_schema}}})
         }
         ProviderId::LocalAi => {
             json!({"model":config.model,"prompt":format!("{prompt}\n\nPlease return the response as a JSON array with objects containing 'position' and 'line' fields. Example: [{{\"position\": 1, \"line\": \"translated text\"}}]\n\n{user}"),"stream":false})
@@ -83,22 +89,22 @@ pub(crate) fn line(provider: ProviderId, chat: bool, response: &Value) -> Result
             .and_then(Value::as_str),
     };
     let text = text.ok_or_else(|| {
-        format!(
-            "Invalid or empty response from {provider}; stop_reason: {}",
-            response["stop_reason"]
-        )
+        if provider == ProviderId::Anthropic {
+            format!(
+                "Invalid or empty response from {provider}; stop_reason: {}",
+                response["stop_reason"]
+            )
+        } else {
+            format!("Invalid or empty response from {provider}")
+        }
     })?;
     let text = if provider == ProviderId::DeepSeek {
         text.trim()
     } else {
         text
     };
-    if text.is_empty()
-        && matches!(
-            provider,
-            ProviderId::DeepSeek | ProviderId::LocalAi | ProviderId::Gemini
-        )
-    {
+    // Gemini returns `Text ?? ""` in the original; only missing parts fail.
+    if text.is_empty() && matches!(provider, ProviderId::DeepSeek | ProviderId::LocalAi) {
         return Err(format!("Invalid or empty response from {provider}"));
     }
     Ok(text.to_owned())

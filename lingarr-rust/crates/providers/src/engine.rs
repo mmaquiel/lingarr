@@ -280,13 +280,12 @@ impl Engine {
                         // Q19: don't log the body, URL, request headers, or reqwest error.
                         tracing::warn!(provider = %self.provider, status = failure.status, "Provider translation failed");
                         let message = if retryable {
-                            format!(
-                                "Retry limit reached after {}: {}",
-                                failure
-                                    .status
-                                    .map_or_else(|| "network error".to_owned(), |s| s.to_string()),
-                                failure.message
-                            )
+                            let after = match (failure.kind, failure.status) {
+                                (FailureKind::Response, _) => "invalid response".to_owned(),
+                                (_, Some(status)) => status.to_string(),
+                                (_, None) => "network error".to_owned(),
+                            };
+                            format!("Retry limit reached after {after}: {}", failure.message)
                         } else {
                             failure.message
                         };

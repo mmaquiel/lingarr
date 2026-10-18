@@ -37,3 +37,15 @@ No blocking decisions or extra dependencies. Clarify the Gemini batch token-limi
 `./ci.sh --quick -p lingarr-providers` passes formatting, Clippy with warnings denied, and all 23 integration tests (21 provider tests and 2 lifecycle tests), plus doc tests.
 
 The parameterized wiremock fixtures cover all five providers and both LocalAI modes: exact default request bytes, custom templates, escaping/context/names/codes, response parsing and whitespace, batch payload/schema equality and merging, malformed batches and Anthropic stop reasons, Gemini repair, LocalAI fallback, model discovery success/empty/malformed/failure/missing configuration, HTTP error text, retry/exhaustion status matrices, actual 1s/2s backoff growth, cancellation during HTTP/retry waits, optional LocalAI authentication, and language matching. Virtual-clock timeout tests cover every provider/mode and the different network retry rules without minute-long real waits. Lifecycle tests verify lazy construction, concurrent initialization with one settings/key read, frozen language pairs across individual/batch calls, cached settings-read failures, and independent fresh instances.
+
+## Review fixes
+
+Changes made in response to `w1-providers.review.md`:
+
+- **[blocking] Gemini batch token cap:** Removed `generationConfig.maxOutputTokens: 1024` from the Gemini batch body, so it now matches 06 and the original `TranslateBatchWithGeminiApi`. A `TODO(Q18)` comment stays on the Gemini branch. Q18 keeps existing caps; it does not add one where the original had none. This replaces the Gemini item under "Spec gaps" above. Anthropic still sends `max_tokens: 1024`.
+- **[should-fix] Anthropic tool schema descriptions:** The `record_translation_batch` `input_schema` now has the original's descriptions: `translations` → "Array of translated subtitle items with their positions", `position` → "Position/index of the subtitle item", `line` → "Translated subtitle text". The batch payload test asserts the exact schema.
+- **[nit] Gemini empty per-line text:** An empty `parts[0].text` is now returned as `""`, matching the original's `Text ?? ""`. Missing candidates or parts still fail. DeepSeek and LocalAI still reject empty text. A new test covers the Gemini empty-line case.
+- **[nit] `stop_reason` only for Anthropic:** "Invalid or empty response" errors mention `stop_reason` only for Anthropic. The malformed-response test asserts that no other provider's message includes it.
+- **[nit] LocalAI malformed 2xx exhaustion message:** When a LocalAI chat call keeps getting malformed 2xx responses and runs out of retries, the error now reads "Retry limit reached after invalid response: …" instead of "after 200". HTTP failures still name the status, and network failures still say "network error". The malformed-response test asserts the new wording.
+
+`./ci.sh --quick -p lingarr-providers` passes: formatting, Clippy, 21 provider tests, 2 lifecycle tests, and doc tests.

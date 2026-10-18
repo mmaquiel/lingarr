@@ -16,15 +16,22 @@ use lingarr_integrations::{
 };
 use lingarr_types::enums::MediaType;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, EntityTrait, IntoActiveModel, PaginatorTrait, QueryFilter,
-    QueryOrder, Set,
+    ActiveModelTrait, ColumnTrait, DatabaseBackend, EntityTrait, IntoActiveModel, PaginatorTrait,
+    QueryFilter, QueryOrder, Set, TransactionTrait,
 };
 use serde_json::{Value, json};
-use std::sync::Arc;
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 use wiremock::{
     Mock, MockServer, ResponseTemplate,
     matchers::{method, path, query_param, query_param_is_missing},
 };
+
+fn http() -> reqwest::Client {
+    IntegrationClient::http_client().unwrap()
+}
 
 fn store(server: &MockServer) -> Arc<InMemorySettingsStore> {
     Arc::new(InMemorySettingsStore::new().with(&[
@@ -142,7 +149,7 @@ async fn clients_protocol_and_errors() {
         .await
         .unwrap();
     serve(&server, "/prefix/api/v3/movie/7", movie(7)).await;
-    let client = RadarrClient::new(settings.clone());
+    let client = RadarrClient::new(settings.clone(), http());
     let response = client.get_movie(7).await.unwrap().unwrap();
     assert_eq!(response.id, 7);
     assert_eq!(response.root_folder_path.as_deref(), Some("ignored"));
@@ -157,7 +164,7 @@ async fn clients_protocol_and_errors() {
         matches!(err, LingarrError::Http {status:503, ref body} if body == "upstream unavailable")
     );
     season_episodes(&server, 3, 4, json!([episode(9, 4, true)])).await;
-    let sonarr = SonarrClient::new(settings.clone());
+    let sonarr = SonarrClient::new(settings.clone(), http());
     assert_eq!(sonarr.get_episodes(3, 4).await.unwrap().unwrap()[0].id, 9);
     Mock::given(path("/api/v3/episode/9"))
         .and(query_param("includeImages", "true"))
@@ -225,14 +232,14 @@ async fn not_configured_is_noop() {
             }
             if missing.starts_with("radarr") {
                 assert!(
-                    RadarrClient::new(settings.clone())
+                    RadarrClient::new(settings.clone(), http())
                         .get_movies()
                         .await
                         .unwrap()
                         .is_none()
                 );
                 assert!(
-                    !MovieSync::new(db.db().clone(), settings.clone())
+                    !MovieSync::new(db.db().clone(), settings.clone(), http())
                         .sync_all()
                         .await
                         .unwrap()
@@ -240,14 +247,14 @@ async fn not_configured_is_noop() {
                 );
             } else {
                 assert!(
-                    SonarrClient::new(settings.clone())
+                    SonarrClient::new(settings.clone(), http())
                         .get_shows()
                         .await
                         .unwrap()
                         .is_none()
                 );
                 assert!(
-                    !ShowSync::new(db.db().clone(), settings.clone())
+                    !ShowSync::new(db.db().clone(), settings.clone(), http())
                         .sync_all()
                         .await
                         .unwrap()
@@ -259,7 +266,7 @@ async fn not_configured_is_noop() {
             } else {
                 IntegrationKind::Show
             };
-            let err = IntegrationClient::new(settings)
+            let err = IntegrationClient::new(settings, http())
                 .fetch_image(kind, "MediaCover/a")
                 .await
                 .err()
@@ -271,14 +278,14 @@ async fn not_configured_is_noop() {
     }
 }
 
-// 02 §Image proxy, Q19: first case-insensitive MediaCover, query preservation,
+// 02 §Image proxy, Q19: first case-insensitive MediaCover, validated segments,
 // content type/bytes, fallback content type and upstream failure.
 #[tokio::test]
 async fn streaming_images() {
     let server = MockServer::start().await;
-    let client = IntegrationClient::new(store(&server));
+    let client = IntegrationClient::new(store(&server), http());
     Mock::given(path("/api/v3/mEdIaCoVeR/a/MediaCover/b.jpg"))
-        .and(query_param("v", "1"))
+        .and(query_param_is_missing("v"))
         .and(query_param("apikey", "key& +?"))
         .respond_with(
             ResponseTemplate::new(200)
@@ -290,7 +297,7 @@ async fn streaming_images() {
     let (content_type, mut stream) = client
         .fetch_image(
             IntegrationKind::Movie,
-            "prefix/mEdIaCoVeR/a/MediaCover/b.jpg?v=1",
+            "prefix/mEdIaCoVeR/a/MediaCover/b.jpg",
         )
         .await
         .unwrap();
@@ -342,7 +349,7 @@ async fn movie_sync_lifecycle() {
             .await
             .unwrap();
         mapping(&db, DbMediaType::Movie, "/movies", "/local").await;
-        let sync = MovieSync::new(db.db().clone(), settings.clone());
+        let sync = MovieSync::new(db.db().clone(), settings.clone(), http());
         let mut no_file = movie(2);
         no_file["hasFile"] = json!(false);
         no_file["movieFile"] = Value::Null;
@@ -489,7 +496,7 @@ async fn show_sync_lifecycle() {
             .unwrap();
         mapping(&db, DbMediaType::Show, "/shows", "/local").await;
         mapping(&db, DbMediaType::Show, "/relative", "/mapped").await;
-        let sync = ShowSync::new(db.db().clone(), settings.clone());
+        let sync = ShowSync::new(db.db().clone(), settings.clone(), http());
         let before = chrono::Utc::now();
         serve(&server, "/api/v3/series/", json!([show(1)])).await;
         season_episodes(
@@ -653,7 +660,7 @@ async fn show_sync_lifecycle() {
 async fn movie_get_or_sync() {
     for db in test_databases().await.unwrap() {
         let server = MockServer::start().await;
-        let sync = ArrMediaSync::new(db.db().clone(), store(&server));
+        let sync = ArrMediaSync::new(db.db().clone(), store(&server), http());
         serve(&server, "/api/v3/movie/1", movie(1)).await;
         let id = sync.get_or_sync_movie(1).await.unwrap();
         server.reset().await;
@@ -690,7 +697,7 @@ async fn movie_get_or_sync() {
 async fn episode_get_or_sync() {
     for db in test_databases().await.unwrap() {
         let server = MockServer::start().await;
-        let sync = ArrMediaSync::new(db.db().clone(), store(&server));
+        let sync = ArrMediaSync::new(db.db().clone(), store(&server), http());
         let mut fetched = episode(11, 1, true);
         fetched["series"] = show(1);
         Mock::given(path("/api/v3/episode/11"))
@@ -747,7 +754,7 @@ async fn episode_get_or_sync() {
 async fn episode_404_full_resync() {
     for db in test_databases().await.unwrap() {
         let server = MockServer::start().await;
-        let sync = ArrMediaSync::new(db.db().clone(), store(&server));
+        let sync = ArrMediaSync::new(db.db().clone(), store(&server), http());
         for id in [11, 99] {
             Mock::given(path(format!("/api/v3/episode/{id}")))
                 .and(query_param("includeImages", "true"))
@@ -792,7 +799,7 @@ async fn movie_batches_and_atomicity() {
     for db in test_databases().await.unwrap() {
         let server = MockServer::start().await;
         let settings = store(&server);
-        let sync = MovieSync::new(db.db().clone(), settings);
+        let sync = MovieSync::new(db.db().clone(), settings, http());
         let original: RadarrMovie = serde_json::from_value(movie(1)).unwrap();
         let original_id = sync.sync_movie(&original).await.unwrap().unwrap();
         let mut source: Vec<_> = (1..=101).map(movie).collect();
@@ -833,13 +840,13 @@ async fn movie_batches_and_atomicity() {
     }
 }
 
-// 04 SyncShowJob / 05 §2: HTTP failure after a batch of 100 shows rolls back all
-// parents, seasons, images and episodes; successful retry and bulk removal cascade.
+// 04 SyncShowJob / 05 §2: HTTP failure while fetching the 101st show leaves all
+// parents, seasons, images and episodes unchanged; successful retry/removal cascade.
 #[tokio::test]
 async fn show_batches_and_atomicity() {
     for db in test_databases().await.unwrap() {
         let server = MockServer::start().await;
-        let sync = ShowSync::new(db.db().clone(), store(&server));
+        let sync = ShowSync::new(db.db().clone(), store(&server), http());
         let mut source: Vec<_> = (1..=101)
             .map(|id| {
                 let mut s = show(id);
@@ -858,6 +865,25 @@ async fn show_batches_and_atomicity() {
             .mount(&server)
             .await;
         assert!(sync.sync_all().await.is_err());
+        assert_eq!(shows::Entity::find().count(db.db()).await.unwrap(), 0);
+        assert_eq!(seasons::Entity::find().count(db.db()).await.unwrap(), 0);
+        assert_eq!(episodes::Entity::find().count(db.db()).await.unwrap(), 0);
+        assert_eq!(images::Entity::find().count(db.db()).await.unwrap(), 0);
+        let mut invalid = show(102);
+        invalid["added"] = json!("invalid");
+        invalid["seasons"] = json!([]);
+        let mut failing_source = source.clone();
+        failing_source.push(invalid);
+        // Fail inside the DB phase after the first batch and show 101's children.
+        server.reset().await;
+        serve(&server, "/api/v3/series/", json!(failing_source)).await;
+        season_episodes(&server, 101, 1, json!([episode(1011, 1, true)])).await;
+        episode_file(&server, 1011, "/shows/season/ep.mkv").await;
+        season_episodes(&server, 101, 2, json!([])).await;
+        assert!(matches!(
+            sync.sync_all().await,
+            Err(LingarrError::InvalidInput(_))
+        ));
         assert_eq!(shows::Entity::find().count(db.db()).await.unwrap(), 0);
         assert_eq!(seasons::Entity::find().count(db.db()).await.unwrap(), 0);
         assert_eq!(episodes::Entity::find().count(db.db()).await.unwrap(), 0);
@@ -883,12 +909,12 @@ async fn show_batches_and_atomicity() {
 }
 
 // 05 §2: a 404 during whole-series synchronization also enters the full-resync
-// path. The failed partial series transaction is rolled back before that retry.
+// path. The failed fetch makes no database changes before that retry.
 #[tokio::test]
 async fn episode_file_404_resync() {
     for db in test_databases().await.unwrap() {
         let server = MockServer::start().await;
-        let sync = ArrMediaSync::new(db.db().clone(), store(&server));
+        let sync = ArrMediaSync::new(db.db().clone(), store(&server), http());
         let mut fetched = episode(11, 1, true);
         fetched["series"] = show(1);
         Mock::given(path("/api/v3/episode/11"))
@@ -921,7 +947,7 @@ async fn noop_preserves_library() {
     for db in test_databases().await.unwrap() {
         let server = MockServer::start().await;
         let settings = store(&server);
-        let sync = ArrMediaSync::new(db.db().clone(), settings.clone());
+        let sync = ArrMediaSync::new(db.db().clone(), settings.clone(), http());
         sync.movies
             .sync_movie(&serde_json::from_value(movie(1)).unwrap())
             .await
@@ -957,6 +983,331 @@ async fn noop_preserves_library() {
         assert_eq!(movies::Entity::find().count(db.db()).await.unwrap(), 1);
         assert_eq!(shows::Entity::find().count(db.db()).await.unwrap(), 1);
         assert_eq!(images::Entity::find().count(db.db()).await.unwrap(), 2);
+        db.close().await.unwrap();
+    }
+}
+
+// 02 §Image proxy: decode before validating; no rejected input reaches upstream.
+#[tokio::test]
+async fn image_paths_cannot_escape_media_cover() {
+    let server = MockServer::start().await;
+    let settings = store(&server);
+    settings
+        .set(settings::RADARR_URL, &format!("{}/prefix/", server.uri()))
+        .await
+        .unwrap();
+    let client = IntegrationClient::new(settings, http());
+    for path in [
+        "MediaCover/../config/host",
+        "MediaCover/%2e%2e/config/host",
+        "MediaCover/..%2fconfig/host",
+        "MediaCover/..%2Fconfig/host",
+        "MediaCover/./cover.jpg",
+        "MediaCover/%2E/cover.jpg",
+        r"MediaCover/..\config/host",
+        "MediaCover/%5cconfig/host",
+        "MediaCover/cover.jpg?apikey=other",
+        "MediaCover/cover.jpg#fragment",
+        "MediaCover/cover.jpg%3Fquery",
+        "MediaCover/cover.jpg%23fragment",
+    ] {
+        for kind in [IntegrationKind::Movie, IntegrationKind::Show] {
+            assert!(
+                matches!(
+                    client.fetch_image(kind, path).await,
+                    Err(LingarrError::InvalidInput(_))
+                ),
+                "{path}"
+            );
+        }
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
+    Mock::given(path("/prefix/api/v3/mEdIaCoVeR/12/poster%20art.jpg"))
+        .and(query_param("apikey", "key& +?"))
+        .respond_with(ResponseTemplate::new(200).set_body_string("cover"))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let (_, mut stream) = client
+        .fetch_image(
+            IntegrationKind::Movie,
+            "ignored/mEdIaCoVeR/12/poster%20art.jpg",
+        )
+        .await
+        .unwrap();
+    assert_eq!(stream.next().await.unwrap().unwrap(), b"cover");
+}
+
+// 04 / 05 §2: timeouts on parent lists, season lists and files leave the full
+// library untouched. With nine pool slots reserved, a concurrent writer proves
+// the sync holds no transaction even while HTTP is pending (also on full resync).
+#[tokio::test]
+async fn slow_upstream_never_holds_a_transaction() {
+    let databases = test_databases().await.unwrap();
+    if std::env::var_os("LINGARR_TEST_POSTGRES_URL").is_some() {
+        assert!(
+            databases
+                .iter()
+                .any(|db| db.get_database_backend() == DatabaseBackend::Postgres)
+        );
+    }
+    for db in databases {
+        eprintln!(
+            "Timeout/transaction regression exercising {:?}",
+            db.get_database_backend()
+        );
+        let server = MockServer::start().await;
+        let settings = store(&server);
+        let seed = ArrMediaSync::new(db.db().clone(), settings.clone(), http());
+        seed.movies
+            .sync_movie(&serde_json::from_value(movie(1)).unwrap())
+            .await
+            .unwrap();
+        season_episodes(&server, 1, 1, json!([episode(11, 1, true)])).await;
+        season_episodes(&server, 1, 2, json!([])).await;
+        episode_file(&server, 11, "/shows/season/original.mkv").await;
+        seed.shows
+            .sync_show(&serde_json::from_value(show(1)).unwrap())
+            .await
+            .unwrap();
+        let old_movies = movies::Entity::find().all(db.db()).await.unwrap();
+        let old_shows = shows::Entity::find().all(db.db()).await.unwrap();
+        let old_seasons = seasons::Entity::find().all(db.db()).await.unwrap();
+        let old_episodes = episodes::Entity::find().all(db.db()).await.unwrap();
+        let old_images = images::Entity::find()
+            .order_by_asc(images::Column::Id)
+            .all(db.db())
+            .await
+            .unwrap();
+        let mut reserved = Vec::new();
+        for _ in 0..9 {
+            reserved.push(db.begin().await.unwrap());
+        }
+        for scenario in ["movies", "series", "season", "file", "single", "resync"] {
+            server.reset().await;
+            let mut changed = show(1);
+            changed["title"] = json!("Should never be saved");
+            let endpoint = match scenario {
+                "movies" => "/api/v3/movie/",
+                "series" => "/api/v3/series/",
+                "season" => "/api/v3/episode",
+                _ => "/api/v3/episode/11",
+            };
+            if scenario != "series" {
+                serve(&server, "/api/v3/series/", json!([changed.clone()])).await;
+            }
+            if scenario != "season" {
+                season_episodes(&server, 1, 1, json!([episode(11, 1, true)])).await;
+            }
+            season_episodes(&server, 1, 2, json!([])).await;
+            if scenario == "single" {
+                let mut fetched = episode(99, 1, true);
+                fetched["series"] = changed;
+                Mock::given(path("/api/v3/episode/99"))
+                    .respond_with(ResponseTemplate::new(200).set_body_json(fetched))
+                    .mount(&server)
+                    .await;
+            } else if scenario == "resync" {
+                Mock::given(path("/api/v3/episode/99"))
+                    .respond_with(ResponseTemplate::new(404))
+                    .mount(&server)
+                    .await;
+            }
+            let reached = Arc::new(tokio::sync::Notify::new());
+            let notify = reached.clone();
+            Mock::given(path(endpoint))
+                .respond_with(move |_: &wiremock::Request| {
+                    notify.notify_one();
+                    ResponseTemplate::new(200)
+                        .set_delay(Duration::from_secs(2))
+                        .set_body_json(json!([]))
+                })
+                .mount(&server)
+                .await;
+            let transport = reqwest::Client::builder()
+                .timeout(Duration::from_millis(800))
+                .connect_timeout(Duration::from_millis(200))
+                .redirect(reqwest::redirect::Policy::none())
+                .build()
+                .unwrap();
+            let sync = ArrMediaSync::new(db.db().clone(), settings.clone(), transport);
+            let task = tokio::spawn(async move {
+                match scenario {
+                    "movies" => sync.sync_movies().await,
+                    "single" | "resync" => {
+                        assert_eq!(sync.get_or_sync_episode(99).await, None);
+                        Ok(())
+                    }
+                    _ => sync.sync_shows().await,
+                }
+            });
+            tokio::time::timeout(Duration::from_secs(2), reached.notified())
+                .await
+                .unwrap();
+            assert!(
+                !task.is_finished(),
+                "{scenario}: request should still be pending"
+            );
+            let probe = async {
+                let tx = db.begin().await.unwrap();
+                let mut row = old_shows[0].clone().into_active_model();
+                row.title = Set("Concurrent write".into());
+                row.update(&tx).await.unwrap();
+                tx.rollback().await.unwrap();
+            };
+            tokio::time::timeout(Duration::from_millis(300), probe)
+                .await
+                .expect("pending HTTP must leave a pool slot and permit writes");
+            assert!(
+                !task.is_finished(),
+                "probe must finish before the HTTP timeout"
+            );
+            let result = tokio::time::timeout(Duration::from_secs(2), task)
+                .await
+                .unwrap()
+                .unwrap();
+            if scenario != "single" && scenario != "resync" {
+                assert!(
+                    matches!(result, Err(LingarrError::Internal(_))),
+                    "{scenario}"
+                );
+            }
+            // These reads also prove the last connection is released after failure.
+            tokio::time::timeout(Duration::from_secs(1), async {
+                assert_eq!(
+                    movies::Entity::find().all(db.db()).await.unwrap(),
+                    old_movies
+                );
+                assert_eq!(shows::Entity::find().all(db.db()).await.unwrap(), old_shows);
+                assert_eq!(
+                    seasons::Entity::find().all(db.db()).await.unwrap(),
+                    old_seasons
+                );
+                assert_eq!(
+                    episodes::Entity::find().all(db.db()).await.unwrap(),
+                    old_episodes
+                );
+                assert_eq!(
+                    images::Entity::find()
+                        .order_by_asc(images::Column::Id)
+                        .all(db.db())
+                        .await
+                        .unwrap(),
+                    old_images
+                );
+            })
+            .await
+            .expect("timeout must not leave a transaction open");
+        }
+        for tx in reserved {
+            tx.rollback().await.unwrap();
+        }
+        db.close().await.unwrap();
+    }
+}
+
+#[derive(Clone, Default)]
+struct WarningCapture(Arc<Mutex<String>>);
+impl tracing::Subscriber for WarningCapture {
+    fn enabled(&self, metadata: &tracing::Metadata<'_>) -> bool {
+        metadata.target().starts_with("lingarr_integrations")
+            && *metadata.level() == tracing::Level::WARN
+    }
+    fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+        tracing::span::Id::from_u64(1)
+    }
+    fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
+    fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+    fn enter(&self, _: &tracing::span::Id) {}
+    fn exit(&self, _: &tracing::span::Id) {}
+    fn event(&self, event: &tracing::Event<'_>) {
+        struct Fields(String);
+        impl tracing::field::Visit for Fields {
+            fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+                use std::fmt::Write;
+                write!(&mut self.0, "{}={value:?} ", field.name()).unwrap();
+            }
+        }
+        let mut fields = Fields(String::new());
+        event.record(&mut fields);
+        self.0.lock().unwrap().push_str(&fields.0);
+    }
+}
+
+// 05 §2 / Q19: warnings retain error variants/statuses, never URLs, keys, bodies
+// or database/source messages that might contain them.
+#[tokio::test]
+async fn get_or_sync_warnings_are_diagnostic_and_secret_free() {
+    use tracing::instrument::WithSubscriber;
+    for db in test_databases().await.unwrap() {
+        let server = MockServer::start().await;
+        let settings = store(&server);
+        let sync = ArrMediaSync::new(db.db().clone(), settings.clone(), http());
+        let capture = WarningCapture::default();
+        Mock::given(path("/api/v3/movie/1"))
+            .respond_with(
+                ResponseTemplate::new(401)
+                    .set_body_string(format!("{}?apikey=key& +?", server.uri())),
+            )
+            .mount(&server)
+            .await;
+        assert_eq!(
+            sync.get_or_sync_movie(1)
+                .with_subscriber(capture.clone())
+                .await,
+            None
+        );
+        Mock::given(path("/api/v3/episode/1"))
+            .respond_with(
+                ResponseTemplate::new(503)
+                    .set_body_string(format!("{}?apikey=key& +?", server.uri())),
+            )
+            .mount(&server)
+            .await;
+        assert_eq!(
+            sync.get_or_sync_episode(1)
+                .with_subscriber(capture.clone())
+                .await,
+            None
+        );
+        Mock::given(path("/api/v3/episode/2"))
+            .respond_with(ResponseTemplate::new(404))
+            .mount(&server)
+            .await;
+        serve(&server, "/api/v3/series/", json!([])).await;
+        assert_eq!(
+            sync.get_or_sync_episode(2)
+                .with_subscriber(capture.clone())
+                .await,
+            None
+        );
+        settings
+            .set(settings::RADARR_URL, "invalid secret-url")
+            .await
+            .unwrap();
+        assert_eq!(
+            sync.get_or_sync_movie(2)
+                .with_subscriber(capture.clone())
+                .await,
+            None
+        );
+        let logs = capture.0.lock().unwrap().clone();
+        assert!(logs.contains("Movie get-or-sync failed"));
+        assert!(logs.contains("Episode get-or-sync failed"));
+        assert!(logs.contains("error=\"Http\""));
+        assert!(logs.contains("error=\"InvalidInput\""));
+        for status in [401, 503, 404, 400] {
+            assert!(logs.contains(&format!("status={status}")), "{logs}");
+        }
+        for secret in [
+            server.uri().as_str(),
+            "http://",
+            "apikey",
+            "key&",
+            "secret-url",
+        ] {
+            assert!(!logs.contains(secret), "secret in captured logs");
+        }
         db.close().await.unwrap();
     }
 }

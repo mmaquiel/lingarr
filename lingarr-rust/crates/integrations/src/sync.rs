@@ -143,10 +143,15 @@ pub struct MovieSync {
     settings: Arc<dyn SettingsStore>,
 }
 impl MovieSync {
-    pub fn new(db: DatabaseConnection, settings: Arc<dyn SettingsStore>) -> Self {
+    /// The shared HTTP client should be built with `IntegrationClient::http_client`.
+    pub fn new(
+        db: DatabaseConnection,
+        settings: Arc<dyn SettingsStore>,
+        http: reqwest::Client,
+    ) -> Self {
         Self {
             db,
-            client: RadarrClient::new(settings.clone()),
+            client: RadarrClient::new(settings.clone(), http),
             settings,
         }
     }
@@ -262,6 +267,17 @@ impl MovieSync {
     }
 }
 
+struct FetchedSeason {
+    number: i32,
+    ids: HashSet<i32>,
+    files: Vec<(SonarrEpisode, SonarrEpisodeFile)>,
+}
+
+struct FetchedShow<'a> {
+    show: &'a SonarrShow,
+    seasons: Vec<FetchedSeason>,
+}
+
 #[derive(Clone)]
 pub struct ShowSync {
     db: DatabaseConnection,
@@ -269,10 +285,15 @@ pub struct ShowSync {
     settings: Arc<dyn SettingsStore>,
 }
 impl ShowSync {
-    pub fn new(db: DatabaseConnection, settings: Arc<dyn SettingsStore>) -> Self {
+    /// The shared HTTP client should be built with `IntegrationClient::http_client`.
+    pub fn new(
+        db: DatabaseConnection,
+        settings: Arc<dyn SettingsStore>,
+        http: reqwest::Client,
+    ) -> Self {
         Self {
             db,
-            client: SonarrClient::new(settings.clone()),
+            client: SonarrClient::new(settings.clone(), http),
             settings,
         }
     }
@@ -290,6 +311,42 @@ impl ShowSync {
     }
 
     async fn sync(&self, source: &[SonarrShow], remove_absent: bool) -> Result<SyncSummary> {
+        // 04 / 05 §2: all upstream work completes before opening the single
+        // DB transaction, including sync_show and get-or-sync's full resync.
+        let mut fetched = Vec::with_capacity(source.len());
+        for show in source {
+            let mut seasons = Vec::with_capacity(show.seasons.len());
+            for season in &show.seasons {
+                let episodes = self
+                    .client
+                    .get_episodes(show.id, season.season_number)
+                    .await?
+                    .ok_or_else(|| {
+                        LingarrError::Internal("Sonarr season response is missing".into())
+                    })?;
+                let ids = episodes.iter().map(|e| e.id).collect();
+                let mut files = Vec::new();
+                // Fetch once; the first file also determines the season path.
+                for episode in episodes.into_iter().filter(|e| e.has_file) {
+                    let file =
+                        self.client
+                            .get_episode_path(episode.id)
+                            .await?
+                            .ok_or_else(|| {
+                                LingarrError::Internal(
+                                    "Sonarr episode file response is missing".into(),
+                                )
+                            })?;
+                    files.push((episode, file.episode_file));
+                }
+                seasons.push(FetchedSeason {
+                    number: season.season_number,
+                    ids,
+                    files,
+                });
+            }
+            fetched.push(FetchedShow { show, seasons });
+        }
         let include = self
             .settings
             .get_bool(settings::SONARR_DEFAULT_INCLUDE)
@@ -301,10 +358,9 @@ impl ShowSync {
                 configured: true,
                 ..Default::default()
             };
-            for batch in source.chunks(BATCH_SIZE) {
+            for batch in fetched.chunks(BATCH_SIZE) {
                 for show in batch {
-                    self.upsert(&tx, show, &mapper, include, &mut counts)
-                        .await?;
+                    Self::upsert(&tx, show, &mapper, include, &mut counts).await?;
                 }
                 counts.batches += 1;
             }
@@ -334,13 +390,13 @@ impl ShowSync {
     }
 
     async fn upsert(
-        &self,
         tx: &DatabaseTransaction,
-        show: &SonarrShow,
+        fetched: &FetchedShow<'_>,
         mapper: &PathMapper,
         include: bool,
         counts: &mut SyncSummary,
     ) -> Result<()> {
+        let show = fetched.show;
         let existing = shows::Entity::find()
             .filter(shows::Column::SonarrId.eq(show.id))
             .one(tx)
@@ -370,26 +426,8 @@ impl ShowSync {
             counts.updated += 1;
         }
         sync_images(tx, MediaType::Show, id, show.images.as_deref(), counts).await?;
-        for season in &show.seasons {
-            let source = self
-                .client
-                .get_episodes(show.id, season.season_number)
-                .await?
-                .ok_or_else(|| {
-                    LingarrError::Internal("Sonarr season response is missing".into())
-                })?;
-            // Fetch once per file-bearing episode; the first file also determines the season path.
-            let mut files = Vec::new();
-            for episode in source.iter().filter(|e| e.has_file) {
-                let file = self
-                    .client
-                    .get_episode_path(episode.id)
-                    .await?
-                    .ok_or_else(|| {
-                        LingarrError::Internal("Sonarr episode file response is missing".into())
-                    })?;
-                files.push((episode, file.episode_file));
-            }
+        for season in &fetched.seasons {
+            let files = &season.files;
             let path = if let Some((_, first)) = files.first() {
                 let dir = directory(&normalize(first.path.as_deref().unwrap_or_default()));
                 mapper.convert_and_map(&format!("/{}", dir.trim_start_matches('/')))
@@ -398,7 +436,7 @@ impl ShowSync {
             };
             let existing = seasons::Entity::find()
                 .filter(seasons::Column::ShowId.eq(id))
-                .filter(seasons::Column::SeasonNumber.eq(season.season_number))
+                .filter(seasons::Column::SeasonNumber.eq(season.number))
                 .one(tx)
                 .await
                 .map_err(LingarrError::database)?;
@@ -407,7 +445,7 @@ impl ShowSync {
                 .map(IntoActiveModel::into_active_model)
                 .unwrap_or_default();
             row.show_id = Set(id);
-            row.season_number = Set(season.season_number);
+            row.season_number = Set(season.number);
             row.path = Set(Some(path));
             if is_new {
                 row.include_in_translation = Set(include);
@@ -441,14 +479,13 @@ impl ShowSync {
                 counts.episodes += 1;
             }
             // All current IDs, including hasFile=false, protect an existing episode.
-            let ids: HashSet<_> = source.iter().map(|e| e.id).collect();
             let obsolete: Vec<_> = episodes::Entity::find()
                 .filter(episodes::Column::SeasonId.eq(season_id))
                 .all(tx)
                 .await
                 .map_err(LingarrError::database)?
                 .into_iter()
-                .filter(|e| !ids.contains(&e.sonarr_id))
+                .filter(|e| !season.ids.contains(&e.sonarr_id))
                 .map(|e| e.id)
                 .collect();
             for batch in obsolete.chunks(BATCH_SIZE) {
@@ -471,10 +508,15 @@ pub struct ArrMediaSync {
     pub shows: ShowSync,
 }
 impl ArrMediaSync {
-    pub fn new(db: DatabaseConnection, settings: Arc<dyn SettingsStore>) -> Self {
+    /// The shared HTTP client should be built with `IntegrationClient::http_client`.
+    pub fn new(
+        db: DatabaseConnection,
+        settings: Arc<dyn SettingsStore>,
+        http: reqwest::Client,
+    ) -> Self {
         Self {
-            movies: MovieSync::new(db.clone(), settings.clone()),
-            shows: ShowSync::new(db.clone(), settings),
+            movies: MovieSync::new(db.clone(), settings.clone(), http.clone()),
+            shows: ShowSync::new(db.clone(), settings, http),
             db,
         }
     }
@@ -516,8 +558,13 @@ impl ArrMediaSync {
         }
         .await;
         match attempt {
-            Err(LingarrError::Http { status: 404, .. }) => {
-                tracing::warn!(sonarr_id = id, "Sonarr returned 404; resyncing all shows");
+            Err(error @ LingarrError::Http { status: 404, .. }) => {
+                tracing::warn!(
+                    sonarr_id = id,
+                    error = error_variant(&error),
+                    status = error_status(&error),
+                    "Sonarr returned 404; resyncing all shows"
+                );
                 self.shows.sync_all().await?;
                 self.episode_id(id).await
             }
@@ -525,13 +572,45 @@ impl ArrMediaSync {
         }
     }
 }
+// Q19: log diagnostics without displaying messages, upstream bodies or sources.
+fn error_variant(error: &LingarrError) -> &'static str {
+    match error {
+        LingarrError::NotFound(_) => "NotFound",
+        LingarrError::InvalidInput(_) => "InvalidInput",
+        LingarrError::UnknownSetting(_) => "UnknownSetting",
+        LingarrError::Unauthorized => "Unauthorized",
+        LingarrError::OnboardingRequired => "OnboardingRequired",
+        LingarrError::Forbidden(_) => "Forbidden",
+        LingarrError::Conflict(_) => "Conflict",
+        LingarrError::ConfigurationMissing(_) => "ConfigurationMissing",
+        LingarrError::Translation { .. } => "Translation",
+        LingarrError::Http { .. } => "Http",
+        LingarrError::Database(_) => "Database",
+        LingarrError::Io(_) => "Io",
+        LingarrError::Cancelled => "Cancelled",
+        LingarrError::Internal(_) => "Internal",
+    }
+}
+
+fn error_status(error: &LingarrError) -> u16 {
+    match error {
+        LingarrError::Http { status, .. } => *status,
+        error => error.status_code(),
+    }
+}
+
 impl MediaSync for ArrMediaSync {
     fn get_or_sync_movie(&self, id: i32) -> BoxFuture<'_, Option<i32>> {
         Box::pin(async move {
             match self.movie(id).await {
                 Ok(id) => id,
-                Err(_) => {
-                    tracing::warn!(radarr_id = id, "Movie get-or-sync failed");
+                Err(error) => {
+                    tracing::warn!(
+                        radarr_id = id,
+                        error = error_variant(&error),
+                        status = error_status(&error),
+                        "Movie get-or-sync failed"
+                    );
                     None
                 }
             }
@@ -541,8 +620,13 @@ impl MediaSync for ArrMediaSync {
         Box::pin(async move {
             match self.episode(id).await {
                 Ok(id) => id,
-                Err(_) => {
-                    tracing::warn!(sonarr_id = id, "Episode get-or-sync failed");
+                Err(error) => {
+                    tracing::warn!(
+                        sonarr_id = id,
+                        error = error_variant(&error),
+                        status = error_status(&error),
+                        "Episode get-or-sync failed"
+                    );
                     None
                 }
             }

@@ -63,6 +63,13 @@ impl ThemeState {
         }
     }
 
+    #[cfg(test)]
+    pub(super) fn for_tests() -> Self {
+        Self {
+            current: RwSignal::new(DEFAULT_THEME),
+        }
+    }
+
     /// The current theme name. Tracked.
     pub fn current(&self) -> &'static str {
         self.current.get()

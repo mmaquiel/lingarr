@@ -3,7 +3,7 @@
 use super::{MIN_PASSWORD, MIN_USERNAME, new_account_valid};
 use crate::api::{self, ApiResult};
 use crate::components::{Button, ButtonVariant, Card, InputKind, StatusMessage, TextInput, Toggle};
-use crate::state::use_app;
+use crate::state::{Settings, use_app};
 use crate::validation::Validator;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -30,13 +30,22 @@ pub fn steps(enable_auth: bool) -> Vec<Step> {
     }
 }
 
-/// The completion calls of 01 A1, in order: signup (auth on), API key, onboarding.
-async fn complete(enable_auth: bool, username: &str, password: &str) -> ApiResult<()> {
+/// The completion calls of 01 A1, in order: signup (auth on), API key, onboarding, then
+/// reload settings (a failed reload doesn't fail onboarding; the main layout loads them
+/// again on mount).
+async fn complete(
+    settings: Settings,
+    enable_auth: bool,
+    username: &str,
+    password: &str,
+) -> ApiResult<()> {
     if enable_auth {
         api::auth::signup(username, password).await?;
     }
     api::auth::generate_api_key().await?;
-    api::auth::complete_onboarding(enable_auth).await
+    api::auth::complete_onboarding(enable_auth).await?;
+    let _ = settings.load().await;
+    Ok(())
 }
 
 #[component]
@@ -78,11 +87,15 @@ pub fn OnboardingPage() -> impl IntoView {
         let navigate = navigate.clone();
         spawn_local(async move {
             let auth = enable_auth.get_untracked();
-            let result = complete(auth, &username.get_untracked(), &password.get_untracked()).await;
+            let result = complete(
+                app.settings,
+                auth,
+                &username.get_untracked(),
+                &password.get_untracked(),
+            )
+            .await;
             match result {
                 Ok(()) => {
-                    // Reload settings (01 A1); the main layout loads them again on mount.
-                    let _ = app.settings.load().await;
                     app.auth.set_authenticated();
                     navigate(
                         "/",
@@ -224,11 +237,75 @@ pub fn OnboardingPage() -> impl IntoView {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::transport::fake;
+    use crate::state::AppState;
+    use serde_json::json;
 
     // 01 A1: choose → (user, only if auth on) → final; telemetry step removed.
     #[test]
     fn step_sequence() {
         assert_eq!(steps(false), [Step::Choose, Step::Final]);
         assert_eq!(steps(true), [Step::Choose, Step::Account, Step::Final]);
+    }
+
+    fn respond_completion() {
+        fake::respond("POST api/auth/signup", 200, "");
+        fake::respond("POST api/auth/apikey/generate", 200, r#"{"apiKey":"k1"}"#);
+        fake::respond("POST api/auth/onboarding", 200, "");
+        fake::respond("POST api/setting/multiple/get", 200, "{}");
+        fake::respond("POST api/setting/multiple/encrypted/get", 200, "{}");
+    }
+
+    // 01 A1 completion with auth on: signup → apikey/generate → onboarding {"true"} →
+    // reload settings, in that order.
+    #[test]
+    fn completion_order_with_auth() {
+        respond_completion();
+        let app = AppState::for_tests();
+        fake::block_on(complete(app.settings, true, "admin", "secret")).unwrap();
+        assert_eq!(
+            fake::lines(),
+            [
+                "POST api/auth/signup",
+                "POST api/auth/apikey/generate",
+                "POST api/auth/onboarding",
+                "POST api/setting/multiple/get",
+                "POST api/setting/multiple/encrypted/get",
+            ]
+        );
+        let calls = fake::calls();
+        assert_eq!(
+            calls[0].json(),
+            json!({"username": "admin", "password": "secret"})
+        );
+        assert_eq!(calls[2].json(), json!({"enableUserAuth": "true"}));
+        assert!(app.settings.loaded().get_untracked());
+    }
+
+    // 01 A1 completion with auth off: no signup; onboarding {"false"}.
+    #[test]
+    fn completion_order_without_auth() {
+        respond_completion();
+        let app = AppState::for_tests();
+        fake::block_on(complete(app.settings, false, "", "")).unwrap();
+        let lines = fake::lines();
+        assert_eq!(lines[0], "POST api/auth/apikey/generate");
+        assert_eq!(lines[1], "POST api/auth/onboarding");
+        assert_eq!(fake::calls()[1].json(), json!({"enableUserAuth": "false"}));
+    }
+
+    // 01 A1: a failing step stops the sequence and its `message` is shown.
+    #[test]
+    fn completion_stops_on_error() {
+        fake::set_location("/auth/onboarding");
+        fake::respond(
+            "POST api/auth/signup",
+            400,
+            r#"{"message":"Username already exists"}"#,
+        );
+        let app = AppState::for_tests();
+        let error = fake::block_on(complete(app.settings, true, "admin", "secret")).unwrap_err();
+        assert_eq!(error.message(), "Username already exists");
+        assert_eq!(fake::lines(), ["POST api/auth/signup"]);
     }
 }

@@ -1,6 +1,6 @@
 //! Settings → Authentication `/settings/authentication` (01 A4, A5, A6).
 
-use crate::api;
+use crate::api::{self, ApiResult};
 use crate::base::base_uri;
 use crate::components::{
     Button, ButtonVariant, Card, ConfirmDialog, InputKind, Loading, StatusKind, StatusMessage,
@@ -9,7 +9,7 @@ use crate::components::{
 use crate::pages::auth::{MIN_PASSWORD, MIN_USERNAME};
 use crate::state::keys::{API_KEY, AUTH_ENABLED};
 use crate::state::notifications::TOAST_DURATION;
-use crate::state::use_app;
+use crate::state::{Settings, use_app};
 use crate::validation::Validator;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -30,6 +30,29 @@ pub fn AuthenticationPage() -> impl IntoView {
     }
 }
 
+/// 01 A4: enabling first calls `GET /api/auth/users/any` and refuses without users;
+/// otherwise (and always when disabling) `auth_enabled` is saved.
+async fn set_auth_enabled(settings: Settings, enable: bool) -> Result<(), String> {
+    if enable {
+        match api::auth::any_users().await {
+            Ok(true) => {}
+            Ok(false) => return Err(NO_USERS.to_owned()),
+            Err(_) => return Err("Failed to verify users. Please try again.".to_owned()),
+        }
+    }
+    settings
+        .set(AUTH_ENABLED, &enable.to_string())
+        .await
+        .map_err(|e| e.message().to_owned())
+}
+
+/// 01 A6: `POST /api/auth/apikey/generate`, then the key is saved as the encrypted
+/// `api_key` setting.
+async fn regenerate_api_key(settings: Settings) -> ApiResult<()> {
+    let key = api::auth::generate_api_key().await?;
+    settings.set_encrypted(API_KEY, &key).await
+}
+
 /// 01 A4: enabling needs at least one user (`GET /api/auth/users/any`).
 #[component]
 fn AuthenticationToggle() -> impl IntoView {
@@ -39,15 +62,10 @@ fn AuthenticationToggle() -> impl IntoView {
 
     let on_change = move |enable: bool| {
         error.set(String::new());
-        if !enable {
-            settings.autosave(AUTH_ENABLED, "false".to_owned(), true);
-            return;
-        }
         spawn_local(async move {
-            match api::auth::any_users().await {
-                Ok(true) => settings.autosave(AUTH_ENABLED, "true".to_owned(), true),
-                Ok(false) => error.set(NO_USERS.to_owned()),
-                Err(_) => error.set("Failed to verify users. Please try again.".to_owned()),
+            match set_auth_enabled(settings, enable).await {
+                Ok(()) => app.notifications.saved(),
+                Err(message) => error.set(message),
             }
         });
     };
@@ -373,11 +391,7 @@ fn ApiKeyCard() -> impl IntoView {
     let generate = move |_| {
         loading.set(true);
         spawn_local(async move {
-            let result = match api::auth::generate_api_key().await {
-                Ok(key) => settings.set_encrypted(API_KEY, &key).await,
-                Err(e) => Err(e),
-            };
-            match result {
+            match regenerate_api_key(settings).await {
                 Ok(()) => app.notifications.saved(),
                 Err(e) => app.notifications.error(e.message()),
             }
@@ -430,7 +444,100 @@ fn ApiKeyCard() -> impl IntoView {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::transport::fake;
+    use crate::state::AppState;
     use chrono::{TimeZone, Utc};
+    use serde_json::json;
+
+    // 01 A4: enabling with no users is refused and nothing is saved.
+    #[test]
+    fn enable_refused_without_users() {
+        fake::respond("GET api/auth/users/any", 200, "false");
+        let app = AppState::for_tests();
+        assert_eq!(
+            fake::block_on(set_auth_enabled(app.settings, true)),
+            Err(NO_USERS.to_owned())
+        );
+        assert_eq!(fake::lines(), ["GET api/auth/users/any"]);
+        assert!(!app.settings.is_true(AUTH_ENABLED));
+    }
+
+    // 01 A4: with users, enabling checks first, then saves `auth_enabled` = "true".
+    #[test]
+    fn enable_checks_users_then_saves() {
+        fake::respond("GET api/auth/users/any", 200, "true");
+        fake::respond("POST api/setting", 200, "");
+        let app = AppState::for_tests();
+        fake::block_on(set_auth_enabled(app.settings, true)).unwrap();
+        assert_eq!(
+            fake::lines(),
+            ["GET api/auth/users/any", "POST api/setting"]
+        );
+        assert_eq!(
+            fake::calls()[1].json(),
+            json!({"key": "auth_enabled", "value": "true"})
+        );
+        assert!(app.settings.is_true(AUTH_ENABLED));
+    }
+
+    // 01 A4: disabling needs no check; a failed check refuses enabling.
+    #[test]
+    fn disable_saves_without_check() {
+        fake::respond("POST api/setting", 200, "");
+        let app = AppState::for_tests();
+        fake::block_on(set_auth_enabled(app.settings, false)).unwrap();
+        assert_eq!(fake::lines(), ["POST api/setting"]);
+        assert_eq!(
+            fake::calls()[0].json(),
+            json!({"key": "auth_enabled", "value": "false"})
+        );
+
+        fake::set_location("/settings/authentication");
+        fake::respond("GET api/auth/users/any", 500, "");
+        assert!(fake::block_on(set_auth_enabled(app.settings, true)).is_err());
+        assert_eq!(fake::lines().len(), 2);
+    }
+
+    // 01 A6: generate, then save the new key as the encrypted `api_key` setting.
+    #[test]
+    fn api_key_generated_then_saved_encrypted() {
+        fake::respond(
+            "POST api/auth/apikey/generate",
+            200,
+            r#"{"apiKey":"new-key"}"#,
+        );
+        fake::respond("POST api/setting/encrypted", 200, "");
+        let app = AppState::for_tests();
+        fake::block_on(regenerate_api_key(app.settings)).unwrap();
+        assert_eq!(
+            fake::lines(),
+            [
+                "POST api/auth/apikey/generate",
+                "POST api/setting/encrypted"
+            ]
+        );
+        assert_eq!(
+            fake::calls()[1].json(),
+            json!({"key": "api_key", "value": "new-key"})
+        );
+        assert_eq!(app.settings.get_encrypted(API_KEY), "new-key");
+    }
+
+    // 01 A6: a failed generation saves nothing.
+    #[test]
+    fn api_key_not_saved_when_generation_fails() {
+        fake::set_location("/settings/authentication");
+        fake::respond(
+            "POST api/auth/apikey/generate",
+            500,
+            r#"{"message":"boom"}"#,
+        );
+        let app = AppState::for_tests();
+        let error = fake::block_on(regenerate_api_key(app.settings)).unwrap_err();
+        assert_eq!(error.message(), "boom");
+        assert_eq!(fake::lines(), ["POST api/auth/apikey/generate"]);
+        assert_eq!(app.settings.get_encrypted(API_KEY), "");
+    }
 
     // 01 A5: create needs username ≥2 and password ≥4 + confirmation; edit may keep the password.
     #[test]

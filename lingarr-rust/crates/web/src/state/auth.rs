@@ -53,6 +53,11 @@ impl AuthState {
         self.status.set(None);
     }
 
+    /// The cached answer, without starting a check. Untracked.
+    pub fn cached(&self) -> Option<bool> {
+        self.status.get_untracked()
+    }
+
     fn check(&self) {
         if self.checking.get_value() {
             return;
@@ -60,11 +65,67 @@ impl AuthState {
         self.checking.set_value(true);
         let this = *self;
         spawn_local(async move {
-            let result = authenticated().await;
+            this.refresh().await;
             this.checking.set_value(false);
-            this.requires_onboarding
-                .set(result == AuthCheck::RequiresOnboarding);
-            this.status.set(Some(result == AuthCheck::Authenticated));
         });
+    }
+
+    /// Asks the server and caches the answer (01 G1).
+    pub async fn refresh(&self) {
+        let result = authenticated().await;
+        self.requires_onboarding
+            .set(result == AuthCheck::RequiresOnboarding);
+        self.status.set(Some(result == AuthCheck::Authenticated));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::transport::fake;
+
+    // 01 G1: `GET /api/auth/authenticated` once; a true answer is cached, so later guarded
+    // navigations don't call it again.
+    #[test]
+    fn caches_authenticated() {
+        let auth = AuthState::new();
+        assert_eq!(auth.cached(), None);
+        fake::respond(
+            "GET api/auth/authenticated",
+            200,
+            r#"{"authenticated":true,"requiresOnboarding":false}"#,
+        );
+        fake::block_on(auth.refresh());
+        assert_eq!(auth.condition(), Some(true));
+        assert_eq!(auth.condition(), Some(true));
+        assert_eq!(fake::lines(), ["GET api/auth/authenticated"]);
+        // Logout forgets it, so the next protected route asks again.
+        auth.reset();
+        assert_eq!(auth.cached(), None);
+    }
+
+    // 01 G1: a failed check redirects to login; onboarding first if required; the check
+    // never hard-navigates itself (no G2 interceptor).
+    #[test]
+    fn redirects_when_not_authenticated() {
+        fake::set_location("/movies");
+        let auth = AuthState::new();
+        fake::respond("GET api/auth/authenticated", 401, "");
+        fake::block_on(auth.refresh());
+        assert_eq!(auth.cached(), Some(false));
+        assert_eq!(auth.redirect_path(), "/auth/login");
+        assert!(fake::navigations().is_empty());
+
+        fake::respond(
+            "GET api/auth/authenticated",
+            200,
+            r#"{"authenticated":false,"requiresOnboarding":true}"#,
+        );
+        fake::block_on(auth.refresh());
+        assert_eq!(auth.cached(), Some(false));
+        assert_eq!(auth.redirect_path(), "/auth/onboarding");
+
+        auth.set_authenticated();
+        assert_eq!(auth.cached(), Some(true));
     }
 }

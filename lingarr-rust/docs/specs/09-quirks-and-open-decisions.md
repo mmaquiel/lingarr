@@ -53,7 +53,7 @@ Each item is behaviour of the current system. Mark every one as **PRESERVE** (ne
 
 ## Decision log
 
-Status as of 2026-10-18. **Decided** items are binding for implementers; **Open** items must not be implemented until decided.
+Status as of 2026-10-19. **Decided** items are binding for implementers; **Open** items must not be implemented until decided.
 
 | # | Topic | Status | Decision |
 |---|---|---|---|
@@ -72,6 +72,8 @@ Status as of 2026-10-18. **Decided** items are binding for implementers; **Open*
 | 13 | Frontend | Decided | **A Leptos client-side (WASM) app replaces the Vue SPA**; the REST API (02) and SSE stream (03) stay the public contract, and the UI uses them through a shared Rust types crate (no Leptos server functions). 01 is the UI spec: **same use cases and behaviour, visual design free to change**, keeping the theme list (G6). The `locale` setting stays seeded but unused (English-only UI, no i18n). The Vue code stays until cut-over (it is needed for contract recording). Q4 and Q31 no longer apply; Q36 is fixed in the new settings page; Q5 is fixed (below). |
 | 14 | Agent permissions (10 §4) | Decided | Codex `-s workspace-write -a never` with network on; Claude `--permission-mode dontAsk` with an allow-list. No push, no podman, no bypass flags. Details in 10 §4. |
 | 15 | Database engines | Decided | **SQLite (default) and PostgreSQL only.** MySQL/MariaDB support from the original is dropped: not in the SeaORM features, the CI or the test containers; `DB_CONNECTION=mysql` fails at startup with a clear message. |
+| 16 | Gate 0: frozen interfaces | Decided | User approved (2026-10-19) `types`, `core` and the `db` API as merged, including: setting writes return the changed keys and reactions run only for real changes (Q34); callers choose job ids and persist the request first (Q30); Postgres database/username/password have no defaults (08); request names camelCase plus PascalCase aliases (Q44). Later changes go through the orchestrator (10 §8). |
+| 17 | Gate 1: language data | Decided | User accepted the W1-languages parity report (2026-10-19): ICU4X/CLDR data as is, language picker of 164 entries (modern/moderate coverage, language-only, plus the allow-list) instead of the original 393; codes outside the picker stay valid for matching. |
 
 ### Resolution of the quirks (Q1–Q43)
 

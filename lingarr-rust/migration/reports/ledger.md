@@ -1,6 +1,6 @@
 # Dispatch ledger
 
-Target: ~75 % Codex across all dispatches (docs/specs/10-execution-plan.md §4).
+Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; docs/specs/10-execution-plan.md §4). Tally so far (rows 1–26): Codex 14, Claude 12 (incl. row 26).
 
 | # | Task | Role | Kind | Workspace | Outcome |
 |---|---|---|---|---|---|

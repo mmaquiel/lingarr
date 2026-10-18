@@ -49,6 +49,7 @@ Each item is behaviour of the current system. Mark every one as **PRESERVE** (ne
 | Q41 | `service_type` parsing falls back to `libretranslate` for blank, `[]` or malformed values, and existing DBs may store removed providers (`libretranslate`, `deepl`, `google`, `bing`, `microsoft`, `yandex`). Those installs fail with “No usable translation services configured”, and `/translate/line` and `/translate/models` fail on an unknown primary. | FIX: decision 9. |
 | Q42 | `POST /api/translate/file` accepts `subtitleFormat` but ignores it. | harmless; keep accepting it. |
 | Q43 | The .NET culture data accepts only ISO 639-2/**T** 3-letter codes (`deu`, `fra`, `zho`), so bibliographic codes common in subtitle file names and MKV track tags (`ger`, `fre`, `dut`, `chi`, `cze`, `gre`, …) are probably rejected: such sidecars get no language and such embedded tracks are skipped (not verified against a real file). | FIX: accept them via CLDR alias data (decision 4); normalised to the 2-letter code (`ger` → `de`). |
+| Q44 | ASP.NET binds JSON and query names case-insensitively (`USERNAME`, `pagesize` both work). The only clients are the SPA and Radarr/Sonarr webhooks, which send camelCase. | FIX: accept camelCase plus PascalCase aliases only; other spellings are unknown fields. |
 
 ## Decision log
 
@@ -93,5 +94,6 @@ Unless listed here, each quirk takes the **Suggested** column of the table above
 | Q21 | Deferred: `TODO(Q21)`. Restricting to configured roots would break picking mapping destinations, so it needs its own design. |
 | Q23 | Encrypt env-var secrets on write. |
 | Q37 | Allow `remove_language_tag` only when exactly one target language is configured (reject the setting write with 400 otherwise, and show the reason in the SPA). |
+| Q44 | Request names: camelCase, plus PascalCase aliases; no general case-insensitive matching (orchestrator decision during F1 review). |
 
 Anything deliberately postponed is marked in code as `TODO(Qnn)` so it can be found and traced back to this table.

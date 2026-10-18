@@ -40,7 +40,7 @@ All decisions and their status are in [09 §Decision log](09-quirks-and-open-dec
 
 ## Conventions
 
-- JSON property names are **camelCase** in all REST/real-time payloads; nulls are omitted from REST responses; enums serialize as **strings** (`"InProgress"`). Request parsing is case-insensitive.
+- JSON property names are **camelCase** in all REST/real-time payloads; nulls are omitted from REST responses; enums serialize as **strings** (`"InProgress"`). Requests accept camelCase names plus PascalCase aliases (the original matched any casing; 09 Q44).
 - Timestamps: UTC, ISO-8601.
 - “Setting” = a row in the key/value `settings` table; all values are strings (`"true"`/`"false"`, numbers as text, JSON as text).
 - Original source for cross-checking (behavioural truth): `Lingarr.Server/**`, `Lingarr.Core/**`, `Lingarr.Migrations/**`, `Lingarr.Client/src/**`, tests in `Lingarr.Server.Tests/**`.

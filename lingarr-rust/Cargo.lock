@@ -2526,6 +2526,20 @@ dependencies = [
 [[package]]
 name = "lingarr-integrations"
 version = "0.1.0"
+dependencies = [
+ "chrono",
+ "futures",
+ "lingarr-core",
+ "lingarr-db",
+ "lingarr-types",
+ "reqwest",
+ "sea-orm",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "wiremock",
+]
 
 [[package]]
 name = "lingarr-jobs"

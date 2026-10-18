@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Orchestrator helper: start an implementer or reviewer agent for a task, in its own Herdr workspace.
-# Usage: migration/dispatch.sh <task-id> <codex|claude> <impl|review> [claude-settings-file]
+# Usage: migration/dispatch.sh <task-id> <codex|claude> <impl|review|fix> [claude-settings-file]
+# review/fix start a second agent in the existing worktree of rm/<task-id> (named <task>-rev / <task>-fix).
 # Prints JSON: {"name","workspace","pane","worktree"}. Flags follow docs/specs/10-execution-plan.md §4 "Agent permissions".
 set -euo pipefail
 
@@ -21,7 +22,7 @@ if [ "$role" = impl ]; then
   wt=$(printf '%s' "$out" | json "d['result']['worktree']['path']")
   herdr pane run "$pane" "cd $wt/lingarr-rust" >/dev/null
 else
-  name="${task}-rev"
+  if [ "$role" = fix ]; then name="${task}-fix"; else name="${task}-rev"; fi
   wt=$(git -C "$REPO" worktree list --porcelain | awk -v b="refs/heads/$branch" '/^worktree /{p=$2} $0=="branch "b{print p}')
   [ -n "$wt" ] || { echo "no worktree for $branch" >&2; exit 1; }
   ws=$(herdr worktree list --cwd "$REPO" | python3 -c "

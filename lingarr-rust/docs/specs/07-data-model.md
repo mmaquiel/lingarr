@@ -1,6 +1,6 @@
 # 07 – Data model
 
-Engines: **SQLite (default), MySQL/MariaDB, PostgreSQL**, chosen by `DB_CONNECTION` (`sqlite|mysql|postgres|postgresql`). Names are `snake_case`. All DB access must work on all three engines. Timestamps are stored as UTC datetimes (on Postgres always normalise to UTC). Every “BaseEntity” table has `id` (auto-increment int PK), `created_at`, `updated_at`; both are maintained by the persistence layer on insert/update (`created_at` set on insert, `updated_at` on every save). Long strings are `TEXT`.
+Engines: **SQLite (default) and PostgreSQL**, chosen by `DB_CONNECTION` (`sqlite|postgres|postgresql`). *(MySQL/MariaDB, supported by the original, is dropped: 09 decision 15.)* Names are `snake_case`. All DB access must work on both engines. Timestamps are stored as UTC datetimes (on Postgres always normalise to UTC). Every “BaseEntity” table has `id` (auto-increment int PK), `created_at`, `updated_at`; both are maintained by the persistence layer on insert/update (`created_at` set on insert, `updated_at` on every save). Long strings are `TEXT`.
 
 **Decided (09 decision 12): the original migration history is ignored.** The Rust port starts with its own migration history whose **first migration (version 1) creates the current data model** described in this document (the result of all original migrations) and seeds the settings catalogue below. Later Rust migrations are numbered 2, 3, … and tracked in the Rust migrator’s own table.
 

@@ -13,7 +13,7 @@ Your working directory is the project root `lingarr-rust/` of your own git workt
    1. `cargo fmt --all --check`
    2. `cargo clippy --workspace --all-targets -- -D warnings` (native; `web` is excluded via `default-members`, so pass `--workspace` with `--exclude lingarr-web`)
    3. `cargo clippy -p lingarr-web --target wasm32-unknown-unknown -- -D warnings`
-   4. `cargo test --workspace --exclude lingarr-web` (DB tests read `LINGARR_TEST_POSTGRES_URL` / `LINGARR_TEST_MYSQL_URL`; `ci.sh` exports the defaults from `dev/db.compose.yml` **only if** the variables are unset, and never starts containers itself)
+   4. `cargo test --workspace --exclude lingarr-web` (DB tests read `LINGARR_TEST_POSTGRES_URL`; `ci.sh` exports the default from `dev/db.compose.yml` **only if** the variable is unset, and never starts containers itself)
    5. `cargo machete` (unused dependencies)
    6. `cargo deny check` (licenses, bans, advisories, sources)
    7. `trunk build --release` inside `crates/web` **only if** `crates/web/index.html` exists (it doesn’t yet; print “skipped” otherwise)

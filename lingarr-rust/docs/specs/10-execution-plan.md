@@ -32,7 +32,7 @@ Rule: **use the standard crate for each job, and nothing else.** Every crate mus
 | Static files, tracing, compression | `tower-http` | `fs, trace, compression-gzip` only |
 | Cookies | `axum-extra` | `cookie-signed` feature: signed session cookie (user id + expiry). No session store crate. |
 | Serialisation | `serde`, `serde_json` | |
-| Database | `sea-orm` + `sea-orm-migration`, both pinned to **2.0.x** (2.0.4 at the time of writing) | **Decided (user):** a library that hides the differences between engines; SeaORM chosen over Diesel, sqlx and Toasty (comparison by GitHub stars and downloads, 2026-10-18). It is built on `sqlx`, picks the engine at runtime from the connection URL (`sqlite:`, `postgres:`, `mysql:`), and writes portable migrations through its schema builder. Features: `runtime-tokio-rustls, sqlx-sqlite, sqlx-postgres, sqlx-mysql, with-chrono, with-json, macros`, `default-features = false`. Entities are hand-written in `crates/db` (no `sea-orm-cli` codegen step). Raw SQL is allowed only where the query builder can’t express something (the job-claiming query, 04), and must have tests on every engine. |
+| Database | `sea-orm` + `sea-orm-migration`, both pinned to **2.0.x** (2.0.4 at the time of writing) | **Decided (user):** a library that hides the differences between engines; SeaORM chosen over Diesel, sqlx and Toasty (comparison by GitHub stars and downloads, 2026-10-18). It is built on `sqlx`, picks the engine at runtime from the connection URL (`sqlite:`, `postgres:`; MySQL dropped, 09 decision 15), and writes portable migrations through its schema builder. Features: `runtime-tokio-rustls, sqlx-sqlite, sqlx-postgres, with-chrono, with-json, macros`, `default-features = false`. Entities are hand-written in `crates/db` (no `sea-orm-cli` codegen step). Raw SQL is allowed only where the query builder can’t express something (the job-claiming query, 04), and must have tests on every engine. |
 | HTTP client | `reqwest` | `rustls-tls, json`, `default-features = false` |
 | Errors | `thiserror` (libraries), `anyhow` (binary only) | |
 | Logging | `tracing`, `tracing-subscriber` | in-memory log buffer for `/api/logs/stream` is a custom `tracing` layer |
@@ -66,7 +66,7 @@ Dev-only: `wiremock` (provider and integration HTTP tests), `tempfile`. Nothing 
 
 ### Tooling and CI (no runtime dependencies)
 
-`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo machete` (finds unused dependencies), `cargo deny check` (licences, duplicate versions, advisories), `trunk build --release`. MySQL and Postgres test databases run with **podman**: `podman-compose -f lingarr-rust/dev/db.compose.yml up -d`.
+`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo machete` (finds unused dependencies), `cargo deny check` (licences, duplicate versions, advisories), `trunk build --release`. The Postgres test database runs with **podman**: `podman-compose -f lingarr-rust/dev/db.compose.yml up -d`.
 
 ---
 
@@ -103,7 +103,7 @@ lingarr-rust/             # new project root
     server/               # axum binary: config, auth, routes (02), SSE (03), logs, static web, startup sequence (08)
     web/                  # Leptos CSR app (01)
   tests/contract/         # recorded HTTP fixtures + replay harness
-  dev/                    # podman compose files for MySQL/Postgres
+  dev/                    # podman compose file for the Postgres test DB
 ```
 
 Each crate has **one owning agent per wave**. Shared files (`Cargo.toml`, `Cargo.lock`, `crates/types`, `crates/core`) belong to the orchestrator after Wave 0. Agents that need a change there say so in their report instead of editing.
@@ -188,7 +188,7 @@ It denies `Bash(git push:*)`, `Bash(podman:*)`, `Bash(rm -rf:*)`, `WebFetch` and
 
 **Rules for both**
 - **Never** `--dangerously-bypass-approvals-and-sandbox` (Codex) or `--dangerously-skip-permissions` / `bypassPermissions` (Claude).
-- **No push, no podman** for agents. The orchestrator starts the MySQL/Postgres test containers once (`podman-compose -f dev/db.compose.yml up -d`, step 0.1) and agents connect over localhost. W3-container builds images through the orchestrator: the agent writes the `Containerfile`, the orchestrator runs `podman build`.
+- **No push, no podman** for agents. The orchestrator starts the Postgres test container once (`podman-compose -f dev/db.compose.yml up -d`, step 0.1) and agents connect over localhost. W3-container builds images through the orchestrator: the agent writes the `Containerfile`, the orchestrator runs `podman build`.
 - **Folder trust:** both CLIs ask once whether to trust a new folder, and each worktree is new. Pre-trust the worktree folders in each CLI’s own config before starting the agent, where the CLI supports it (step 0.0 finds out how). If a trust prompt still appears, it goes to the user like every other prompt; the orchestrator doesn’t answer it.
 - **Build output:** each worktree has its own `target/` (no shared `CARGO_TARGET_DIR`, so parallel builds don’t wait on each other’s lock). The orchestrator deletes `target/` when a task is merged; expect several GB per active worktree.
 - If the smoke test (step 0.0) shows a flag behaving differently, the orchestrator fixes this section before the first real task.
@@ -206,11 +206,11 @@ Columns: **Impl** = implementer kind, **Review** = reviewer kind (see §4 agent 
 | Id | Task | Impl | Review | Output |
 |---|---|---|---|---|
 | 0.0 | Permission smoke test (§4 “Agent permissions”): one Codex and one Claude agent in a throwaway worktree build a hello-world crate and commit; confirm no prompts, no `blocked` state, cargo downloads work, nothing written outside the worktree; then delete the worktree | orchestrator | – | confirmed flags |
-| 0.1 | `git mv docs/rust-migration lingarr-rust/docs/specs`; create the `rust-migration` branch and the `lingarr-rust/` workspace with its README; one-off dump of the .NET culture data for the W1-languages parity report (05 §8); start the shared MySQL/Postgres test containers | create the `rust-migration` branch and the `lingarr-rust/` workspace with its README | orchestrator | – | specs in the new root, empty workspace |
+| 0.1 | `git mv docs/rust-migration lingarr-rust/docs/specs`; create the `rust-migration` branch and the `lingarr-rust/` workspace with its README; one-off dump of the .NET culture data for the W1-languages parity report (05 §8); start the shared Postgres test container | create the `rust-migration` branch and the `lingarr-rust/` workspace with its README | orchestrator | – | specs in the new root, empty workspace |
 | F1 | `types` crate: every DTO, enum and event payload from 02/03, with serde attributes (camelCase, enums as strings, nulls omitted) | Codex | Codex | crate + JSON round-trip tests against examples in 02/03 |
 | F2 | `core` crate: settings keys with typed accessors (09 Q12 booleans), error model, traits (`TranslationService`, `BatchTranslationService`, `LanguageCatalog`, `MediaClient`, `JobQueue`, `EventBus`) and test fakes for each | **Claude** | Codex | crate; trait docs reference spec sections |
-| F3 | `db` crate: SeaORM entities for every table in 07, then the baseline migration (`sea-orm-migration`, 07 incl. job tables and `language_pairs_json`), seeds, repositories, settings cache, AES-GCM encrypted settings | Codex | **Claude** | crate + tests on SQLite, MySQL and Postgres (podman) |
-| F4 | `server` skeleton: config/env (08), startup sequence stubs, health route, static file serving with `<base href>` injection and the `index.html` fallback | Codex | Codex | binary that boots on all three DBs |
+| F3 | `db` crate: SeaORM entities for every table in 07, then the baseline migration (`sea-orm-migration`, 07 incl. job tables and `language_pairs_json`), seeds, repositories, settings cache, AES-GCM encrypted settings | Codex | **Claude** | crate + tests on SQLite and Postgres (podman) |
+| F4 | `server` skeleton: config/env (08), startup sequence stubs, health route, static file serving with `<base href>` injection and the `index.html` fallback | Codex | Codex | binary that boots on both DBs |
 | F5 | CI script `ci.sh` (all gates in §6) and `dev/db.compose.yml` | Codex | Codex | |
 | 0.2 | Write the Wave 1 briefs | orchestrator | – | `migration/briefs/w1-*.md` |
 
@@ -274,7 +274,7 @@ Order: pipeline before automation and api (they call its API). The web tasks don
 
 ## 6. Definition of done (gates run by the orchestrator for every task)
 
-1. `lingarr-rust/ci.sh` passes in the task’s worktree: fmt, clippy `-D warnings`, `cargo test` (incl. MySQL/Postgres when the crate touches the DB), `cargo machete`, `cargo deny check`, and `trunk build --release` for web tasks.
+1. `lingarr-rust/ci.sh` passes in the task’s worktree: fmt, clippy `-D warnings`, `cargo test` (incl. Postgres when the crate touches the DB), `cargo machete`, `cargo deny check`, and `trunk build --release` for web tasks.
 2. Every use-case ID and Q item in the brief has at least one test whose name or doc comment cites it (e.g. `// UC: M8`, `// Q25 FIX`). The orchestrator checks with `rg 'UC: |Q[0-9]+'`.
 3. Ported C# tests listed in the brief exist and pass (05 parser/writer tests, CreateFilePath, language codes, processor, MKV extraction, env mapping, include/threshold, LocalAI/Gemini).
 4. No new dependency appears outside `DEPENDENCIES.md`, and the shared crates (`types`, `core`, workspace `Cargo.toml`) are unchanged unless the orchestrator approved it.
@@ -350,7 +350,7 @@ The reviewer reads the task brief, its spec sections and the diff (`git diff rus
 
 | Risk | Mitigation |
 |---|---|
-| Supporting three DB engines doubles the bugs | SeaORM hides most engine differences; raw SQL kept to a minimum; CI runs the DB tests on SQLite, Postgres and MySQL |
+| Supporting two DB engines doubles the bugs | SeaORM hides most engine differences; raw SQL kept to a minimum; CI runs the DB tests on SQLite and Postgres |
 | Leptos API changes between versions | pin `=0.8.22`; upgrades are a deliberate orchestrator task; the web crates depend only on `types`, not on server internals |
 | WASM bundle size / first load | release profile `opt-level = "z"`, `lto = true`; check the size at Gate 2 |
 | Agents drifting from the spec | small briefs naming exact sections; cross-kind review; tests must cite ids |

@@ -16,7 +16,7 @@ This directory is the root of the new project. Specs live in `docs/specs/` (star
 
 ```sh
 ./ci.sh                                   # all quality gates
-podman-compose -f dev/db.compose.yml up -d  # MySQL + Postgres for DB tests
+podman-compose -f dev/db.compose.yml up -d  # Postgres for DB tests (SQLite needs nothing)
 ```
 
 Build and run instructions are completed during Wave 3.

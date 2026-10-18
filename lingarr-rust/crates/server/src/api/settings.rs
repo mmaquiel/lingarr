@@ -1,0 +1,306 @@
+//! 02 §Settings; 04 §Setting reactions; 09 Q9, Q13, Q34, Q37.
+use super::ApiPath as Path;
+use super::{ApiJson, Result, invalid};
+use crate::app::AppState;
+use axum::{
+    Json, Router,
+    extract::State,
+    routing::{get, post},
+};
+use lingarr_core::{
+    error::LingarrError,
+    jobs::{JobKind, RecurringJobSpec},
+    settings::*,
+};
+use lingarr_db::entities::{episodes, movies};
+use lingarr_types::{
+    events::{Event, SettingUpdate},
+    settings::*,
+};
+use sea_orm::{EntityTrait, Set};
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/", post(set))
+        .route("/{key}", get(get_one))
+        .route("/multiple/get", post(get_many))
+        .route("/multiple/set", post(set_many))
+        .route("/encrypted", post(encrypted))
+        .route("/multiple/encrypted/get", post(get_encrypted))
+}
+async fn get_one(State(state): State<AppState>, Path(key): Path<String>) -> Result<String> {
+    state
+        .settings
+        .get(&key)
+        .await?
+        .ok_or_else(|| invalid("Setting not found"))
+}
+async fn get_many(
+    State(state): State<AppState>,
+    ApiJson(keys): ApiJson<MultipleGetRequest>,
+) -> Result<Json<MultipleGetResponse>> {
+    Ok(Json(
+        state
+            .settings
+            .get_many(&keys.iter().map(String::as_str).collect::<Vec<_>>())
+            .await?,
+    ))
+}
+async fn get_encrypted(
+    State(state): State<AppState>,
+    ApiJson(keys): ApiJson<MultipleEncryptedGetRequest>,
+) -> Result<Json<MultipleEncryptedGetResponse>> {
+    Ok(Json(
+        state
+            .settings
+            .get_many_decrypted(&keys.iter().map(String::as_str).collect::<Vec<_>>())
+            .await?,
+    ))
+}
+pub(crate) async fn set(
+    State(state): State<AppState>,
+    ApiJson(input): ApiJson<SettingRequest>,
+) -> Result<()> {
+    write(&state, [(input.key, input.value)].into(), false).await
+}
+async fn encrypted(
+    State(state): State<AppState>,
+    ApiJson(input): ApiJson<EncryptedSettingRequest>,
+) -> Result<()> {
+    write(&state, [(input.key, input.value)].into(), true).await
+}
+async fn set_many(
+    State(state): State<AppState>,
+    ApiJson(input): ApiJson<MultipleSetRequest>,
+) -> Result<()> {
+    write(&state, input, false).await
+}
+
+pub async fn write(state: &AppState, mut values: SettingsMap, encrypted: bool) -> Result<()> {
+    // Serialize validation, commit and reactions so concurrent autosaves cannot
+    // validate incompatible snapshots or let an older reaction undo a newer write.
+    let guard = state.settings_lock.clone().lock_owned().await;
+    for key in values.keys() {
+        if !is_known_key(key) {
+            return Err(LingarrError::UnknownSetting(key.clone()).into());
+        }
+    }
+    if let Some(value) = values.get_mut(SERVICE_TYPE) {
+        *value = normalize_service_type(value);
+    }
+    if values.contains_key(REMOVE_LANGUAGE_TAG) || values.contains_key(TARGET_LANGUAGES) {
+        let remove = match values.get(REMOVE_LANGUAGE_TAG) {
+            Some(v) => v.clone(),
+            None => state
+                .settings
+                .get(REMOVE_LANGUAGE_TAG)
+                .await?
+                .unwrap_or_default(),
+        };
+        let targets = match values.get(TARGET_LANGUAGES) {
+            Some(v) => v.clone(),
+            None => state
+                .settings
+                .get(TARGET_LANGUAGES)
+                .await?
+                .unwrap_or_default(),
+        };
+        if remove == "true"
+            && serde_json::from_str::<Vec<serde_json::Value>>(&targets)
+                .map_or(true, |v| v.len() != 1)
+        {
+            return Err(invalid(
+                "Removing the language tag requires exactly one target language",
+            ));
+        }
+    }
+    let changes = if encrypted {
+        let mut changes = Vec::new();
+        for (key, value) in &values {
+            changes.extend(state.settings.set_encrypted(key, value).await?);
+        }
+        changes
+    } else {
+        state.settings.set_many(&values).await?
+    };
+    let state = state.clone();
+    tokio::spawn(async move {
+        let _guard = guard;
+        if let Err(error) = reactions(&state, &changes, &values, encrypted).await {
+            tracing::error!(%error, "Setting reaction failed");
+        }
+    });
+    Ok(())
+}
+fn publish(state: &AppState, key: &str, value: &str, secret: bool) {
+    // SettingUpdate.value is required by the frozen wire type. Redact secrets to
+    // an empty string, including keys written through /encrypted.
+    state.events.publish(Event::SettingUpdate(SettingUpdate {
+        key: key.into(),
+        value: if secret || ENCRYPTED_KEYS.contains(&key) {
+            String::new()
+        } else {
+            value.into()
+        },
+    }));
+}
+async fn derived(state: &AppState, key: &str, value: &str) -> lingarr_core::error::Result<()> {
+    if state.settings.set(key, value).await?.is_some() {
+        publish(state, key, value, false);
+    }
+    Ok(())
+}
+async fn reactions(
+    state: &AppState,
+    changes: &[SettingChanged],
+    values: &SettingsMap,
+    encrypted: bool,
+) -> lingarr_core::error::Result<()> {
+    let changed = |keys: &[&str]| changes.iter().any(|c| keys.contains(&c.key.as_str()));
+    for change in changes {
+        publish(state, &change.key, &values[&change.key], encrypted);
+    }
+    // Keep independent groups running even if one queue/DB operation fails.
+    for (url, key, completed, kind) in [
+        (
+            RADARR_URL,
+            RADARR_API_KEY,
+            RADARR_SETTINGS_COMPLETED,
+            JobKind::SyncMovie,
+        ),
+        (
+            SONARR_URL,
+            SONARR_API_KEY,
+            SONARR_SETTINGS_COMPLETED,
+            JobKind::SyncShow,
+        ),
+    ] {
+        if changed(&[url, key]) {
+            let result: lingarr_core::error::Result<()> = async {
+                if state
+                    .settings
+                    .get(url)
+                    .await?
+                    .is_some_and(|v| !v.is_empty())
+                    && state
+                        .settings
+                        .get_decrypted(key)
+                        .await?
+                        .is_some_and(|v| !v.is_empty())
+                {
+                    tracing::info!(
+                        integration = url,
+                        "Integration settings completed; scheduling sync"
+                    );
+                    // Completion is also signalled when credentials change on an
+                    // already configured integration (03 §setting-updates).
+                    state.settings.set(completed, "true").await?;
+                    publish(state, completed, "true", false);
+                    state
+                        .jobs
+                        .enqueue_at(
+                            kind.request(),
+                            chrono::Utc::now() + chrono::Duration::minutes(1),
+                        )
+                        .await?;
+                }
+                Ok(())
+            }
+            .await;
+            if let Err(error) = result {
+                tracing::error!(%error, integration = url, "Integration reaction failed");
+            }
+        }
+    }
+    if changed(&[
+        AUTOMATION_ENABLED,
+        TRANSLATION_SCHEDULE,
+        MAX_TRANSLATIONS_PER_RUN,
+    ]) {
+        let result: lingarr_core::error::Result<()> = async {
+            if state.settings.get_bool(AUTOMATION_ENABLED).await? {
+                let cron = state
+                    .settings
+                    .get(TRANSLATION_SCHEDULE)
+                    .await?
+                    .unwrap_or_default();
+                state
+                    .jobs
+                    .add_or_update_recurring(RecurringJobSpec::for_kind(
+                        JobKind::AutomatedTranslation,
+                        cron,
+                    ))
+                    .await?;
+            } else {
+                state
+                    .jobs
+                    .remove_recurring(JobKind::AutomatedTranslation.name())
+                    .await?;
+            }
+            Ok(())
+        }
+        .await;
+        if let Err(error) = result {
+            tracing::error!(%error, "Automation reaction failed");
+        }
+    }
+    if changed(&[SOURCE_LANGUAGES]) {
+        let result: lingarr_core::error::Result<()> = async {
+            use sea_orm::TransactionTrait;
+            let tx = state.db.begin().await.map_err(LingarrError::database)?;
+            movies::Entity::update_many()
+                .col_expr(
+                    movies::Column::MediaHash,
+                    sea_orm::sea_query::Expr::value(Option::<String>::None),
+                )
+                .exec(&tx)
+                .await
+                .map_err(LingarrError::database)?;
+            episodes::Entity::update_many()
+                .set(episodes::ActiveModel {
+                    media_hash: Set(None),
+                    ..Default::default()
+                })
+                .exec(&tx)
+                .await
+                .map_err(LingarrError::database)?;
+            tx.commit().await.map_err(LingarrError::database)?;
+            Ok(())
+        }
+        .await;
+        if let Err(error) = result {
+            tracing::error!(%error, "Source language reaction failed");
+        }
+    }
+    if changed(&[MOVIE_SCHEDULE, SHOW_SCHEDULE]) {
+        for (key, kind) in [
+            (MOVIE_SCHEDULE, JobKind::SyncMovie),
+            (SHOW_SCHEDULE, JobKind::SyncShow),
+        ] {
+            let result: lingarr_core::error::Result<()> = async {
+                state
+                    .jobs
+                    .add_or_update_recurring(RecurringJobSpec::for_kind(
+                        kind,
+                        state.settings.get(key).await?.unwrap_or_default(),
+                    ))
+                    .await
+            }
+            .await;
+            if let Err(error) = result {
+                tracing::error!(%error, "Sync schedule reaction failed");
+            }
+        }
+    }
+    if let Some(change) = changes.iter().find(|c| c.key == SERVICE_TYPE) {
+        let previous = parse_service_types(&change.previous)[0];
+        let current = parse_service_types(&values[SERVICE_TYPE])[0];
+        if current != previous && !current.supports_batch() {
+            derived(state, USE_BATCH_TRANSLATION, "false").await?;
+        }
+    }
+    if changed(&[USE_BATCH_TRANSLATION]) && state.settings.get_bool(USE_BATCH_TRANSLATION).await? {
+        derived(state, AI_CONTEXT_PROMPT_ENABLED, "false").await?;
+    }
+    Ok(())
+}

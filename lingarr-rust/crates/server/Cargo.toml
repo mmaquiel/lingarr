@@ -12,6 +12,19 @@ path = "src/main.rs"
 
 [dependencies]
 lingarr-core.workspace = true
+lingarr-types.workspace = true
+lingarr-jobs.workspace = true
+lingarr-providers.workspace = true
+axum-extra.workspace = true
+subtle.workspace = true
+pbkdf2.workspace = true
+sha2.workspace = true
+rand.workspace = true
+base64.workspace = true
+futures.workspace = true
+reqwest.workspace = true
+chrono.workspace = true
+serde.workspace = true
 lingarr-db.workspace = true
 sea-orm.workspace = true
 tokio.workspace = true
@@ -25,4 +38,5 @@ anyhow.workspace = true
 [dev-dependencies]
 lingarr-db = { workspace = true, features = ["testing"] }
 tempfile.workspace = true
-reqwest.workspace = true
+wiremock.workspace = true
+reqwest = { workspace = true, features = ["cookies"] }

@@ -26,6 +26,8 @@ pub struct RawEvent {
 struct Log {
     events: Vec<RawEvent>,
     last_arrival: Instant,
+    /// Hubs whose poll loop stopped, with the reason, not yet reported.
+    dead: Vec<String>,
 }
 
 /// Events from every hub connection, in arrival order.
@@ -37,6 +39,7 @@ impl EventLog {
         Self(Arc::new(Mutex::new(Log {
             events: Vec::new(),
             last_arrival: Instant::now(),
+            dead: Vec::new(),
         })))
     }
 
@@ -61,6 +64,19 @@ impl EventLog {
 
     pub fn last_arrival(&self) -> Instant {
         self.lock().last_arrival
+    }
+
+    /// Records that `hub` stopped receiving events.
+    fn mark_dead(&self, hub: &str, reason: String) {
+        tracing::error!(hub, reason, "hub events stop");
+        self.lock()
+            .dead
+            .push(format!("{hub} hub: {reason}; later events are missing"));
+    }
+
+    /// Hubs that died since the last call.
+    pub fn take_dead(&self) -> Vec<String> {
+        std::mem::take(&mut self.lock().dead)
     }
 }
 
@@ -188,25 +204,25 @@ async fn poll_loop(
         let response = match http.get(&url).send().await {
             Ok(response) => response,
             Err(error) => {
-                tracing::error!(hub, %error, "poll failed; hub events stop");
+                log.mark_dead(hub, format!("poll failed: {error}"));
                 return;
             }
         };
         match response.status().as_u16() {
             200 => {}
             204 => {
-                tracing::warn!(hub, "server closed the hub connection");
+                log.mark_dead(hub, "server closed the connection".to_owned());
                 return;
             }
             status => {
-                tracing::error!(hub, status, "poll failed; hub events stop");
+                log.mark_dead(hub, format!("poll failed with {status}"));
                 return;
             }
         }
         let body = match response.text().await {
             Ok(body) => body,
             Err(error) => {
-                tracing::error!(hub, %error, "poll body failed; hub events stop");
+                log.mark_dead(hub, format!("poll body failed: {error}"));
                 return;
             }
         };
@@ -241,7 +257,7 @@ async fn poll_loop(
                     });
                 }
                 Some(7) => {
-                    tracing::warn!(hub, %message, "server sent close");
+                    log.mark_dead(hub, format!("server sent close {message}"));
                     return;
                 }
                 Some(_) => {}

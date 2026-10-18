@@ -26,7 +26,8 @@ What it does:
 4. Subscribes to the three SignalR hubs over long polling, runs the scenarios and writes
    `NN-*.json`. It always kills the child.
 
-The recorder exits with status 1 if any step returned an unexpected status or a wait timed out.
+The recorder exits with status 1 if any step returned an unexpected status, a wait timed out or
+a hub connection stopped polling (its later events would be missing).
 The files are still written in that case. Two runs produce byte-identical files; check with
 `git diff --exit-code tests/contract/fixtures`. A full run takes about 5 minutes, mostly waiting
 for Hangfire, which polls queues every 15 s and starts the setting-triggered syncs one minute later.
@@ -109,7 +110,7 @@ allow these differences instead of failing.
 
 | Where | Recorded .NET behaviour | Rust (decision) |
 |---|---|---|
-| `01` signup after onboarding (`second`) | 200, anonymous | 403 or 401: anonymous only until onboarding (09 Q2) |
+| `01` anonymous signup after onboarding (`stray`, the step before the last login; nothing depends on it) | 200, sets a cookie | 403 or 401, no cookie: anonymous only until onboarding (09 Q2) |
 | `01` `apikey/generate` after onboarding | anonymous | requires credentials after onboarding (09 Q2) |
 | `01` login after `PUT users/{id}` with a password | 401 (hash scheme mismatch) | 200 (09 Q1) |
 | `02` `multiple/set` with two targets + `remove_language_tag=true` | 200 | 400 `{message}` (09 Q37) |
@@ -119,6 +120,8 @@ allow these differences instead of failing.
 | `04`–`07` 400s from model binding | ASP.NET ProblemDetails (`type,title,status,errors,traceId`) | any 400 with a JSON body |
 | `02` setting endpoints | `GET /setting/{key}` is `text/plain`; 400 bodies are plain strings | may answer `{message}` JSON |
 | `04`/`05` media lists | each `images[]` item embeds its parent `movie` (without images) | children do not embed parents (02 §Media) |
+| `04`/`05` movie lists | the Radarr movie without a file is never synced, so `totalCount` excludes it | counted in `totalCount`, dropped only from `items` (02 §Media) |
+| `04`/`05` show lists | a show's `path` is the raw Sonarr path; season and episode paths are mapped | the show path is mapped too (05 §1) |
 | `04`/`05` `dateAdded` | local-kind timestamps without `Z` (`2021-03-04T05:06:07`) | UTC with `Z` (f1-types) |
 | `06` `job/start` with an unknown `jobName` | 200 (Hangfire ignores it) | 200 or 404 |
 | `06` `job/automation` with automation off | only `JobStateUpdated Processing`, no final state | `Processing` + exactly one final state (09 Q40) |

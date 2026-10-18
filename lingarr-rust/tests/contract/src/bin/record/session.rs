@@ -361,6 +361,9 @@ impl Call<'_> {
             }
             tokio::time::sleep(quiet - since).await;
         }
+        for dead in session.events.take_dead() {
+            session.warn(format!("{method} {path}: {dead}"));
+        }
 
         let mut events = session.events_since(start, after_step);
         for event in &mut events {

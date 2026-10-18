@@ -11,8 +11,8 @@
 //! - `LINGARR_CONTRACT_SKIP_BUILD=1`: use the existing Release build;
 //! - `RUST_LOG`: log filter (default `info`).
 //!
-//! The process exits with status 1 when any step returned an unexpected status or a wait timed
-//! out (the fixtures are still written, so they can be inspected).
+//! The process exits with status 1 when any step returned an unexpected status, a wait timed
+//! out or a hub connection died (the fixtures are still written, so they can be inspected).
 
 mod app;
 mod scenarios;
@@ -96,8 +96,11 @@ async fn record(app: &DotnetApp, env: &Env) -> Result<Vec<String>> {
         .with(env.sonarr.base_url(), normalize::SONARR)
         .with(env.openai.base_url(), normalize::OPENAI)
         .with(app.base_url.clone(), normalize::SERVER);
-    let mut session = Session::new(app.base_url.clone(), normalizer, events)?;
+    let mut session = Session::new(app.base_url.clone(), normalizer, events.clone())?;
     scenarios::run(&mut session, env).await?;
+    for dead in events.take_dead() {
+        session.warn(dead);
+    }
     session.finish();
     drop(hubs);
     write_fixtures(&session)?;

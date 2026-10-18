@@ -210,9 +210,8 @@ async fn onboarding_auth(s: &mut Session) -> Result<()> {
         .send()
         .await?;
     s.post("/api/auth/signup")
-        .anon()
         .json(json!({"username": "second", "password": "pass2"}))
-        .note("still anonymous after onboarding (09 Q2: .NET-only); signs in as the new user")
+        .note("authenticated (allowed by 09 Q2); signs in as the new user")
         .expect(200)
         .send()
         .await?;
@@ -283,6 +282,50 @@ async fn onboarding_auth(s: &mut Session) -> Result<()> {
     s.get("/api/auth/users")
         .auth(Auth::ApiKey)
         .note("the regenerated key works")
+        .expect(200)
+        .send()
+        .await?;
+    s.post("/api/setting")
+        .json(json!({"key": "auth_enabled", "value": "false"}))
+        .note("disable auth")
+        .expect(200)
+        .send()
+        .await?;
+    s.get("/api/auth/authenticated")
+        .anon()
+        .note("auth disabled → authType disabled")
+        .expect(200)
+        .send()
+        .await?;
+    s.get("/api/setting/theme")
+        .anon()
+        .note("auth disabled: protected route without credentials → 200")
+        .expect(200)
+        .send()
+        .await?;
+    s.post("/api/setting")
+        .json(json!({"key": "auth_enabled", "value": "true"}))
+        .note("re-enable auth")
+        .expect(200)
+        .send()
+        .await?;
+    s.get("/api/setting/theme")
+        .anon()
+        .note("auth enabled again → 401")
+        .expect(401)
+        .send()
+        .await?;
+    s.post("/api/auth/signup")
+        .anon()
+        .json(json!({"username": "stray", "password": "stray1"}))
+        .note("anonymous after onboarding (09 Q2: .NET-only); nothing later depends on it")
+        .expect(200)
+        .send()
+        .await?;
+    s.post("/api/auth/login")
+        .anon()
+        .json(json!({"username": USER, "password": PASSWORD}))
+        .note("back to the admin session whatever the signup did")
         .expect(200)
         .send()
         .await?;

@@ -124,3 +124,29 @@ None to other crates.
   each citing the spec it serves.
 - `./ci.sh --quick -p lingarr-contract` passes (fmt, clippy `-D warnings`, tests).
 - The recorder was run twice, and `git diff --exit-code tests/contract/fixtures` was clean.
+
+## Review fixes
+
+Rebased onto `rust-migration` (its `.gitignore` fix covers the review's nit; `Cargo.lock` taken
+from the base and updated by cargo).
+
+- **Second user (blocking).** `01` now creates `second` with the admin cookie, which both .NET
+  and 09 Q2 allow, so the `GET /users`, `PUT /users/{id}`, login and `DELETE` steps that follow
+  replay on a server that follows 09 Q2. The anonymous post-onboarding signup is a separate step
+  (`stray`) near the end of `01`. A login as `admin` follows it, so the session cookie is the same
+  whatever that signup answers, and nothing reads the user list after it. Its README allow-list row
+  is updated.
+- **Allow-list.** `fixtures/README.md` has the two missing rows: a movie without a file is
+  missing from `totalCount` (02 §Media), and a show's `path` is unmapped (05 §1).
+- **Auth disabled.** `01` sets `auth_enabled` to `"false"`, calls `GET /authenticated` and
+  `GET /setting/theme` anonymously (200 `{authenticated:true, authType:"disabled"}` and 200),
+  sets it back to `"true"`, and checks that the same anonymous call is 401 again (02
+  §Authorization model step 3, §Auth `/authenticated`). .NET sends no `SettingUpdate` for
+  `auth_enabled`.
+- **Dead hub.** When a hub's poll loop stops (request error, non-200, 204, body error or a close
+  frame), it now records the reason in the shared `EventLog`. The next step, or the end of the
+  run, turns that into a session warning, so the recorder exits 1. Aborting the connections at
+  shutdown doesn't trigger it.
+
+Re-recorded twice: only `01` changed, and the two runs were byte-identical
+(`git diff --exit-code tests/contract/fixtures`). `./ci.sh --quick -p lingarr-contract` passes.

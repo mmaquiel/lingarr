@@ -408,12 +408,13 @@
       }
     },
     {
-      "note": "still anonymous after onboarding (09 Q2: .NET-only); signs in as the new user",
+      "note": "authenticated (allowed by 09 Q2); signs in as the new user",
       "request": {
         "method": "POST",
         "path": "/api/auth/signup",
         "headers": {
-          "content-type": "application/json"
+          "content-type": "application/json",
+          "cookie": "<cookie>"
         },
         "body": {
           "password": "pass2",
@@ -694,6 +695,129 @@
             "username": "admin"
           }
         ]
+      }
+    },
+    {
+      "note": "disable auth",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "key": "auth_enabled",
+          "value": "false"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "note": "auth disabled → authType disabled",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/authenticated"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "authType": "disabled",
+          "authenticated": true,
+          "requiresOnboarding": false
+        }
+      }
+    },
+    {
+      "note": "auth disabled: protected route without credentials → 200",
+      "request": {
+        "method": "GET",
+        "path": "/api/setting/theme"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/plain",
+        "body": "lingarr"
+      }
+    },
+    {
+      "note": "re-enable auth",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "key": "auth_enabled",
+          "value": "true"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "note": "auth enabled again → 401",
+      "request": {
+        "method": "GET",
+        "path": "/api/setting/theme"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "authenticated": false,
+          "message": "Authentication required"
+        }
+      }
+    },
+    {
+      "note": "anonymous after onboarding (09 Q2: .NET-only); nothing later depends on it",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/signup",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "password": "stray1",
+          "username": "stray"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "set-cookie": "<cookie>"
+        },
+        "body": null
+      }
+    },
+    {
+      "note": "back to the admin session whatever the signup did",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "password": "secret1",
+          "username": "admin"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "set-cookie": "<cookie>"
+        },
+        "body": null
       }
     }
   ],

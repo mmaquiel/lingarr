@@ -1,1 +1,3 @@
-fn main() {}
+fn main() {
+    lingarr_web::start();
+}

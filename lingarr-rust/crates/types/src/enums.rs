@@ -71,7 +71,10 @@ impl<'de> Deserialize<'de> for MediaType {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+/// Ordered best to worst (`Exact < … < NeutralEquivalent`), so candidates can be sorted by tier (05 §7.6).
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
+)]
 #[repr(i32)]
 pub enum MatchTier {
     #[default]

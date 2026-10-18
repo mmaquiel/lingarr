@@ -42,7 +42,9 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 36 | w1-http | fix | claude | wQ | done, merged (Wave 1 complete) |
 | 37 | w2-media | impl | codex | wS | done |
 | 38 | w2-web-media | impl | claude | wT | running (planned Codex; swapped for the even split) |
-| 39 | w2-web-translations | impl | claude | wV | running (planned Codex; swapped for the even split) |
+| 39 | w2-web-translations | impl | claude | wV | done (planned Codex; swapped for the even split) |
 | 40 | c2-replay | impl | codex | wW | running |
 | 41 | w2-media | review | claude | wS | changes-required (extraction timeout, prune on dangling symlink, 1 nit) |
-| 42 | w2-media | fix | codex | wS | running |
+| 42 | w2-media | fix | codex | wS | done, merged |
+| 43 | w2-web-translations | review | codex | wV | running |
+| 44 | w2-pipeline | impl | codex | — | running (planned Claude; Claude 5h quota at 64 %) |

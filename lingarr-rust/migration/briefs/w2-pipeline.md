@@ -1,8 +1,8 @@
 # w2-pipeline: translation requests, translation job, content translation, statistics
 
-Agent kind: claude      Crate you own: `crates/translation` (package `lingarr-translation`)      Base branch: rust-migration
+Agent kind: codex      Crate you own: `crates/translation` (package `lingarr-translation`)      Base branch: rust-migration
 
-Your working directory is the project root `lingarr-rust/` of your own git worktree. Stay there (don't `cd` into a crate): the permission rules are relative to it. Commit on your branch (`rm/w2-pipeline`) with conventional-commit messages. Don't push.
+Your working directory is the project root `lingarr-rust/` of your own git worktree. Stay there (don't `cd` into a crate). Commit on your branch (`rm/w2-pipeline`) with conventional-commit messages. Don't push.
 
 This is the core of Lingarr. W2-automation (media processor, automated translation, webhooks, sync/cleanup/statistics jobs) and W2-api (routes, startup recovery) come after you and call your API, so make it clear, documented and stable. They also live in `crates/translation` (W2-automation) or `crates/server` (W2-api): leave a module layout that W2-automation can add `automation/`, `webhooks/` etc. to.
 

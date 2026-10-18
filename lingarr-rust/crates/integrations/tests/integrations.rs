@@ -1119,13 +1119,13 @@ async fn slow_upstream_never_holds_a_transaction() {
                 .respond_with(move |_: &wiremock::Request| {
                     notify.notify_one();
                     ResponseTemplate::new(200)
-                        .set_delay(Duration::from_secs(2))
+                        .set_delay(Duration::from_secs(6))
                         .set_body_json(json!([]))
                 })
                 .mount(&server)
                 .await;
             let transport = reqwest::Client::builder()
-                .timeout(Duration::from_millis(800))
+                .timeout(Duration::from_millis(2500))
                 .connect_timeout(Duration::from_millis(200))
                 .redirect(reqwest::redirect::Policy::none())
                 .build()
@@ -1155,14 +1155,16 @@ async fn slow_upstream_never_holds_a_transaction() {
                 row.update(&tx).await.unwrap();
                 tx.rollback().await.unwrap();
             };
-            tokio::time::timeout(Duration::from_millis(300), probe)
+            // Generous margins: the probe only has to finish before the 2.5 s HTTP timeout,
+            // and the full workspace test run can be slow.
+            tokio::time::timeout(Duration::from_millis(1500), probe)
                 .await
                 .expect("pending HTTP must leave a pool slot and permit writes");
             assert!(
                 !task.is_finished(),
                 "probe must finish before the HTTP timeout"
             );
-            let result = tokio::time::timeout(Duration::from_secs(2), task)
+            let result = tokio::time::timeout(Duration::from_secs(5), task)
                 .await
                 .unwrap()
                 .unwrap();

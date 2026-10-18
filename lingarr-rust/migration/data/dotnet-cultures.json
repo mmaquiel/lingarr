@@ -1,0 +1,8501 @@
+{
+ "icu": "10.0.7",
+ "cultures": [
+  {
+   "name": "af",
+   "englishName": "Afrikaans",
+   "twoLetter": "af",
+   "threeLetter": "afr",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "af-NA",
+   "englishName": "Afrikaans (Namibia)",
+   "twoLetter": "af",
+   "threeLetter": "afr",
+   "parent": "af",
+   "isNeutral": false
+  },
+  {
+   "name": "af-ZA",
+   "englishName": "Afrikaans (South Africa)",
+   "twoLetter": "af",
+   "threeLetter": "afr",
+   "parent": "af",
+   "isNeutral": false
+  },
+  {
+   "name": "agq",
+   "englishName": "Aghem",
+   "twoLetter": "agq",
+   "threeLetter": "agq",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "agq-CM",
+   "englishName": "Aghem (Cameroon)",
+   "twoLetter": "agq",
+   "threeLetter": "agq",
+   "parent": "agq",
+   "isNeutral": false
+  },
+  {
+   "name": "ain",
+   "englishName": "Ainu",
+   "twoLetter": "ain",
+   "threeLetter": "ain",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ain-JP",
+   "englishName": "Ainu (Japan)",
+   "twoLetter": "ain",
+   "threeLetter": "ain",
+   "parent": "ain",
+   "isNeutral": false
+  },
+  {
+   "name": "ak",
+   "englishName": "Akan",
+   "twoLetter": "ak",
+   "threeLetter": "aka",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ak-GH",
+   "englishName": "Akan (Ghana)",
+   "twoLetter": "ak",
+   "threeLetter": "aka",
+   "parent": "ak",
+   "isNeutral": false
+  },
+  {
+   "name": "am",
+   "englishName": "Amharic",
+   "twoLetter": "am",
+   "threeLetter": "amh",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "am-ET",
+   "englishName": "Amharic (Ethiopia)",
+   "twoLetter": "am",
+   "threeLetter": "amh",
+   "parent": "am",
+   "isNeutral": false
+  },
+  {
+   "name": "apw",
+   "englishName": "Apache, Western",
+   "twoLetter": "apw",
+   "threeLetter": "apw",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "apw-US",
+   "englishName": "Apache, Western (United States)",
+   "twoLetter": "apw",
+   "threeLetter": "apw",
+   "parent": "apw",
+   "isNeutral": false
+  },
+  {
+   "name": "ar",
+   "englishName": "Arabic",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ar-001",
+   "englishName": "Arabic (world)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-AE",
+   "englishName": "Arabic (United Arab Emirates)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-BH",
+   "englishName": "Arabic (Bahrain)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-DJ",
+   "englishName": "Arabic (Djibouti)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-DZ",
+   "englishName": "Arabic (Algeria)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-EG",
+   "englishName": "Arabic (Egypt)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-EH",
+   "englishName": "Arabic (Western Sahara)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-ER",
+   "englishName": "Arabic (Eritrea)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-IL",
+   "englishName": "Arabic (Israel)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-IQ",
+   "englishName": "Arabic (Iraq)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-JO",
+   "englishName": "Arabic (Jordan)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-KM",
+   "englishName": "Arabic (Comoros)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-KW",
+   "englishName": "Arabic (Kuwait)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-LB",
+   "englishName": "Arabic (Lebanon)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-LY",
+   "englishName": "Arabic (Libya)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-MA",
+   "englishName": "Arabic (Morocco)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-MR",
+   "englishName": "Arabic (Mauritania)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-OM",
+   "englishName": "Arabic (Oman)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-PS",
+   "englishName": "Arabic (Palestinian Territories)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-QA",
+   "englishName": "Arabic (Qatar)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-SA",
+   "englishName": "Arabic (Saudi Arabia)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-SD",
+   "englishName": "Arabic (Sudan)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-SO",
+   "englishName": "Arabic (Somalia)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-SS",
+   "englishName": "Arabic (South Sudan)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-SY",
+   "englishName": "Arabic (Syria)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-TD",
+   "englishName": "Arabic (Chad)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-TN",
+   "englishName": "Arabic (Tunisia)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "ar-YE",
+   "englishName": "Arabic (Yemen)",
+   "twoLetter": "ar",
+   "threeLetter": "ara",
+   "parent": "ar",
+   "isNeutral": false
+  },
+  {
+   "name": "arn",
+   "englishName": "Mapuche",
+   "twoLetter": "arn",
+   "threeLetter": "arn",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "arn-CL",
+   "englishName": "Mapuche (Chile)",
+   "twoLetter": "arn",
+   "threeLetter": "arn",
+   "parent": "arn",
+   "isNeutral": false
+  },
+  {
+   "name": "as",
+   "englishName": "Assamese",
+   "twoLetter": "as",
+   "threeLetter": "asm",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "as-IN",
+   "englishName": "Assamese (India)",
+   "twoLetter": "as",
+   "threeLetter": "asm",
+   "parent": "as",
+   "isNeutral": false
+  },
+  {
+   "name": "asa",
+   "englishName": "Asu",
+   "twoLetter": "asa",
+   "threeLetter": "asa",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "asa-TZ",
+   "englishName": "Asu (Tanzania)",
+   "twoLetter": "asa",
+   "threeLetter": "asa",
+   "parent": "asa",
+   "isNeutral": false
+  },
+  {
+   "name": "ast",
+   "englishName": "Asturian",
+   "twoLetter": "ast",
+   "threeLetter": "ast",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ast-ES",
+   "englishName": "Asturian (Spain)",
+   "twoLetter": "ast",
+   "threeLetter": "ast",
+   "parent": "ast",
+   "isNeutral": false
+  },
+  {
+   "name": "az",
+   "englishName": "Azerbaijani",
+   "twoLetter": "az",
+   "threeLetter": "aze",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "az-Cyrl",
+   "englishName": "Azerbaijani (Cyrillic)",
+   "twoLetter": "az",
+   "threeLetter": "aze",
+   "parent": "az",
+   "isNeutral": true
+  },
+  {
+   "name": "az-Cyrl-AZ",
+   "englishName": "Azerbaijani (Cyrillic, Azerbaijan)",
+   "twoLetter": "az",
+   "threeLetter": "aze",
+   "parent": "az-Cyrl",
+   "isNeutral": false
+  },
+  {
+   "name": "az-Latn",
+   "englishName": "Azerbaijani (Latin)",
+   "twoLetter": "az",
+   "threeLetter": "aze",
+   "parent": "az",
+   "isNeutral": true
+  },
+  {
+   "name": "az-Latn-AZ",
+   "englishName": "Azerbaijani (Latin, Azerbaijan)",
+   "twoLetter": "az",
+   "threeLetter": "aze",
+   "parent": "az-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ba",
+   "englishName": "Bashkir",
+   "twoLetter": "ba",
+   "threeLetter": "bak",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ba-RU",
+   "englishName": "Bashkir (Russia)",
+   "twoLetter": "ba",
+   "threeLetter": "bak",
+   "parent": "ba",
+   "isNeutral": false
+  },
+  {
+   "name": "bas",
+   "englishName": "Basaa",
+   "twoLetter": "bas",
+   "threeLetter": "bas",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "bas-CM",
+   "englishName": "Basaa (Cameroon)",
+   "twoLetter": "bas",
+   "threeLetter": "bas",
+   "parent": "bas",
+   "isNeutral": false
+  },
+  {
+   "name": "be",
+   "englishName": "Belarusian",
+   "twoLetter": "be",
+   "threeLetter": "bel",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "be-BY",
+   "englishName": "Belarusian (Belarus)",
+   "twoLetter": "be",
+   "threeLetter": "bel",
+   "parent": "be",
+   "isNeutral": false
+  },
+  {
+   "name": "bem",
+   "englishName": "Bemba",
+   "twoLetter": "bem",
+   "threeLetter": "bem",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "bem-ZM",
+   "englishName": "Bemba (Zambia)",
+   "twoLetter": "bem",
+   "threeLetter": "bem",
+   "parent": "bem",
+   "isNeutral": false
+  },
+  {
+   "name": "ber",
+   "englishName": "Amazigh",
+   "twoLetter": "ber",
+   "threeLetter": "ber",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ber-Latn",
+   "englishName": "Amazigh (Latin)",
+   "twoLetter": "ber",
+   "threeLetter": "ber",
+   "parent": "ber",
+   "isNeutral": true
+  },
+  {
+   "name": "ber-Latn-MA",
+   "englishName": "Amazigh (Latin, Morocco)",
+   "twoLetter": "ber",
+   "threeLetter": "ber",
+   "parent": "ber-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ber-Tfng",
+   "englishName": "Amazigh (Tifinagh)",
+   "twoLetter": "ber",
+   "threeLetter": "ber",
+   "parent": "ber",
+   "isNeutral": true
+  },
+  {
+   "name": "ber-Tfng-MA",
+   "englishName": "Amazigh (Tifinagh, Morocco)",
+   "twoLetter": "ber",
+   "threeLetter": "ber",
+   "parent": "ber-Tfng",
+   "isNeutral": false
+  },
+  {
+   "name": "bez",
+   "englishName": "Bena",
+   "twoLetter": "bez",
+   "threeLetter": "bez",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "bez-TZ",
+   "englishName": "Bena (Tanzania)",
+   "twoLetter": "bez",
+   "threeLetter": "bez",
+   "parent": "bez",
+   "isNeutral": false
+  },
+  {
+   "name": "bg",
+   "englishName": "Bulgarian",
+   "twoLetter": "bg",
+   "threeLetter": "bul",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "bg-BG",
+   "englishName": "Bulgarian (Bulgaria)",
+   "twoLetter": "bg",
+   "threeLetter": "bul",
+   "parent": "bg",
+   "isNeutral": false
+  },
+  {
+   "name": "bgc",
+   "englishName": "Haryanvi",
+   "twoLetter": "bgc",
+   "threeLetter": "bgc",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "bgc-IN",
+   "englishName": "Haryanvi (India)",
+   "twoLetter": "bgc",
+   "threeLetter": "bgc",
+   "parent": "bgc",
+   "isNeutral": false
+  },
+  {
+   "name": "bho",
+   "englishName": "Bhojpuri",
+   "twoLetter": "bho",
+   "threeLetter": "bho",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "bho-IN",
+   "englishName": "Bhojpuri (India)",
+   "twoLetter": "bho",
+   "threeLetter": "bho",
+   "parent": "bho",
+   "isNeutral": false
+  },
+  {
+   "name": "blo",
+   "englishName": "Anii",
+   "twoLetter": "blo",
+   "threeLetter": "blo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "blo-BJ",
+   "englishName": "Anii (Benin)",
+   "twoLetter": "blo",
+   "threeLetter": "blo",
+   "parent": "blo",
+   "isNeutral": false
+  },
+  {
+   "name": "bm",
+   "englishName": "Bambara",
+   "twoLetter": "bm",
+   "threeLetter": "bam",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "bm-ML",
+   "englishName": "Bambara (Mali)",
+   "twoLetter": "bm",
+   "threeLetter": "bam",
+   "parent": "bm",
+   "isNeutral": false
+  },
+  {
+   "name": "bn",
+   "englishName": "Bangla",
+   "twoLetter": "bn",
+   "threeLetter": "ben",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "bn-BD",
+   "englishName": "Bangla (Bangladesh)",
+   "twoLetter": "bn",
+   "threeLetter": "ben",
+   "parent": "bn",
+   "isNeutral": false
+  },
+  {
+   "name": "bn-IN",
+   "englishName": "Bangla (India)",
+   "twoLetter": "bn",
+   "threeLetter": "ben",
+   "parent": "bn",
+   "isNeutral": false
+  },
+  {
+   "name": "bo",
+   "englishName": "Tibetan",
+   "twoLetter": "bo",
+   "threeLetter": "bod",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "bo-CN",
+   "englishName": "Tibetan (China mainland)",
+   "twoLetter": "bo",
+   "threeLetter": "bod",
+   "parent": "bo",
+   "isNeutral": false
+  },
+  {
+   "name": "bo-IN",
+   "englishName": "Tibetan (India)",
+   "twoLetter": "bo",
+   "threeLetter": "bod",
+   "parent": "bo",
+   "isNeutral": false
+  },
+  {
+   "name": "br",
+   "englishName": "Breton",
+   "twoLetter": "br",
+   "threeLetter": "bre",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "br-FR",
+   "englishName": "Breton (France)",
+   "twoLetter": "br",
+   "threeLetter": "bre",
+   "parent": "br",
+   "isNeutral": false
+  },
+  {
+   "name": "brx",
+   "englishName": "Bodo",
+   "twoLetter": "brx",
+   "threeLetter": "brx",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "brx-IN",
+   "englishName": "Bodo (India)",
+   "twoLetter": "brx",
+   "threeLetter": "brx",
+   "parent": "brx",
+   "isNeutral": false
+  },
+  {
+   "name": "bs",
+   "englishName": "Bosnian",
+   "twoLetter": "bs",
+   "threeLetter": "bos",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "bs-Cyrl",
+   "englishName": "Bosnian (Cyrillic)",
+   "twoLetter": "bs",
+   "threeLetter": "bos",
+   "parent": "bs",
+   "isNeutral": true
+  },
+  {
+   "name": "bs-Cyrl-BA",
+   "englishName": "Bosnian (Cyrillic, Bosnia & Herzegovina)",
+   "twoLetter": "bs",
+   "threeLetter": "bos",
+   "parent": "bs-Cyrl",
+   "isNeutral": false
+  },
+  {
+   "name": "bs-Latn",
+   "englishName": "Bosnian (Latin)",
+   "twoLetter": "bs",
+   "threeLetter": "bos",
+   "parent": "bs",
+   "isNeutral": true
+  },
+  {
+   "name": "bs-Latn-BA",
+   "englishName": "Bosnian (Latin, Bosnia & Herzegovina)",
+   "twoLetter": "bs",
+   "threeLetter": "bos",
+   "parent": "bs-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "bua",
+   "englishName": "Buriat",
+   "twoLetter": "bua",
+   "threeLetter": "bua",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "bua-RU",
+   "englishName": "Buriat (Russia)",
+   "twoLetter": "bua",
+   "threeLetter": "bua",
+   "parent": "bua",
+   "isNeutral": false
+  },
+  {
+   "name": "byn",
+   "englishName": "Blin",
+   "twoLetter": "byn",
+   "threeLetter": "byn",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "byn-ER",
+   "englishName": "Blin (Eritrea)",
+   "twoLetter": "byn",
+   "threeLetter": "byn",
+   "parent": "byn",
+   "isNeutral": false
+  },
+  {
+   "name": "ca",
+   "englishName": "Catalan",
+   "twoLetter": "ca",
+   "threeLetter": "cat",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ca-AD",
+   "englishName": "Catalan (Andorra)",
+   "twoLetter": "ca",
+   "threeLetter": "cat",
+   "parent": "ca",
+   "isNeutral": false
+  },
+  {
+   "name": "ca-ES",
+   "englishName": "Catalan (Spain)",
+   "twoLetter": "ca",
+   "threeLetter": "cat",
+   "parent": "ca",
+   "isNeutral": false
+  },
+  {
+   "name": "ca-FR",
+   "englishName": "Catalan (France)",
+   "twoLetter": "ca",
+   "threeLetter": "cat",
+   "parent": "ca",
+   "isNeutral": false
+  },
+  {
+   "name": "ca-IT",
+   "englishName": "Catalan (Italy)",
+   "twoLetter": "ca",
+   "threeLetter": "cat",
+   "parent": "ca",
+   "isNeutral": false
+  },
+  {
+   "name": "ccp",
+   "englishName": "Chakma",
+   "twoLetter": "ccp",
+   "threeLetter": "ccp",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ccp-BD",
+   "englishName": "Chakma (Bangladesh)",
+   "twoLetter": "ccp",
+   "threeLetter": "ccp",
+   "parent": "ccp",
+   "isNeutral": false
+  },
+  {
+   "name": "ccp-IN",
+   "englishName": "Chakma (India)",
+   "twoLetter": "ccp",
+   "threeLetter": "ccp",
+   "parent": "ccp",
+   "isNeutral": false
+  },
+  {
+   "name": "ce",
+   "englishName": "Chechen",
+   "twoLetter": "ce",
+   "threeLetter": "che",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ce-RU",
+   "englishName": "Chechen (Russia)",
+   "twoLetter": "ce",
+   "threeLetter": "che",
+   "parent": "ce",
+   "isNeutral": false
+  },
+  {
+   "name": "ceb",
+   "englishName": "Cebuano",
+   "twoLetter": "ceb",
+   "threeLetter": "ceb",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ceb-PH",
+   "englishName": "Cebuano (Philippines)",
+   "twoLetter": "ceb",
+   "threeLetter": "ceb",
+   "parent": "ceb",
+   "isNeutral": false
+  },
+  {
+   "name": "cgg",
+   "englishName": "Chiga",
+   "twoLetter": "cgg",
+   "threeLetter": "cgg",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "cgg-UG",
+   "englishName": "Chiga (Uganda)",
+   "twoLetter": "cgg",
+   "threeLetter": "cgg",
+   "parent": "cgg",
+   "isNeutral": false
+  },
+  {
+   "name": "cho",
+   "englishName": "Choctaw",
+   "twoLetter": "cho",
+   "threeLetter": "cho",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "cho-US",
+   "englishName": "Choctaw (United States)",
+   "twoLetter": "cho",
+   "threeLetter": "cho",
+   "parent": "cho",
+   "isNeutral": false
+  },
+  {
+   "name": "chr",
+   "englishName": "Cherokee",
+   "twoLetter": "chr",
+   "threeLetter": "chr",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "chr-US",
+   "englishName": "Cherokee (United States)",
+   "twoLetter": "chr",
+   "threeLetter": "chr",
+   "parent": "chr",
+   "isNeutral": false
+  },
+  {
+   "name": "cic",
+   "englishName": "Chickasaw",
+   "twoLetter": "cic",
+   "threeLetter": "cic",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "cic-US",
+   "englishName": "Chickasaw (United States)",
+   "twoLetter": "cic",
+   "threeLetter": "cic",
+   "parent": "cic",
+   "isNeutral": false
+  },
+  {
+   "name": "ckb",
+   "englishName": "Kurdish, Sorani",
+   "twoLetter": "ckb",
+   "threeLetter": "ckb",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ckb-IQ",
+   "englishName": "Kurdish, Sorani (Iraq)",
+   "twoLetter": "ckb",
+   "threeLetter": "ckb",
+   "parent": "ckb",
+   "isNeutral": false
+  },
+  {
+   "name": "ckb-IR",
+   "englishName": "Kurdish, Sorani (Iran)",
+   "twoLetter": "ckb",
+   "threeLetter": "ckb",
+   "parent": "ckb",
+   "isNeutral": false
+  },
+  {
+   "name": "co",
+   "englishName": "Corsican",
+   "twoLetter": "co",
+   "threeLetter": "cos",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "co-FR",
+   "englishName": "Corsican (France)",
+   "twoLetter": "co",
+   "threeLetter": "cos",
+   "parent": "co",
+   "isNeutral": false
+  },
+  {
+   "name": "cs",
+   "englishName": "Czech",
+   "twoLetter": "cs",
+   "threeLetter": "ces",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "cs-CZ",
+   "englishName": "Czech (Czechia)",
+   "twoLetter": "cs",
+   "threeLetter": "ces",
+   "parent": "cs",
+   "isNeutral": false
+  },
+  {
+   "name": "cst",
+   "englishName": "Chochenyo",
+   "twoLetter": "cst",
+   "threeLetter": "cst",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "csw",
+   "englishName": "Swampy Cree",
+   "twoLetter": "csw",
+   "threeLetter": "csw",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "csw-CA",
+   "englishName": "Swampy Cree (Canada)",
+   "twoLetter": "csw",
+   "threeLetter": "csw",
+   "parent": "csw",
+   "isNeutral": false
+  },
+  {
+   "name": "cv",
+   "englishName": "Chuvash",
+   "twoLetter": "cv",
+   "threeLetter": "chv",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "cv-RU",
+   "englishName": "Chuvash (Russia)",
+   "twoLetter": "cv",
+   "threeLetter": "chv",
+   "parent": "cv",
+   "isNeutral": false
+  },
+  {
+   "name": "cy",
+   "englishName": "Welsh",
+   "twoLetter": "cy",
+   "threeLetter": "cym",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "cy-GB",
+   "englishName": "Welsh (United Kingdom)",
+   "twoLetter": "cy",
+   "threeLetter": "cym",
+   "parent": "cy",
+   "isNeutral": false
+  },
+  {
+   "name": "da",
+   "englishName": "Danish",
+   "twoLetter": "da",
+   "threeLetter": "dan",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "da-DK",
+   "englishName": "Danish (Denmark)",
+   "twoLetter": "da",
+   "threeLetter": "dan",
+   "parent": "da",
+   "isNeutral": false
+  },
+  {
+   "name": "da-GL",
+   "englishName": "Danish (Greenland)",
+   "twoLetter": "da",
+   "threeLetter": "dan",
+   "parent": "da",
+   "isNeutral": false
+  },
+  {
+   "name": "dav",
+   "englishName": "Taita",
+   "twoLetter": "dav",
+   "threeLetter": "dav",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "dav-KE",
+   "englishName": "Taita (Kenya)",
+   "twoLetter": "dav",
+   "threeLetter": "dav",
+   "parent": "dav",
+   "isNeutral": false
+  },
+  {
+   "name": "de",
+   "englishName": "German",
+   "twoLetter": "de",
+   "threeLetter": "deu",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "de-AT",
+   "englishName": "German (Austria)",
+   "twoLetter": "de",
+   "threeLetter": "deu",
+   "parent": "de",
+   "isNeutral": false
+  },
+  {
+   "name": "de-BE",
+   "englishName": "German (Belgium)",
+   "twoLetter": "de",
+   "threeLetter": "deu",
+   "parent": "de",
+   "isNeutral": false
+  },
+  {
+   "name": "de-CH",
+   "englishName": "German (Switzerland)",
+   "twoLetter": "de",
+   "threeLetter": "deu",
+   "parent": "de",
+   "isNeutral": false
+  },
+  {
+   "name": "de-DE",
+   "englishName": "German (Germany)",
+   "twoLetter": "de",
+   "threeLetter": "deu",
+   "parent": "de",
+   "isNeutral": false
+  },
+  {
+   "name": "de-IT",
+   "englishName": "German (Italy)",
+   "twoLetter": "de",
+   "threeLetter": "deu",
+   "parent": "de",
+   "isNeutral": false
+  },
+  {
+   "name": "de-LI",
+   "englishName": "German (Liechtenstein)",
+   "twoLetter": "de",
+   "threeLetter": "deu",
+   "parent": "de",
+   "isNeutral": false
+  },
+  {
+   "name": "de-LU",
+   "englishName": "German (Luxembourg)",
+   "twoLetter": "de",
+   "threeLetter": "deu",
+   "parent": "de",
+   "isNeutral": false
+  },
+  {
+   "name": "dje",
+   "englishName": "Zarma",
+   "twoLetter": "dje",
+   "threeLetter": "dje",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "dje-NE",
+   "englishName": "Zarma (Niger)",
+   "twoLetter": "dje",
+   "threeLetter": "dje",
+   "parent": "dje",
+   "isNeutral": false
+  },
+  {
+   "name": "doi",
+   "englishName": "Dogri",
+   "twoLetter": "doi",
+   "threeLetter": "doi",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "doi-IN",
+   "englishName": "Dogri (India)",
+   "twoLetter": "doi",
+   "threeLetter": "doi",
+   "parent": "doi",
+   "isNeutral": false
+  },
+  {
+   "name": "dsb",
+   "englishName": "Lower Sorbian",
+   "twoLetter": "dsb",
+   "threeLetter": "dsb",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "dsb-DE",
+   "englishName": "Lower Sorbian (Germany)",
+   "twoLetter": "dsb",
+   "threeLetter": "dsb",
+   "parent": "dsb",
+   "isNeutral": false
+  },
+  {
+   "name": "dua",
+   "englishName": "Duala",
+   "twoLetter": "dua",
+   "threeLetter": "dua",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "dua-CM",
+   "englishName": "Duala (Cameroon)",
+   "twoLetter": "dua",
+   "threeLetter": "dua",
+   "parent": "dua",
+   "isNeutral": false
+  },
+  {
+   "name": "dv",
+   "englishName": "Dhivehi",
+   "twoLetter": "dv",
+   "threeLetter": "div",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "dv-MV",
+   "englishName": "Dhivehi (Maldives)",
+   "twoLetter": "dv",
+   "threeLetter": "div",
+   "parent": "dv",
+   "isNeutral": false
+  },
+  {
+   "name": "dyo",
+   "englishName": "Jola-Fonyi",
+   "twoLetter": "dyo",
+   "threeLetter": "dyo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "dyo-SN",
+   "englishName": "Jola-Fonyi (Senegal)",
+   "twoLetter": "dyo",
+   "threeLetter": "dyo",
+   "parent": "dyo",
+   "isNeutral": false
+  },
+  {
+   "name": "dz",
+   "englishName": "Dzongkha",
+   "twoLetter": "dz",
+   "threeLetter": "dzo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "dz-BT",
+   "englishName": "Dzongkha (Bhutan)",
+   "twoLetter": "dz",
+   "threeLetter": "dzo",
+   "parent": "dz",
+   "isNeutral": false
+  },
+  {
+   "name": "ebu",
+   "englishName": "Embu",
+   "twoLetter": "ebu",
+   "threeLetter": "ebu",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ebu-KE",
+   "englishName": "Embu (Kenya)",
+   "twoLetter": "ebu",
+   "threeLetter": "ebu",
+   "parent": "ebu",
+   "isNeutral": false
+  },
+  {
+   "name": "ee",
+   "englishName": "Ewe",
+   "twoLetter": "ee",
+   "threeLetter": "ewe",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ee-GH",
+   "englishName": "Ewe (Ghana)",
+   "twoLetter": "ee",
+   "threeLetter": "ewe",
+   "parent": "ee",
+   "isNeutral": false
+  },
+  {
+   "name": "ee-TG",
+   "englishName": "Ewe (Togo)",
+   "twoLetter": "ee",
+   "threeLetter": "ewe",
+   "parent": "ee",
+   "isNeutral": false
+  },
+  {
+   "name": "el",
+   "englishName": "Greek",
+   "twoLetter": "el",
+   "threeLetter": "ell",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "el-CY",
+   "englishName": "Greek (Cyprus)",
+   "twoLetter": "el",
+   "threeLetter": "ell",
+   "parent": "el",
+   "isNeutral": false
+  },
+  {
+   "name": "el-GR",
+   "englishName": "Greek (Greece)",
+   "twoLetter": "el",
+   "threeLetter": "ell",
+   "parent": "el",
+   "isNeutral": false
+  },
+  {
+   "name": "en",
+   "englishName": "English",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "en-001",
+   "englishName": "English (world)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-150",
+   "englishName": "English (Europe)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-AE",
+   "englishName": "English (United Arab Emirates)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-AG",
+   "englishName": "English (Antigua & Barbuda)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-AI",
+   "englishName": "English (Anguilla)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-AL",
+   "englishName": "English (Albania)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-AR",
+   "englishName": "English (Argentina)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-AS",
+   "englishName": "English (American Samoa)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-AT",
+   "englishName": "English (Austria)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-AU",
+   "englishName": "English (Australia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-BB",
+   "englishName": "English (Barbados)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-BD",
+   "englishName": "English (Bangladesh)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-BE",
+   "englishName": "English (Belgium)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-BG",
+   "englishName": "English (Bulgaria)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-BI",
+   "englishName": "English (Burundi)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-BM",
+   "englishName": "English (Bermuda)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-BN",
+   "englishName": "English (Brunei)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-BR",
+   "englishName": "English (Brazil)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-BS",
+   "englishName": "English (Bahamas)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-BW",
+   "englishName": "English (Botswana)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-BZ",
+   "englishName": "English (Belize)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-CA",
+   "englishName": "English (Canada)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-CC",
+   "englishName": "English (Cocos [Keeling] Islands)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-CH",
+   "englishName": "English (Switzerland)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-CK",
+   "englishName": "English (Cook Islands)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-CL",
+   "englishName": "English (Chile)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-CM",
+   "englishName": "English (Cameroon)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-CN",
+   "englishName": "English (China mainland)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-CO",
+   "englishName": "English (Colombia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-CV",
+   "englishName": "English (Cape Verde)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-CX",
+   "englishName": "English (Christmas Island)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-CY",
+   "englishName": "English (Cyprus)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-CZ",
+   "englishName": "English (Czechia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-DE",
+   "englishName": "English (Germany)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-DG",
+   "englishName": "English (Diego Garcia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-DK",
+   "englishName": "English (Denmark)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-DM",
+   "englishName": "English (Dominica)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-EE",
+   "englishName": "English (Estonia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-ER",
+   "englishName": "English (Eritrea)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-ES",
+   "englishName": "English (Spain)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-FI",
+   "englishName": "English (Finland)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-FJ",
+   "englishName": "English (Fiji)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-FK",
+   "englishName": "English (Falkland Islands)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-FM",
+   "englishName": "English (Micronesia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-FR",
+   "englishName": "English (France)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-GB",
+   "englishName": "English (United Kingdom)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-GD",
+   "englishName": "English (Grenada)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-GE",
+   "englishName": "English (Georgia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-GG",
+   "englishName": "English (Guernsey)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-GH",
+   "englishName": "English (Ghana)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-GI",
+   "englishName": "English (Gibraltar)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-GM",
+   "englishName": "English (Gambia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-GR",
+   "englishName": "English (Greece)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-GS",
+   "englishName": "English (So. Georgia & So. Sandwich Isl.)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-GU",
+   "englishName": "English (Guam)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-GY",
+   "englishName": "English (Guyana)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-HK",
+   "englishName": "English (Hong Kong)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-HU",
+   "englishName": "English (Hungary)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-ID",
+   "englishName": "English (Indonesia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-IE",
+   "englishName": "English (Ireland)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-IL",
+   "englishName": "English (Israel)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-IM",
+   "englishName": "English (Isle of Man)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-IN",
+   "englishName": "English (India)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-IO",
+   "englishName": "English (Chagos Archipelago)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-IT",
+   "englishName": "English (Italy)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-JE",
+   "englishName": "English (Jersey)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-JM",
+   "englishName": "English (Jamaica)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-JP",
+   "englishName": "English (Japan)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-KE",
+   "englishName": "English (Kenya)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-KI",
+   "englishName": "English (Kiribati)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-KN",
+   "englishName": "English (St. Kitts & Nevis)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-KR",
+   "englishName": "English (South Korea)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-KY",
+   "englishName": "English (Cayman Islands)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-LC",
+   "englishName": "English (St. Lucia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-LR",
+   "englishName": "English (Liberia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-LS",
+   "englishName": "English (Lesotho)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-LT",
+   "englishName": "English (Lithuania)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-LV",
+   "englishName": "English (Latvia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-MG",
+   "englishName": "English (Madagascar)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-MH",
+   "englishName": "English (Marshall Islands)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-MM",
+   "englishName": "English (Myanmar [Burma])",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-MO",
+   "englishName": "English (Macao)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-MP",
+   "englishName": "English (Northern Mariana Islands)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-MS",
+   "englishName": "English (Montserrat)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-MT",
+   "englishName": "English (Malta)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-MU",
+   "englishName": "English (Mauritius)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-MV",
+   "englishName": "English (Maldives)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-MW",
+   "englishName": "English (Malawi)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-MX",
+   "englishName": "English (Mexico)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-MY",
+   "englishName": "English (Malaysia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-NA",
+   "englishName": "English (Namibia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-NF",
+   "englishName": "English (Norfolk Island)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-NG",
+   "englishName": "English (Nigeria)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-NL",
+   "englishName": "English (Netherlands)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-NO",
+   "englishName": "English (Norway)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-NR",
+   "englishName": "English (Nauru)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-NU",
+   "englishName": "English (Niue)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-NZ",
+   "englishName": "English (New Zealand)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-PG",
+   "englishName": "English (Papua New Guinea)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-PH",
+   "englishName": "English (Philippines)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-PK",
+   "englishName": "English (Pakistan)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-PL",
+   "englishName": "English (Poland)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-PN",
+   "englishName": "English (Pitcairn Islands)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-PR",
+   "englishName": "English (Puerto Rico)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-PT",
+   "englishName": "English (Portugal)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-PW",
+   "englishName": "English (Palau)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-RO",
+   "englishName": "English (Romania)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-RU",
+   "englishName": "English (Russia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-RW",
+   "englishName": "English (Rwanda)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-SA",
+   "englishName": "English (Saudi Arabia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-SB",
+   "englishName": "English (Solomon Islands)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-SC",
+   "englishName": "English (Seychelles)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-SD",
+   "englishName": "English (Sudan)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-SE",
+   "englishName": "English (Sweden)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-SG",
+   "englishName": "English (Singapore)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-SH",
+   "englishName": "English (St. Helena)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-SI",
+   "englishName": "English (Slovenia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-SK",
+   "englishName": "English (Slovakia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-SL",
+   "englishName": "English (Sierra Leone)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-SS",
+   "englishName": "English (South Sudan)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-SX",
+   "englishName": "English (Sint Maarten)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-SZ",
+   "englishName": "English (Eswatini)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-TC",
+   "englishName": "English (Turks & Caicos Islands)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-TH",
+   "englishName": "English (Thailand)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-TK",
+   "englishName": "English (Tokelau)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-TO",
+   "englishName": "English (Tonga)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-TR",
+   "englishName": "English (Türkiye)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-TT",
+   "englishName": "English (Trinidad & Tobago)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-TV",
+   "englishName": "English (Tuvalu)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-TW",
+   "englishName": "English (Taiwan)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-TZ",
+   "englishName": "English (Tanzania)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-UA",
+   "englishName": "English (Ukraine)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-UG",
+   "englishName": "English (Uganda)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-UM",
+   "englishName": "English (U.S. Outlying Islands)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-US",
+   "englishName": "English (United States)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-US-POSIX",
+   "englishName": "English (United States, Computer)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en-US",
+   "isNeutral": false
+  },
+  {
+   "name": "en-VC",
+   "englishName": "English (St. Vincent & Grenadines)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-VG",
+   "englishName": "English (British Virgin Islands)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-VI",
+   "englishName": "English (U.S. Virgin Islands)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-VU",
+   "englishName": "English (Vanuatu)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-WS",
+   "englishName": "English (Samoa)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-ZA",
+   "englishName": "English (South Africa)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-ZM",
+   "englishName": "English (Zambia)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "en-ZW",
+   "englishName": "English (Zimbabwe)",
+   "twoLetter": "en",
+   "threeLetter": "eng",
+   "parent": "en",
+   "isNeutral": false
+  },
+  {
+   "name": "eo",
+   "englishName": "Esperanto",
+   "twoLetter": "eo",
+   "threeLetter": "epo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "eo-001",
+   "englishName": "Esperanto (world)",
+   "twoLetter": "eo",
+   "threeLetter": "epo",
+   "parent": "eo",
+   "isNeutral": false
+  },
+  {
+   "name": "es",
+   "englishName": "Spanish",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "es-003",
+   "englishName": "Spanish (North America)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-419",
+   "englishName": "Spanish (Latin America)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-AG",
+   "englishName": "Spanish (Antigua & Barbuda)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-AR",
+   "englishName": "Spanish (Argentina)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-BB",
+   "englishName": "Spanish (Barbados)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-BM",
+   "englishName": "Spanish (Bermuda)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-BO",
+   "englishName": "Spanish (Bolivia)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-BQ",
+   "englishName": "Spanish (Caribbean Netherlands)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-BR",
+   "englishName": "Spanish (Brazil)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-BS",
+   "englishName": "Spanish (Bahamas)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-BZ",
+   "englishName": "Spanish (Belize)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-CA",
+   "englishName": "Spanish (Canada)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-CL",
+   "englishName": "Spanish (Chile)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-CO",
+   "englishName": "Spanish (Colombia)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-CR",
+   "englishName": "Spanish (Costa Rica)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-CU",
+   "englishName": "Spanish (Cuba)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-CW",
+   "englishName": "Spanish (Curaçao)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-DM",
+   "englishName": "Spanish (Dominica)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-DO",
+   "englishName": "Spanish (Dominican Republic)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-EA",
+   "englishName": "Spanish (Ceuta & Melilla)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-EC",
+   "englishName": "Spanish (Ecuador)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-ES",
+   "englishName": "Spanish (Spain)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-GD",
+   "englishName": "Spanish (Grenada)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-GQ",
+   "englishName": "Spanish (Equatorial Guinea)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-GT",
+   "englishName": "Spanish (Guatemala)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-GY",
+   "englishName": "Spanish (Guyana)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-HN",
+   "englishName": "Spanish (Honduras)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-HT",
+   "englishName": "Spanish (Haiti)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-IC",
+   "englishName": "Spanish (Canary Islands)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-KN",
+   "englishName": "Spanish (St. Kitts & Nevis)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-KY",
+   "englishName": "Spanish (Cayman Islands)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-LC",
+   "englishName": "Spanish (St. Lucia)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-MX",
+   "englishName": "Spanish (Mexico)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-NI",
+   "englishName": "Spanish (Nicaragua)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-PA",
+   "englishName": "Spanish (Panama)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-PE",
+   "englishName": "Spanish (Peru)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-PH",
+   "englishName": "Spanish (Philippines)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-PR",
+   "englishName": "Spanish (Puerto Rico)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-PY",
+   "englishName": "Spanish (Paraguay)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-SV",
+   "englishName": "Spanish (El Salvador)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-TC",
+   "englishName": "Spanish (Turks & Caicos Islands)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-TT",
+   "englishName": "Spanish (Trinidad & Tobago)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-US",
+   "englishName": "Spanish (United States)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-UY",
+   "englishName": "Spanish (Uruguay)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-VC",
+   "englishName": "Spanish (St. Vincent & Grenadines)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-VE",
+   "englishName": "Spanish (Venezuela)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-VG",
+   "englishName": "Spanish (British Virgin Islands)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "es-VI",
+   "englishName": "Spanish (U.S. Virgin Islands)",
+   "twoLetter": "es",
+   "threeLetter": "spa",
+   "parent": "es",
+   "isNeutral": false
+  },
+  {
+   "name": "et",
+   "englishName": "Estonian",
+   "twoLetter": "et",
+   "threeLetter": "est",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "et-EE",
+   "englishName": "Estonian (Estonia)",
+   "twoLetter": "et",
+   "threeLetter": "est",
+   "parent": "et",
+   "isNeutral": false
+  },
+  {
+   "name": "eu",
+   "englishName": "Basque",
+   "twoLetter": "eu",
+   "threeLetter": "eus",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "eu-ES",
+   "englishName": "Basque (Spain)",
+   "twoLetter": "eu",
+   "threeLetter": "eus",
+   "parent": "eu",
+   "isNeutral": false
+  },
+  {
+   "name": "ewo",
+   "englishName": "Ewondo",
+   "twoLetter": "ewo",
+   "threeLetter": "ewo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ewo-CM",
+   "englishName": "Ewondo (Cameroon)",
+   "twoLetter": "ewo",
+   "threeLetter": "ewo",
+   "parent": "ewo",
+   "isNeutral": false
+  },
+  {
+   "name": "fa",
+   "englishName": "Persian",
+   "twoLetter": "fa",
+   "threeLetter": "fas",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "fa-AF",
+   "englishName": "Persian (Afghanistan)",
+   "twoLetter": "fa",
+   "threeLetter": "fas",
+   "parent": "fa",
+   "isNeutral": false
+  },
+  {
+   "name": "fa-IR",
+   "englishName": "Persian (Iran)",
+   "twoLetter": "fa",
+   "threeLetter": "fas",
+   "parent": "fa",
+   "isNeutral": false
+  },
+  {
+   "name": "ff",
+   "englishName": "Fula",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ff-Adlm",
+   "englishName": "Fula (Adlam)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff",
+   "isNeutral": true
+  },
+  {
+   "name": "ff-Adlm-BF",
+   "englishName": "Fula (Adlam, Burkina Faso)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Adlm",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Adlm-CM",
+   "englishName": "Fula (Adlam, Cameroon)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Adlm",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Adlm-GH",
+   "englishName": "Fula (Adlam, Ghana)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Adlm",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Adlm-GM",
+   "englishName": "Fula (Adlam, Gambia)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Adlm",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Adlm-GN",
+   "englishName": "Fula (Adlam, Guinea)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Adlm",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Adlm-GW",
+   "englishName": "Fula (Adlam, Guinea-Bissau)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Adlm",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Adlm-LR",
+   "englishName": "Fula (Adlam, Liberia)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Adlm",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Adlm-MR",
+   "englishName": "Fula (Adlam, Mauritania)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Adlm",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Adlm-NE",
+   "englishName": "Fula (Adlam, Niger)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Adlm",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Adlm-NG",
+   "englishName": "Fula (Adlam, Nigeria)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Adlm",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Adlm-SL",
+   "englishName": "Fula (Adlam, Sierra Leone)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Adlm",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Adlm-SN",
+   "englishName": "Fula (Adlam, Senegal)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Adlm",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Latn",
+   "englishName": "Fula (Latin)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff",
+   "isNeutral": true
+  },
+  {
+   "name": "ff-Latn-BF",
+   "englishName": "Fula (Latin, Burkina Faso)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Latn-CM",
+   "englishName": "Fula (Latin, Cameroon)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Latn-GH",
+   "englishName": "Fula (Latin, Ghana)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Latn-GM",
+   "englishName": "Fula (Latin, Gambia)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Latn-GN",
+   "englishName": "Fula (Latin, Guinea)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Latn-GW",
+   "englishName": "Fula (Latin, Guinea-Bissau)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Latn-LR",
+   "englishName": "Fula (Latin, Liberia)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Latn-MR",
+   "englishName": "Fula (Latin, Mauritania)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Latn-NE",
+   "englishName": "Fula (Latin, Niger)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Latn-NG",
+   "englishName": "Fula (Latin, Nigeria)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Latn-SL",
+   "englishName": "Fula (Latin, Sierra Leone)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ff-Latn-SN",
+   "englishName": "Fula (Latin, Senegal)",
+   "twoLetter": "ff",
+   "threeLetter": "ful",
+   "parent": "ff-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "fi",
+   "englishName": "Finnish",
+   "twoLetter": "fi",
+   "threeLetter": "fin",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "fi-FI",
+   "englishName": "Finnish (Finland)",
+   "twoLetter": "fi",
+   "threeLetter": "fin",
+   "parent": "fi",
+   "isNeutral": false
+  },
+  {
+   "name": "fil",
+   "englishName": "Filipino",
+   "twoLetter": "fil",
+   "threeLetter": "fil",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "fil-PH",
+   "englishName": "Filipino (Philippines)",
+   "twoLetter": "fil",
+   "threeLetter": "fil",
+   "parent": "fil",
+   "isNeutral": false
+  },
+  {
+   "name": "fo",
+   "englishName": "Faroese",
+   "twoLetter": "fo",
+   "threeLetter": "fao",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "fo-DK",
+   "englishName": "Faroese (Denmark)",
+   "twoLetter": "fo",
+   "threeLetter": "fao",
+   "parent": "fo",
+   "isNeutral": false
+  },
+  {
+   "name": "fo-FO",
+   "englishName": "Faroese (Faroe Islands)",
+   "twoLetter": "fo",
+   "threeLetter": "fao",
+   "parent": "fo",
+   "isNeutral": false
+  },
+  {
+   "name": "fr",
+   "englishName": "French",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "fr-BE",
+   "englishName": "French (Belgium)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-BF",
+   "englishName": "French (Burkina Faso)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-BI",
+   "englishName": "French (Burundi)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-BJ",
+   "englishName": "French (Benin)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-BL",
+   "englishName": "French (St. Barthélemy)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-CA",
+   "englishName": "French (Canada)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-CD",
+   "englishName": "French (Congo - Kinshasa)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-CF",
+   "englishName": "French (Central African Republic)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-CG",
+   "englishName": "French (Congo - Brazzaville)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-CH",
+   "englishName": "French (Switzerland)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-CI",
+   "englishName": "French (Côte d’Ivoire)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-CM",
+   "englishName": "French (Cameroon)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-DJ",
+   "englishName": "French (Djibouti)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-DZ",
+   "englishName": "French (Algeria)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-FR",
+   "englishName": "French (France)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-GA",
+   "englishName": "French (Gabon)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-GF",
+   "englishName": "French (French Guiana)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-GN",
+   "englishName": "French (Guinea)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-GP",
+   "englishName": "French (Guadeloupe)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-GQ",
+   "englishName": "French (Equatorial Guinea)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-HT",
+   "englishName": "French (Haiti)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-KM",
+   "englishName": "French (Comoros)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-LU",
+   "englishName": "French (Luxembourg)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-MA",
+   "englishName": "French (Morocco)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-MC",
+   "englishName": "French (Monaco)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-MF",
+   "englishName": "French (St. Martin)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-MG",
+   "englishName": "French (Madagascar)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-ML",
+   "englishName": "French (Mali)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-MQ",
+   "englishName": "French (Martinique)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-MR",
+   "englishName": "French (Mauritania)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-MU",
+   "englishName": "French (Mauritius)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-NC",
+   "englishName": "French (New Caledonia)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-NE",
+   "englishName": "French (Niger)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-PF",
+   "englishName": "French (French Polynesia)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-PM",
+   "englishName": "French (St. Pierre & Miquelon)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-RE",
+   "englishName": "French (Réunion)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-RW",
+   "englishName": "French (Rwanda)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-SC",
+   "englishName": "French (Seychelles)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-SN",
+   "englishName": "French (Senegal)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-SY",
+   "englishName": "French (Syria)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-TD",
+   "englishName": "French (Chad)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-TG",
+   "englishName": "French (Togo)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-TN",
+   "englishName": "French (Tunisia)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-VU",
+   "englishName": "French (Vanuatu)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-WF",
+   "englishName": "French (Wallis & Futuna)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fr-YT",
+   "englishName": "French (Mayotte)",
+   "twoLetter": "fr",
+   "threeLetter": "fra",
+   "parent": "fr",
+   "isNeutral": false
+  },
+  {
+   "name": "fur",
+   "englishName": "Friulian",
+   "twoLetter": "fur",
+   "threeLetter": "fur",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "fur-IT",
+   "englishName": "Friulian (Italy)",
+   "twoLetter": "fur",
+   "threeLetter": "fur",
+   "parent": "fur",
+   "isNeutral": false
+  },
+  {
+   "name": "fy",
+   "englishName": "Western Frisian",
+   "twoLetter": "fy",
+   "threeLetter": "fry",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "fy-NL",
+   "englishName": "Western Frisian (Netherlands)",
+   "twoLetter": "fy",
+   "threeLetter": "fry",
+   "parent": "fy",
+   "isNeutral": false
+  },
+  {
+   "name": "ga",
+   "englishName": "Irish",
+   "twoLetter": "ga",
+   "threeLetter": "gle",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ga-GB",
+   "englishName": "Irish (United Kingdom)",
+   "twoLetter": "ga",
+   "threeLetter": "gle",
+   "parent": "ga",
+   "isNeutral": false
+  },
+  {
+   "name": "ga-IE",
+   "englishName": "Irish (Ireland)",
+   "twoLetter": "ga",
+   "threeLetter": "gle",
+   "parent": "ga",
+   "isNeutral": false
+  },
+  {
+   "name": "gaa",
+   "englishName": "Ga",
+   "twoLetter": "gaa",
+   "threeLetter": "gaa",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "gaa-GH",
+   "englishName": "Ga (Ghana)",
+   "twoLetter": "gaa",
+   "threeLetter": "gaa",
+   "parent": "gaa",
+   "isNeutral": false
+  },
+  {
+   "name": "gd",
+   "englishName": "Scottish Gaelic",
+   "twoLetter": "gd",
+   "threeLetter": "gla",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "gd-GB",
+   "englishName": "Scottish Gaelic (United Kingdom)",
+   "twoLetter": "gd",
+   "threeLetter": "gla",
+   "parent": "gd",
+   "isNeutral": false
+  },
+  {
+   "name": "gez",
+   "englishName": "Geez",
+   "twoLetter": "gez",
+   "threeLetter": "gez",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "gez-ER",
+   "englishName": "Geez (Eritrea)",
+   "twoLetter": "gez",
+   "threeLetter": "gez",
+   "parent": "gez",
+   "isNeutral": false
+  },
+  {
+   "name": "gez-ET",
+   "englishName": "Geez (Ethiopia)",
+   "twoLetter": "gez",
+   "threeLetter": "gez",
+   "parent": "gez",
+   "isNeutral": false
+  },
+  {
+   "name": "gl",
+   "englishName": "Galician",
+   "twoLetter": "gl",
+   "threeLetter": "glg",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "gl-ES",
+   "englishName": "Galician (Spain)",
+   "twoLetter": "gl",
+   "threeLetter": "glg",
+   "parent": "gl",
+   "isNeutral": false
+  },
+  {
+   "name": "gn",
+   "englishName": "Guarani",
+   "twoLetter": "gn",
+   "threeLetter": "grn",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "gn-PY",
+   "englishName": "Guarani (Paraguay)",
+   "twoLetter": "gn",
+   "threeLetter": "grn",
+   "parent": "gn",
+   "isNeutral": false
+  },
+  {
+   "name": "gsw",
+   "englishName": "Swiss German",
+   "twoLetter": "gsw",
+   "threeLetter": "gsw",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "gsw-CH",
+   "englishName": "Swiss German (Switzerland)",
+   "twoLetter": "gsw",
+   "threeLetter": "gsw",
+   "parent": "gsw",
+   "isNeutral": false
+  },
+  {
+   "name": "gsw-FR",
+   "englishName": "Swiss German (France)",
+   "twoLetter": "gsw",
+   "threeLetter": "gsw",
+   "parent": "gsw",
+   "isNeutral": false
+  },
+  {
+   "name": "gsw-LI",
+   "englishName": "Swiss German (Liechtenstein)",
+   "twoLetter": "gsw",
+   "threeLetter": "gsw",
+   "parent": "gsw",
+   "isNeutral": false
+  },
+  {
+   "name": "gu",
+   "englishName": "Gujarati",
+   "twoLetter": "gu",
+   "threeLetter": "guj",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "gu-IN",
+   "englishName": "Gujarati (India)",
+   "twoLetter": "gu",
+   "threeLetter": "guj",
+   "parent": "gu",
+   "isNeutral": false
+  },
+  {
+   "name": "guz",
+   "englishName": "Gusii",
+   "twoLetter": "guz",
+   "threeLetter": "guz",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "guz-KE",
+   "englishName": "Gusii (Kenya)",
+   "twoLetter": "guz",
+   "threeLetter": "guz",
+   "parent": "guz",
+   "isNeutral": false
+  },
+  {
+   "name": "gv",
+   "englishName": "Manx",
+   "twoLetter": "gv",
+   "threeLetter": "glv",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "gv-IM",
+   "englishName": "Manx (Isle of Man)",
+   "twoLetter": "gv",
+   "threeLetter": "glv",
+   "parent": "gv",
+   "isNeutral": false
+  },
+  {
+   "name": "ha",
+   "englishName": "Hausa",
+   "twoLetter": "ha",
+   "threeLetter": "hau",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ha-GH",
+   "englishName": "Hausa (Ghana)",
+   "twoLetter": "ha",
+   "threeLetter": "hau",
+   "parent": "ha",
+   "isNeutral": false
+  },
+  {
+   "name": "ha-NE",
+   "englishName": "Hausa (Niger)",
+   "twoLetter": "ha",
+   "threeLetter": "hau",
+   "parent": "ha",
+   "isNeutral": false
+  },
+  {
+   "name": "ha-NG",
+   "englishName": "Hausa (Nigeria)",
+   "twoLetter": "ha",
+   "threeLetter": "hau",
+   "parent": "ha",
+   "isNeutral": false
+  },
+  {
+   "name": "haw",
+   "englishName": "Hawaiian",
+   "twoLetter": "haw",
+   "threeLetter": "haw",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "haw-US",
+   "englishName": "Hawaiian (United States)",
+   "twoLetter": "haw",
+   "threeLetter": "haw",
+   "parent": "haw",
+   "isNeutral": false
+  },
+  {
+   "name": "hch",
+   "englishName": "Wixárika",
+   "twoLetter": "hch",
+   "threeLetter": "hch",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "he",
+   "englishName": "Hebrew",
+   "twoLetter": "he",
+   "threeLetter": "heb",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "he-IL",
+   "englishName": "Hebrew (Israel)",
+   "twoLetter": "he",
+   "threeLetter": "heb",
+   "parent": "he",
+   "isNeutral": false
+  },
+  {
+   "name": "hi",
+   "englishName": "Hindi",
+   "twoLetter": "hi",
+   "threeLetter": "hin",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "hi-IN",
+   "englishName": "Hindi (India)",
+   "twoLetter": "hi",
+   "threeLetter": "hin",
+   "parent": "hi",
+   "isNeutral": false
+  },
+  {
+   "name": "hi-Latn",
+   "englishName": "Hindi (Latin)",
+   "twoLetter": "hi",
+   "threeLetter": "hin",
+   "parent": "hi",
+   "isNeutral": true
+  },
+  {
+   "name": "hi-Latn-IN",
+   "englishName": "Hindi (Latin, India)",
+   "twoLetter": "hi",
+   "threeLetter": "hin",
+   "parent": "hi-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "hmn",
+   "englishName": "Hmong",
+   "twoLetter": "hmn",
+   "threeLetter": "hmn",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "hmn-CN",
+   "englishName": "Hmong (China mainland)",
+   "twoLetter": "hmn",
+   "threeLetter": "hmn",
+   "parent": "hmn",
+   "isNeutral": false
+  },
+  {
+   "name": "hr",
+   "englishName": "Croatian",
+   "twoLetter": "hr",
+   "threeLetter": "hrv",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "hr-BA",
+   "englishName": "Croatian (Bosnia & Herzegovina)",
+   "twoLetter": "hr",
+   "threeLetter": "hrv",
+   "parent": "hr",
+   "isNeutral": false
+  },
+  {
+   "name": "hr-HR",
+   "englishName": "Croatian (Croatia)",
+   "twoLetter": "hr",
+   "threeLetter": "hrv",
+   "parent": "hr",
+   "isNeutral": false
+  },
+  {
+   "name": "hsb",
+   "englishName": "Upper Sorbian",
+   "twoLetter": "hsb",
+   "threeLetter": "hsb",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "hsb-DE",
+   "englishName": "Upper Sorbian (Germany)",
+   "twoLetter": "hsb",
+   "threeLetter": "hsb",
+   "parent": "hsb",
+   "isNeutral": false
+  },
+  {
+   "name": "ht",
+   "englishName": "Haitian Creole",
+   "twoLetter": "ht",
+   "threeLetter": "hat",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ht-HT",
+   "englishName": "Haitian Creole (Haiti)",
+   "twoLetter": "ht",
+   "threeLetter": "hat",
+   "parent": "ht",
+   "isNeutral": false
+  },
+  {
+   "name": "hu",
+   "englishName": "Hungarian",
+   "twoLetter": "hu",
+   "threeLetter": "hun",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "hu-HU",
+   "englishName": "Hungarian (Hungary)",
+   "twoLetter": "hu",
+   "threeLetter": "hun",
+   "parent": "hu",
+   "isNeutral": false
+  },
+  {
+   "name": "hy",
+   "englishName": "Armenian",
+   "twoLetter": "hy",
+   "threeLetter": "hye",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "hy-AM",
+   "englishName": "Armenian (Armenia)",
+   "twoLetter": "hy",
+   "threeLetter": "hye",
+   "parent": "hy",
+   "isNeutral": false
+  },
+  {
+   "name": "ia",
+   "englishName": "Interlingua",
+   "twoLetter": "ia",
+   "threeLetter": "ina",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ia-001",
+   "englishName": "Interlingua (world)",
+   "twoLetter": "ia",
+   "threeLetter": "ina",
+   "parent": "ia",
+   "isNeutral": false
+  },
+  {
+   "name": "id",
+   "englishName": "Indonesian",
+   "twoLetter": "id",
+   "threeLetter": "ind",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "id-ID",
+   "englishName": "Indonesian (Indonesia)",
+   "twoLetter": "id",
+   "threeLetter": "ind",
+   "parent": "id",
+   "isNeutral": false
+  },
+  {
+   "name": "ie",
+   "englishName": "Interlingue",
+   "twoLetter": "ie",
+   "threeLetter": "ile",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ie-EE",
+   "englishName": "Interlingue (Estonia)",
+   "twoLetter": "ie",
+   "threeLetter": "ile",
+   "parent": "ie",
+   "isNeutral": false
+  },
+  {
+   "name": "ig",
+   "englishName": "Igbo",
+   "twoLetter": "ig",
+   "threeLetter": "ibo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ig-NG",
+   "englishName": "Igbo (Nigeria)",
+   "twoLetter": "ig",
+   "threeLetter": "ibo",
+   "parent": "ig",
+   "isNeutral": false
+  },
+  {
+   "name": "ii",
+   "englishName": "Liangshan Yi",
+   "twoLetter": "ii",
+   "threeLetter": "iii",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ii-CN",
+   "englishName": "Liangshan Yi (China mainland)",
+   "twoLetter": "ii",
+   "threeLetter": "iii",
+   "parent": "ii",
+   "isNeutral": false
+  },
+  {
+   "name": "inh",
+   "englishName": "Ingush",
+   "twoLetter": "inh",
+   "threeLetter": "inh",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "io",
+   "englishName": "Ido",
+   "twoLetter": "io",
+   "threeLetter": "ido",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "io-001",
+   "englishName": "Ido (world)",
+   "twoLetter": "io",
+   "threeLetter": "ido",
+   "parent": "io",
+   "isNeutral": false
+  },
+  {
+   "name": "is",
+   "englishName": "Icelandic",
+   "twoLetter": "is",
+   "threeLetter": "isl",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "is-IS",
+   "englishName": "Icelandic (Iceland)",
+   "twoLetter": "is",
+   "threeLetter": "isl",
+   "parent": "is",
+   "isNeutral": false
+  },
+  {
+   "name": "isc",
+   "englishName": "Iskonawa",
+   "twoLetter": "isc",
+   "threeLetter": "isc",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "it",
+   "englishName": "Italian",
+   "twoLetter": "it",
+   "threeLetter": "ita",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "it-CH",
+   "englishName": "Italian (Switzerland)",
+   "twoLetter": "it",
+   "threeLetter": "ita",
+   "parent": "it",
+   "isNeutral": false
+  },
+  {
+   "name": "it-IT",
+   "englishName": "Italian (Italy)",
+   "twoLetter": "it",
+   "threeLetter": "ita",
+   "parent": "it",
+   "isNeutral": false
+  },
+  {
+   "name": "it-SM",
+   "englishName": "Italian (San Marino)",
+   "twoLetter": "it",
+   "threeLetter": "ita",
+   "parent": "it",
+   "isNeutral": false
+  },
+  {
+   "name": "it-VA",
+   "englishName": "Italian (Vatican City)",
+   "twoLetter": "it",
+   "threeLetter": "ita",
+   "parent": "it",
+   "isNeutral": false
+  },
+  {
+   "name": "iu",
+   "englishName": "Inuktitut",
+   "twoLetter": "iu",
+   "threeLetter": "iku",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "iu-CA",
+   "englishName": "Inuktitut (Canada)",
+   "twoLetter": "iu",
+   "threeLetter": "iku",
+   "parent": "iu",
+   "isNeutral": false
+  },
+  {
+   "name": "ja",
+   "englishName": "Japanese",
+   "twoLetter": "ja",
+   "threeLetter": "jpn",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ja-JP",
+   "englishName": "Japanese (Japan)",
+   "twoLetter": "ja",
+   "threeLetter": "jpn",
+   "parent": "ja",
+   "isNeutral": false
+  },
+  {
+   "name": "jbo",
+   "englishName": "Lojban",
+   "twoLetter": "jbo",
+   "threeLetter": "jbo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "jbo-001",
+   "englishName": "Lojban (world)",
+   "twoLetter": "jbo",
+   "threeLetter": "jbo",
+   "parent": "jbo",
+   "isNeutral": false
+  },
+  {
+   "name": "jgo",
+   "englishName": "Ngomba",
+   "twoLetter": "jgo",
+   "threeLetter": "jgo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "jgo-CM",
+   "englishName": "Ngomba (Cameroon)",
+   "twoLetter": "jgo",
+   "threeLetter": "jgo",
+   "parent": "jgo",
+   "isNeutral": false
+  },
+  {
+   "name": "jmc",
+   "englishName": "Machame",
+   "twoLetter": "jmc",
+   "threeLetter": "jmc",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "jmc-TZ",
+   "englishName": "Machame (Tanzania)",
+   "twoLetter": "jmc",
+   "threeLetter": "jmc",
+   "parent": "jmc",
+   "isNeutral": false
+  },
+  {
+   "name": "jv",
+   "englishName": "Javanese",
+   "twoLetter": "jv",
+   "threeLetter": "jav",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "jv-ID",
+   "englishName": "Javanese (Indonesia)",
+   "twoLetter": "jv",
+   "threeLetter": "jav",
+   "parent": "jv",
+   "isNeutral": false
+  },
+  {
+   "name": "ka",
+   "englishName": "Georgian",
+   "twoLetter": "ka",
+   "threeLetter": "kat",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ka-GE",
+   "englishName": "Georgian (Georgia)",
+   "twoLetter": "ka",
+   "threeLetter": "kat",
+   "parent": "ka",
+   "isNeutral": false
+  },
+  {
+   "name": "kab",
+   "englishName": "Kabyle",
+   "twoLetter": "kab",
+   "threeLetter": "kab",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kab-DZ",
+   "englishName": "Kabyle (Algeria)",
+   "twoLetter": "kab",
+   "threeLetter": "kab",
+   "parent": "kab",
+   "isNeutral": false
+  },
+  {
+   "name": "kaj",
+   "englishName": "Jju",
+   "twoLetter": "kaj",
+   "threeLetter": "kaj",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kaj-NG",
+   "englishName": "Jju (Nigeria)",
+   "twoLetter": "kaj",
+   "threeLetter": "kaj",
+   "parent": "kaj",
+   "isNeutral": false
+  },
+  {
+   "name": "kam",
+   "englishName": "Kamba",
+   "twoLetter": "kam",
+   "threeLetter": "kam",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kam-KE",
+   "englishName": "Kamba (Kenya)",
+   "twoLetter": "kam",
+   "threeLetter": "kam",
+   "parent": "kam",
+   "isNeutral": false
+  },
+  {
+   "name": "kcg",
+   "englishName": "Tyap",
+   "twoLetter": "kcg",
+   "threeLetter": "kcg",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kcg-NG",
+   "englishName": "Tyap (Nigeria)",
+   "twoLetter": "kcg",
+   "threeLetter": "kcg",
+   "parent": "kcg",
+   "isNeutral": false
+  },
+  {
+   "name": "kde",
+   "englishName": "Makonde",
+   "twoLetter": "kde",
+   "threeLetter": "kde",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kde-TZ",
+   "englishName": "Makonde (Tanzania)",
+   "twoLetter": "kde",
+   "threeLetter": "kde",
+   "parent": "kde",
+   "isNeutral": false
+  },
+  {
+   "name": "kea",
+   "englishName": "Kabuverdianu",
+   "twoLetter": "kea",
+   "threeLetter": "kea",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kea-CV",
+   "englishName": "Kabuverdianu (Cape Verde)",
+   "twoLetter": "kea",
+   "threeLetter": "kea",
+   "parent": "kea",
+   "isNeutral": false
+  },
+  {
+   "name": "kgp",
+   "englishName": "Kaingang",
+   "twoLetter": "kgp",
+   "threeLetter": "kgp",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kgp-BR",
+   "englishName": "Kaingang (Brazil)",
+   "twoLetter": "kgp",
+   "threeLetter": "kgp",
+   "parent": "kgp",
+   "isNeutral": false
+  },
+  {
+   "name": "khq",
+   "englishName": "Koyra Chiini",
+   "twoLetter": "khq",
+   "threeLetter": "khq",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "khq-ML",
+   "englishName": "Koyra Chiini (Mali)",
+   "twoLetter": "khq",
+   "threeLetter": "khq",
+   "parent": "khq",
+   "isNeutral": false
+  },
+  {
+   "name": "ki",
+   "englishName": "Kikuyu",
+   "twoLetter": "ki",
+   "threeLetter": "kik",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ki-KE",
+   "englishName": "Kikuyu (Kenya)",
+   "twoLetter": "ki",
+   "threeLetter": "kik",
+   "parent": "ki",
+   "isNeutral": false
+  },
+  {
+   "name": "kk",
+   "englishName": "Kazakh",
+   "twoLetter": "kk",
+   "threeLetter": "kaz",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kk-Arab",
+   "englishName": "Kazakh (Arabic)",
+   "twoLetter": "kk",
+   "threeLetter": "kaz",
+   "parent": "kk",
+   "isNeutral": true
+  },
+  {
+   "name": "kk-Arab-CN",
+   "englishName": "Kazakh (Arabic, China mainland)",
+   "twoLetter": "kk",
+   "threeLetter": "kaz",
+   "parent": "kk-Arab",
+   "isNeutral": false
+  },
+  {
+   "name": "kk-Cyrl",
+   "englishName": "Kazakh (Cyrillic)",
+   "twoLetter": "kk",
+   "threeLetter": "kaz",
+   "parent": "kk",
+   "isNeutral": true
+  },
+  {
+   "name": "kk-Cyrl-KZ",
+   "englishName": "Kazakh (Cyrillic, Kazakhstan)",
+   "twoLetter": "kk",
+   "threeLetter": "kaz",
+   "parent": "kk-Cyrl",
+   "isNeutral": false
+  },
+  {
+   "name": "kk-KZ",
+   "englishName": "Kazakh (Kazakhstan)",
+   "twoLetter": "kk",
+   "threeLetter": "kaz",
+   "parent": "kk",
+   "isNeutral": false
+  },
+  {
+   "name": "kkj",
+   "englishName": "Kako",
+   "twoLetter": "kkj",
+   "threeLetter": "kkj",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kkj-CM",
+   "englishName": "Kako (Cameroon)",
+   "twoLetter": "kkj",
+   "threeLetter": "kkj",
+   "parent": "kkj",
+   "isNeutral": false
+  },
+  {
+   "name": "kl",
+   "englishName": "Kalaallisut",
+   "twoLetter": "kl",
+   "threeLetter": "kal",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kl-GL",
+   "englishName": "Kalaallisut (Greenland)",
+   "twoLetter": "kl",
+   "threeLetter": "kal",
+   "parent": "kl",
+   "isNeutral": false
+  },
+  {
+   "name": "kln",
+   "englishName": "Kalenjin",
+   "twoLetter": "kln",
+   "threeLetter": "kln",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kln-KE",
+   "englishName": "Kalenjin (Kenya)",
+   "twoLetter": "kln",
+   "threeLetter": "kln",
+   "parent": "kln",
+   "isNeutral": false
+  },
+  {
+   "name": "km",
+   "englishName": "Khmer",
+   "twoLetter": "km",
+   "threeLetter": "khm",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "km-KH",
+   "englishName": "Khmer (Cambodia)",
+   "twoLetter": "km",
+   "threeLetter": "khm",
+   "parent": "km",
+   "isNeutral": false
+  },
+  {
+   "name": "kn",
+   "englishName": "Kannada",
+   "twoLetter": "kn",
+   "threeLetter": "kan",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kn-IN",
+   "englishName": "Kannada (India)",
+   "twoLetter": "kn",
+   "threeLetter": "kan",
+   "parent": "kn",
+   "isNeutral": false
+  },
+  {
+   "name": "ko",
+   "englishName": "Korean",
+   "twoLetter": "ko",
+   "threeLetter": "kor",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ko-CN",
+   "englishName": "Korean (China mainland)",
+   "twoLetter": "ko",
+   "threeLetter": "kor",
+   "parent": "ko",
+   "isNeutral": false
+  },
+  {
+   "name": "ko-KP",
+   "englishName": "Korean (North Korea)",
+   "twoLetter": "ko",
+   "threeLetter": "kor",
+   "parent": "ko",
+   "isNeutral": false
+  },
+  {
+   "name": "ko-KR",
+   "englishName": "Korean (South Korea)",
+   "twoLetter": "ko",
+   "threeLetter": "kor",
+   "parent": "ko",
+   "isNeutral": false
+  },
+  {
+   "name": "kok",
+   "englishName": "Konkani",
+   "twoLetter": "kok",
+   "threeLetter": "kok",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kok-Deva",
+   "englishName": "Konkani (Devanagari)",
+   "twoLetter": "kok",
+   "threeLetter": "kok",
+   "parent": "kok",
+   "isNeutral": true
+  },
+  {
+   "name": "kok-Deva-IN",
+   "englishName": "Konkani (Devanagari, India)",
+   "twoLetter": "kok",
+   "threeLetter": "kok",
+   "parent": "kok-Deva",
+   "isNeutral": false
+  },
+  {
+   "name": "kok-Latn",
+   "englishName": "Konkani (Latin)",
+   "twoLetter": "kok",
+   "threeLetter": "kok",
+   "parent": "kok",
+   "isNeutral": true
+  },
+  {
+   "name": "kok-Latn-IN",
+   "englishName": "Konkani (Latin, India)",
+   "twoLetter": "kok",
+   "threeLetter": "kok",
+   "parent": "kok-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "kpe",
+   "englishName": "Kpelle",
+   "twoLetter": "kpe",
+   "threeLetter": "kpe",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kpe-GN",
+   "englishName": "Kpelle (Guinea)",
+   "twoLetter": "kpe",
+   "threeLetter": "kpe",
+   "parent": "kpe",
+   "isNeutral": false
+  },
+  {
+   "name": "kpe-LR",
+   "englishName": "Kpelle (Liberia)",
+   "twoLetter": "kpe",
+   "threeLetter": "kpe",
+   "parent": "kpe",
+   "isNeutral": false
+  },
+  {
+   "name": "ks",
+   "englishName": "Kashmiri",
+   "twoLetter": "ks",
+   "threeLetter": "kas",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ks-Arab",
+   "englishName": "Kashmiri (Naskh)",
+   "twoLetter": "ks",
+   "threeLetter": "kas",
+   "parent": "ks",
+   "isNeutral": true
+  },
+  {
+   "name": "ks-Arab-IN",
+   "englishName": "Kashmiri (Naskh, India)",
+   "twoLetter": "ks",
+   "threeLetter": "kas",
+   "parent": "ks-Arab",
+   "isNeutral": false
+  },
+  {
+   "name": "ks-Aran-IN",
+   "englishName": "Kashmiri (Nastaliq, India)",
+   "twoLetter": "ks",
+   "threeLetter": "kas",
+   "parent": "ks-Aran",
+   "isNeutral": false
+  },
+  {
+   "name": "ks-Deva",
+   "englishName": "Kashmiri (Devanagari)",
+   "twoLetter": "ks",
+   "threeLetter": "kas",
+   "parent": "ks",
+   "isNeutral": true
+  },
+  {
+   "name": "ks-Deva-IN",
+   "englishName": "Kashmiri (Devanagari, India)",
+   "twoLetter": "ks",
+   "threeLetter": "kas",
+   "parent": "ks-Deva",
+   "isNeutral": false
+  },
+  {
+   "name": "ksb",
+   "englishName": "Shambala",
+   "twoLetter": "ksb",
+   "threeLetter": "ksb",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ksb-TZ",
+   "englishName": "Shambala (Tanzania)",
+   "twoLetter": "ksb",
+   "threeLetter": "ksb",
+   "parent": "ksb",
+   "isNeutral": false
+  },
+  {
+   "name": "ksf",
+   "englishName": "Bafia",
+   "twoLetter": "ksf",
+   "threeLetter": "ksf",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ksf-CM",
+   "englishName": "Bafia (Cameroon)",
+   "twoLetter": "ksf",
+   "threeLetter": "ksf",
+   "parent": "ksf",
+   "isNeutral": false
+  },
+  {
+   "name": "ksh",
+   "englishName": "Colognian",
+   "twoLetter": "ksh",
+   "threeLetter": "ksh",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ksh-DE",
+   "englishName": "Colognian (Germany)",
+   "twoLetter": "ksh",
+   "threeLetter": "ksh",
+   "parent": "ksh",
+   "isNeutral": false
+  },
+  {
+   "name": "ku",
+   "englishName": "Kurdish",
+   "twoLetter": "ku",
+   "threeLetter": "kur",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ku-Latn",
+   "englishName": "Kurdish (Latin)",
+   "twoLetter": "ku",
+   "threeLetter": "kur",
+   "parent": "ku",
+   "isNeutral": true
+  },
+  {
+   "name": "ku-Latn-IQ",
+   "englishName": "Kurdish (Latin, Iraq)",
+   "twoLetter": "ku",
+   "threeLetter": "kur",
+   "parent": "ku-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ku-Latn-SY",
+   "englishName": "Kurdish (Latin, Syria)",
+   "twoLetter": "ku",
+   "threeLetter": "kur",
+   "parent": "ku-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ku-Latn-TR",
+   "englishName": "Kurdish (Latin, Türkiye)",
+   "twoLetter": "ku",
+   "threeLetter": "kur",
+   "parent": "ku-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ku-TR",
+   "englishName": "Kurdish (Türkiye)",
+   "twoLetter": "ku",
+   "threeLetter": "kur",
+   "parent": "ku",
+   "isNeutral": false
+  },
+  {
+   "name": "kw",
+   "englishName": "Cornish",
+   "twoLetter": "kw",
+   "threeLetter": "cor",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kw-GB",
+   "englishName": "Cornish (United Kingdom)",
+   "twoLetter": "kw",
+   "threeLetter": "cor",
+   "parent": "kw",
+   "isNeutral": false
+  },
+  {
+   "name": "kxv",
+   "englishName": "Kuvi",
+   "twoLetter": "kxv",
+   "threeLetter": "kxv",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "kxv-Deva",
+   "englishName": "Kuvi (Devanagari)",
+   "twoLetter": "kxv",
+   "threeLetter": "kxv",
+   "parent": "kxv",
+   "isNeutral": true
+  },
+  {
+   "name": "kxv-Deva-IN",
+   "englishName": "Kuvi (Devanagari, India)",
+   "twoLetter": "kxv",
+   "threeLetter": "kxv",
+   "parent": "kxv-Deva",
+   "isNeutral": false
+  },
+  {
+   "name": "kxv-Latn",
+   "englishName": "Kuvi (Latin)",
+   "twoLetter": "kxv",
+   "threeLetter": "kxv",
+   "parent": "kxv",
+   "isNeutral": true
+  },
+  {
+   "name": "kxv-Latn-IN",
+   "englishName": "Kuvi (Latin, India)",
+   "twoLetter": "kxv",
+   "threeLetter": "kxv",
+   "parent": "kxv-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "kxv-Orya",
+   "englishName": "Kuvi (Odia)",
+   "twoLetter": "kxv",
+   "threeLetter": "kxv",
+   "parent": "kxv",
+   "isNeutral": true
+  },
+  {
+   "name": "kxv-Orya-IN",
+   "englishName": "Kuvi (Odia, India)",
+   "twoLetter": "kxv",
+   "threeLetter": "kxv",
+   "parent": "kxv-Orya",
+   "isNeutral": false
+  },
+  {
+   "name": "kxv-Telu",
+   "englishName": "Kuvi (Telugu)",
+   "twoLetter": "kxv",
+   "threeLetter": "kxv",
+   "parent": "kxv",
+   "isNeutral": true
+  },
+  {
+   "name": "kxv-Telu-IN",
+   "englishName": "Kuvi (Telugu, India)",
+   "twoLetter": "kxv",
+   "threeLetter": "kxv",
+   "parent": "kxv-Telu",
+   "isNeutral": false
+  },
+  {
+   "name": "ky",
+   "englishName": "Kyrgyz",
+   "twoLetter": "ky",
+   "threeLetter": "kir",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ky-KG",
+   "englishName": "Kyrgyz (Kyrgyzstan)",
+   "twoLetter": "ky",
+   "threeLetter": "kir",
+   "parent": "ky",
+   "isNeutral": false
+  },
+  {
+   "name": "lag",
+   "englishName": "Langi",
+   "twoLetter": "lag",
+   "threeLetter": "lag",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "lag-TZ",
+   "englishName": "Langi (Tanzania)",
+   "twoLetter": "lag",
+   "threeLetter": "lag",
+   "parent": "lag",
+   "isNeutral": false
+  },
+  {
+   "name": "lb",
+   "englishName": "Luxembourgish",
+   "twoLetter": "lb",
+   "threeLetter": "ltz",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "lb-LU",
+   "englishName": "Luxembourgish (Luxembourg)",
+   "twoLetter": "lb",
+   "threeLetter": "ltz",
+   "parent": "lb",
+   "isNeutral": false
+  },
+  {
+   "name": "lg",
+   "englishName": "Ganda",
+   "twoLetter": "lg",
+   "threeLetter": "lug",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "lg-UG",
+   "englishName": "Ganda (Uganda)",
+   "twoLetter": "lg",
+   "threeLetter": "lug",
+   "parent": "lg",
+   "isNeutral": false
+  },
+  {
+   "name": "lij",
+   "englishName": "Ligurian",
+   "twoLetter": "lij",
+   "threeLetter": "lij",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "lij-IT",
+   "englishName": "Ligurian (Italy)",
+   "twoLetter": "lij",
+   "threeLetter": "lij",
+   "parent": "lij",
+   "isNeutral": false
+  },
+  {
+   "name": "lkt",
+   "englishName": "Lakota",
+   "twoLetter": "lkt",
+   "threeLetter": "lkt",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "lkt-US",
+   "englishName": "Lakota (United States)",
+   "twoLetter": "lkt",
+   "threeLetter": "lkt",
+   "parent": "lkt",
+   "isNeutral": false
+  },
+  {
+   "name": "lmo",
+   "englishName": "Lombard",
+   "twoLetter": "lmo",
+   "threeLetter": "lmo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "lmo-IT",
+   "englishName": "Lombard (Italy)",
+   "twoLetter": "lmo",
+   "threeLetter": "lmo",
+   "parent": "lmo",
+   "isNeutral": false
+  },
+  {
+   "name": "ln",
+   "englishName": "Lingala",
+   "twoLetter": "ln",
+   "threeLetter": "lin",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ln-AO",
+   "englishName": "Lingala (Angola)",
+   "twoLetter": "ln",
+   "threeLetter": "lin",
+   "parent": "ln",
+   "isNeutral": false
+  },
+  {
+   "name": "ln-CD",
+   "englishName": "Lingala (Congo - Kinshasa)",
+   "twoLetter": "ln",
+   "threeLetter": "lin",
+   "parent": "ln",
+   "isNeutral": false
+  },
+  {
+   "name": "ln-CF",
+   "englishName": "Lingala (Central African Republic)",
+   "twoLetter": "ln",
+   "threeLetter": "lin",
+   "parent": "ln",
+   "isNeutral": false
+  },
+  {
+   "name": "ln-CG",
+   "englishName": "Lingala (Congo - Brazzaville)",
+   "twoLetter": "ln",
+   "threeLetter": "lin",
+   "parent": "ln",
+   "isNeutral": false
+  },
+  {
+   "name": "lo",
+   "englishName": "Lao",
+   "twoLetter": "lo",
+   "threeLetter": "lao",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "lo-LA",
+   "englishName": "Lao (Laos)",
+   "twoLetter": "lo",
+   "threeLetter": "lao",
+   "parent": "lo",
+   "isNeutral": false
+  },
+  {
+   "name": "lrc",
+   "englishName": "Northern Luri",
+   "twoLetter": "lrc",
+   "threeLetter": "lrc",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "lrc-IQ",
+   "englishName": "Northern Luri (Iraq)",
+   "twoLetter": "lrc",
+   "threeLetter": "lrc",
+   "parent": "lrc",
+   "isNeutral": false
+  },
+  {
+   "name": "lrc-IR",
+   "englishName": "Northern Luri (Iran)",
+   "twoLetter": "lrc",
+   "threeLetter": "lrc",
+   "parent": "lrc",
+   "isNeutral": false
+  },
+  {
+   "name": "lt",
+   "englishName": "Lithuanian",
+   "twoLetter": "lt",
+   "threeLetter": "lit",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "lt-LT",
+   "englishName": "Lithuanian (Lithuania)",
+   "twoLetter": "lt",
+   "threeLetter": "lit",
+   "parent": "lt",
+   "isNeutral": false
+  },
+  {
+   "name": "lu",
+   "englishName": "Luba-Katanga",
+   "twoLetter": "lu",
+   "threeLetter": "lub",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "lu-CD",
+   "englishName": "Luba-Katanga (Congo - Kinshasa)",
+   "twoLetter": "lu",
+   "threeLetter": "lub",
+   "parent": "lu",
+   "isNeutral": false
+  },
+  {
+   "name": "luo",
+   "englishName": "Luo",
+   "twoLetter": "luo",
+   "threeLetter": "luo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "luo-KE",
+   "englishName": "Luo (Kenya)",
+   "twoLetter": "luo",
+   "threeLetter": "luo",
+   "parent": "luo",
+   "isNeutral": false
+  },
+  {
+   "name": "lut",
+   "englishName": "Lushootseed",
+   "twoLetter": "lut",
+   "threeLetter": "lut",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "luy",
+   "englishName": "Luyia",
+   "twoLetter": "luy",
+   "threeLetter": "luy",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "luy-KE",
+   "englishName": "Luyia (Kenya)",
+   "twoLetter": "luy",
+   "threeLetter": "luy",
+   "parent": "luy",
+   "isNeutral": false
+  },
+  {
+   "name": "lv",
+   "englishName": "Latvian",
+   "twoLetter": "lv",
+   "threeLetter": "lav",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "lv-LV",
+   "englishName": "Latvian (Latvia)",
+   "twoLetter": "lv",
+   "threeLetter": "lav",
+   "parent": "lv",
+   "isNeutral": false
+  },
+  {
+   "name": "mai",
+   "englishName": "Maithili",
+   "twoLetter": "mai",
+   "threeLetter": "mai",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mai-IN",
+   "englishName": "Maithili (India)",
+   "twoLetter": "mai",
+   "threeLetter": "mai",
+   "parent": "mai",
+   "isNeutral": false
+  },
+  {
+   "name": "mas",
+   "englishName": "Masai",
+   "twoLetter": "mas",
+   "threeLetter": "mas",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mas-KE",
+   "englishName": "Masai (Kenya)",
+   "twoLetter": "mas",
+   "threeLetter": "mas",
+   "parent": "mas",
+   "isNeutral": false
+  },
+  {
+   "name": "mas-TZ",
+   "englishName": "Masai (Tanzania)",
+   "twoLetter": "mas",
+   "threeLetter": "mas",
+   "parent": "mas",
+   "isNeutral": false
+  },
+  {
+   "name": "mer",
+   "englishName": "Meru",
+   "twoLetter": "mer",
+   "threeLetter": "mer",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mer-KE",
+   "englishName": "Meru (Kenya)",
+   "twoLetter": "mer",
+   "threeLetter": "mer",
+   "parent": "mer",
+   "isNeutral": false
+  },
+  {
+   "name": "mfe",
+   "englishName": "Morisyen",
+   "twoLetter": "mfe",
+   "threeLetter": "mfe",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mfe-MU",
+   "englishName": "Morisyen (Mauritius)",
+   "twoLetter": "mfe",
+   "threeLetter": "mfe",
+   "parent": "mfe",
+   "isNeutral": false
+  },
+  {
+   "name": "mg",
+   "englishName": "Malagasy",
+   "twoLetter": "mg",
+   "threeLetter": "mlg",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mg-MG",
+   "englishName": "Malagasy (Madagascar)",
+   "twoLetter": "mg",
+   "threeLetter": "mlg",
+   "parent": "mg",
+   "isNeutral": false
+  },
+  {
+   "name": "mgh",
+   "englishName": "Makhuwa-Meetto",
+   "twoLetter": "mgh",
+   "threeLetter": "mgh",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mgh-MZ",
+   "englishName": "Makhuwa-Meetto (Mozambique)",
+   "twoLetter": "mgh",
+   "threeLetter": "mgh",
+   "parent": "mgh",
+   "isNeutral": false
+  },
+  {
+   "name": "mgo",
+   "englishName": "Metaʼ",
+   "twoLetter": "mgo",
+   "threeLetter": "mgo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mgo-CM",
+   "englishName": "Metaʼ (Cameroon)",
+   "twoLetter": "mgo",
+   "threeLetter": "mgo",
+   "parent": "mgo",
+   "isNeutral": false
+  },
+  {
+   "name": "mi",
+   "englishName": "Māori",
+   "twoLetter": "mi",
+   "threeLetter": "mri",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mi-NZ",
+   "englishName": "Māori (New Zealand)",
+   "twoLetter": "mi",
+   "threeLetter": "mri",
+   "parent": "mi",
+   "isNeutral": false
+  },
+  {
+   "name": "mic",
+   "englishName": "Mi’kmaw",
+   "twoLetter": "mic",
+   "threeLetter": "mic",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mic-CA",
+   "englishName": "Mi’kmaw (Canada)",
+   "twoLetter": "mic",
+   "threeLetter": "mic",
+   "parent": "mic",
+   "isNeutral": false
+  },
+  {
+   "name": "mid",
+   "englishName": "Mandaic",
+   "twoLetter": "mid",
+   "threeLetter": "mid",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mid-IQ",
+   "englishName": "Mandaic (Iraq)",
+   "twoLetter": "mid",
+   "threeLetter": "mid",
+   "parent": "mid",
+   "isNeutral": false
+  },
+  {
+   "name": "mk",
+   "englishName": "Macedonian",
+   "twoLetter": "mk",
+   "threeLetter": "mkd",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mk-MK",
+   "englishName": "Macedonian (North Macedonia)",
+   "twoLetter": "mk",
+   "threeLetter": "mkd",
+   "parent": "mk",
+   "isNeutral": false
+  },
+  {
+   "name": "ml",
+   "englishName": "Malayalam",
+   "twoLetter": "ml",
+   "threeLetter": "mal",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ml-IN",
+   "englishName": "Malayalam (India)",
+   "twoLetter": "ml",
+   "threeLetter": "mal",
+   "parent": "ml",
+   "isNeutral": false
+  },
+  {
+   "name": "mn",
+   "englishName": "Mongolian",
+   "twoLetter": "mn",
+   "threeLetter": "mon",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mn-MN",
+   "englishName": "Mongolian (Mongolia)",
+   "twoLetter": "mn",
+   "threeLetter": "mon",
+   "parent": "mn",
+   "isNeutral": false
+  },
+  {
+   "name": "mni",
+   "englishName": "Manipuri",
+   "twoLetter": "mni",
+   "threeLetter": "mni",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mni-Beng",
+   "englishName": "Manipuri (Bangla)",
+   "twoLetter": "mni",
+   "threeLetter": "mni",
+   "parent": "mni",
+   "isNeutral": true
+  },
+  {
+   "name": "mni-Beng-IN",
+   "englishName": "Manipuri (Bangla, India)",
+   "twoLetter": "mni",
+   "threeLetter": "mni",
+   "parent": "mni-Beng",
+   "isNeutral": false
+  },
+  {
+   "name": "mni-Mtei",
+   "englishName": "Manipuri (Meitei Mayek)",
+   "twoLetter": "mni",
+   "threeLetter": "mni",
+   "parent": "mni",
+   "isNeutral": true
+  },
+  {
+   "name": "mni-Mtei-IN",
+   "englishName": "Manipuri (Meitei Mayek, India)",
+   "twoLetter": "mni",
+   "threeLetter": "mni",
+   "parent": "mni-Mtei",
+   "isNeutral": false
+  },
+  {
+   "name": "moh",
+   "englishName": "Mohawk",
+   "twoLetter": "moh",
+   "threeLetter": "moh",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "moh-CA",
+   "englishName": "Mohawk (Canada)",
+   "twoLetter": "moh",
+   "threeLetter": "moh",
+   "parent": "moh",
+   "isNeutral": false
+  },
+  {
+   "name": "mr",
+   "englishName": "Marathi",
+   "twoLetter": "mr",
+   "threeLetter": "mar",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mr-IN",
+   "englishName": "Marathi (India)",
+   "twoLetter": "mr",
+   "threeLetter": "mar",
+   "parent": "mr",
+   "isNeutral": false
+  },
+  {
+   "name": "ms",
+   "englishName": "Malay",
+   "twoLetter": "ms",
+   "threeLetter": "msa",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ms-Arab",
+   "englishName": "Malay (Arabic)",
+   "twoLetter": "ms",
+   "threeLetter": "msa",
+   "parent": "ms",
+   "isNeutral": true
+  },
+  {
+   "name": "ms-Arab-BN",
+   "englishName": "Malay (Arabic, Brunei)",
+   "twoLetter": "ms",
+   "threeLetter": "msa",
+   "parent": "ms-Arab",
+   "isNeutral": false
+  },
+  {
+   "name": "ms-Arab-MY",
+   "englishName": "Malay (Arabic, Malaysia)",
+   "twoLetter": "ms",
+   "threeLetter": "msa",
+   "parent": "ms-Arab",
+   "isNeutral": false
+  },
+  {
+   "name": "ms-BN",
+   "englishName": "Malay (Brunei)",
+   "twoLetter": "ms",
+   "threeLetter": "msa",
+   "parent": "ms",
+   "isNeutral": false
+  },
+  {
+   "name": "ms-ID",
+   "englishName": "Malay (Indonesia)",
+   "twoLetter": "ms",
+   "threeLetter": "msa",
+   "parent": "ms",
+   "isNeutral": false
+  },
+  {
+   "name": "ms-MY",
+   "englishName": "Malay (Malaysia)",
+   "twoLetter": "ms",
+   "threeLetter": "msa",
+   "parent": "ms",
+   "isNeutral": false
+  },
+  {
+   "name": "ms-SG",
+   "englishName": "Malay (Singapore)",
+   "twoLetter": "ms",
+   "threeLetter": "msa",
+   "parent": "ms",
+   "isNeutral": false
+  },
+  {
+   "name": "mt",
+   "englishName": "Maltese",
+   "twoLetter": "mt",
+   "threeLetter": "mlt",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mt-MT",
+   "englishName": "Maltese (Malta)",
+   "twoLetter": "mt",
+   "threeLetter": "mlt",
+   "parent": "mt",
+   "isNeutral": false
+  },
+  {
+   "name": "mua",
+   "englishName": "Mundang",
+   "twoLetter": "mua",
+   "threeLetter": "mua",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mua-CM",
+   "englishName": "Mundang (Cameroon)",
+   "twoLetter": "mua",
+   "threeLetter": "mua",
+   "parent": "mua",
+   "isNeutral": false
+  },
+  {
+   "name": "mus",
+   "englishName": "Mvskoke",
+   "twoLetter": "mus",
+   "threeLetter": "mus",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mus-US",
+   "englishName": "Mvskoke (United States)",
+   "twoLetter": "mus",
+   "threeLetter": "mus",
+   "parent": "mus",
+   "isNeutral": false
+  },
+  {
+   "name": "my",
+   "englishName": "Burmese",
+   "twoLetter": "my",
+   "threeLetter": "mya",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "my-MM",
+   "englishName": "Burmese (Myanmar [Burma])",
+   "twoLetter": "my",
+   "threeLetter": "mya",
+   "parent": "my",
+   "isNeutral": false
+  },
+  {
+   "name": "myv",
+   "englishName": "Erzya",
+   "twoLetter": "myv",
+   "threeLetter": "myv",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "myv-RU",
+   "englishName": "Erzya (Russia)",
+   "twoLetter": "myv",
+   "threeLetter": "myv",
+   "parent": "myv",
+   "isNeutral": false
+  },
+  {
+   "name": "mzn",
+   "englishName": "Mazanderani",
+   "twoLetter": "mzn",
+   "threeLetter": "mzn",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "mzn-IR",
+   "englishName": "Mazanderani (Iran)",
+   "twoLetter": "mzn",
+   "threeLetter": "mzn",
+   "parent": "mzn",
+   "isNeutral": false
+  },
+  {
+   "name": "naq",
+   "englishName": "Nama",
+   "twoLetter": "naq",
+   "threeLetter": "naq",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "naq-NA",
+   "englishName": "Nama (Namibia)",
+   "twoLetter": "naq",
+   "threeLetter": "naq",
+   "parent": "naq",
+   "isNeutral": false
+  },
+  {
+   "name": "nb",
+   "englishName": "Norwegian Bokmål",
+   "twoLetter": "nb",
+   "threeLetter": "nob",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nb-NO",
+   "englishName": "Norwegian Bokmål (Norway)",
+   "twoLetter": "nb",
+   "threeLetter": "nob",
+   "parent": "nb",
+   "isNeutral": false
+  },
+  {
+   "name": "nb-SJ",
+   "englishName": "Norwegian Bokmål (Svalbard & Jan Mayen)",
+   "twoLetter": "nb",
+   "threeLetter": "nob",
+   "parent": "nb",
+   "isNeutral": false
+  },
+  {
+   "name": "nd",
+   "englishName": "North Ndebele",
+   "twoLetter": "nd",
+   "threeLetter": "nde",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nd-ZW",
+   "englishName": "North Ndebele (Zimbabwe)",
+   "twoLetter": "nd",
+   "threeLetter": "nde",
+   "parent": "nd",
+   "isNeutral": false
+  },
+  {
+   "name": "nds",
+   "englishName": "Low German",
+   "twoLetter": "nds",
+   "threeLetter": "nds",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nds-DE",
+   "englishName": "Low German (Germany)",
+   "twoLetter": "nds",
+   "threeLetter": "nds",
+   "parent": "nds",
+   "isNeutral": false
+  },
+  {
+   "name": "nds-NL",
+   "englishName": "Low German (Netherlands)",
+   "twoLetter": "nds",
+   "threeLetter": "nds",
+   "parent": "nds",
+   "isNeutral": false
+  },
+  {
+   "name": "ne",
+   "englishName": "Nepali",
+   "twoLetter": "ne",
+   "threeLetter": "nep",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ne-IN",
+   "englishName": "Nepali (India)",
+   "twoLetter": "ne",
+   "threeLetter": "nep",
+   "parent": "ne",
+   "isNeutral": false
+  },
+  {
+   "name": "ne-NP",
+   "englishName": "Nepali (Nepal)",
+   "twoLetter": "ne",
+   "threeLetter": "nep",
+   "parent": "ne",
+   "isNeutral": false
+  },
+  {
+   "name": "nez",
+   "englishName": "Nez Perce",
+   "twoLetter": "nez",
+   "threeLetter": "nez",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nl",
+   "englishName": "Dutch",
+   "twoLetter": "nl",
+   "threeLetter": "nld",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nl-AW",
+   "englishName": "Dutch (Aruba)",
+   "twoLetter": "nl",
+   "threeLetter": "nld",
+   "parent": "nl",
+   "isNeutral": false
+  },
+  {
+   "name": "nl-BE",
+   "englishName": "Dutch (Belgium)",
+   "twoLetter": "nl",
+   "threeLetter": "nld",
+   "parent": "nl",
+   "isNeutral": false
+  },
+  {
+   "name": "nl-BQ",
+   "englishName": "Dutch (Caribbean Netherlands)",
+   "twoLetter": "nl",
+   "threeLetter": "nld",
+   "parent": "nl",
+   "isNeutral": false
+  },
+  {
+   "name": "nl-CW",
+   "englishName": "Dutch (Curaçao)",
+   "twoLetter": "nl",
+   "threeLetter": "nld",
+   "parent": "nl",
+   "isNeutral": false
+  },
+  {
+   "name": "nl-NL",
+   "englishName": "Dutch (Netherlands)",
+   "twoLetter": "nl",
+   "threeLetter": "nld",
+   "parent": "nl",
+   "isNeutral": false
+  },
+  {
+   "name": "nl-SR",
+   "englishName": "Dutch (Suriname)",
+   "twoLetter": "nl",
+   "threeLetter": "nld",
+   "parent": "nl",
+   "isNeutral": false
+  },
+  {
+   "name": "nl-SX",
+   "englishName": "Dutch (Sint Maarten)",
+   "twoLetter": "nl",
+   "threeLetter": "nld",
+   "parent": "nl",
+   "isNeutral": false
+  },
+  {
+   "name": "nmg",
+   "englishName": "Kwasio",
+   "twoLetter": "nmg",
+   "threeLetter": "nmg",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nmg-CM",
+   "englishName": "Kwasio (Cameroon)",
+   "twoLetter": "nmg",
+   "threeLetter": "nmg",
+   "parent": "nmg",
+   "isNeutral": false
+  },
+  {
+   "name": "nn",
+   "englishName": "Norwegian Nynorsk",
+   "twoLetter": "nn",
+   "threeLetter": "nno",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nn-NO",
+   "englishName": "Norwegian Nynorsk (Norway)",
+   "twoLetter": "nn",
+   "threeLetter": "nno",
+   "parent": "nn",
+   "isNeutral": false
+  },
+  {
+   "name": "nnh",
+   "englishName": "Ngiemboon",
+   "twoLetter": "nnh",
+   "threeLetter": "nnh",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nnh-CM",
+   "englishName": "Ngiemboon (Cameroon)",
+   "twoLetter": "nnh",
+   "threeLetter": "nnh",
+   "parent": "nnh",
+   "isNeutral": false
+  },
+  {
+   "name": "nnp",
+   "englishName": "Wancho",
+   "twoLetter": "nnp",
+   "threeLetter": "nnp",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nnp-IN",
+   "englishName": "Wancho (India)",
+   "twoLetter": "nnp",
+   "threeLetter": "nnp",
+   "parent": "nnp",
+   "isNeutral": false
+  },
+  {
+   "name": "no",
+   "englishName": "Norwegian",
+   "twoLetter": "no",
+   "threeLetter": "nor",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nqo",
+   "englishName": "N’Ko",
+   "twoLetter": "nqo",
+   "threeLetter": "nqo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nqo-GN",
+   "englishName": "N’Ko (Guinea)",
+   "twoLetter": "nqo",
+   "threeLetter": "nqo",
+   "parent": "nqo",
+   "isNeutral": false
+  },
+  {
+   "name": "nr",
+   "englishName": "South Ndebele",
+   "twoLetter": "nr",
+   "threeLetter": "nbl",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nr-ZA",
+   "englishName": "South Ndebele (South Africa)",
+   "twoLetter": "nr",
+   "threeLetter": "nbl",
+   "parent": "nr",
+   "isNeutral": false
+  },
+  {
+   "name": "nso",
+   "englishName": "Northern Sotho",
+   "twoLetter": "nso",
+   "threeLetter": "nso",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nso-ZA",
+   "englishName": "Northern Sotho (South Africa)",
+   "twoLetter": "nso",
+   "threeLetter": "nso",
+   "parent": "nso",
+   "isNeutral": false
+  },
+  {
+   "name": "nus",
+   "englishName": "Nuer",
+   "twoLetter": "nus",
+   "threeLetter": "nus",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nus-SS",
+   "englishName": "Nuer (South Sudan)",
+   "twoLetter": "nus",
+   "threeLetter": "nus",
+   "parent": "nus",
+   "isNeutral": false
+  },
+  {
+   "name": "nv",
+   "englishName": "Navajo",
+   "twoLetter": "nv",
+   "threeLetter": "nav",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nv-US",
+   "englishName": "Navajo (United States)",
+   "twoLetter": "nv",
+   "threeLetter": "nav",
+   "parent": "nv",
+   "isNeutral": false
+  },
+  {
+   "name": "ny",
+   "englishName": "Nyanja",
+   "twoLetter": "ny",
+   "threeLetter": "nya",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ny-MW",
+   "englishName": "Nyanja (Malawi)",
+   "twoLetter": "ny",
+   "threeLetter": "nya",
+   "parent": "ny",
+   "isNeutral": false
+  },
+  {
+   "name": "nyn",
+   "englishName": "Nyankole",
+   "twoLetter": "nyn",
+   "threeLetter": "nyn",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "nyn-UG",
+   "englishName": "Nyankole (Uganda)",
+   "twoLetter": "nyn",
+   "threeLetter": "nyn",
+   "parent": "nyn",
+   "isNeutral": false
+  },
+  {
+   "name": "oc",
+   "englishName": "Occitan",
+   "twoLetter": "oc",
+   "threeLetter": "oci",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "oc-ES",
+   "englishName": "Occitan (Spain)",
+   "twoLetter": "oc",
+   "threeLetter": "oci",
+   "parent": "oc",
+   "isNeutral": false
+  },
+  {
+   "name": "oc-FR",
+   "englishName": "Occitan (France)",
+   "twoLetter": "oc",
+   "threeLetter": "oci",
+   "parent": "oc",
+   "isNeutral": false
+  },
+  {
+   "name": "om",
+   "englishName": "Oromo",
+   "twoLetter": "om",
+   "threeLetter": "orm",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "om-ET",
+   "englishName": "Oromo (Ethiopia)",
+   "twoLetter": "om",
+   "threeLetter": "orm",
+   "parent": "om",
+   "isNeutral": false
+  },
+  {
+   "name": "om-KE",
+   "englishName": "Oromo (Kenya)",
+   "twoLetter": "om",
+   "threeLetter": "orm",
+   "parent": "om",
+   "isNeutral": false
+  },
+  {
+   "name": "or",
+   "englishName": "Odia",
+   "twoLetter": "or",
+   "threeLetter": "ori",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "or-IN",
+   "englishName": "Odia (India)",
+   "twoLetter": "or",
+   "threeLetter": "ori",
+   "parent": "or",
+   "isNeutral": false
+  },
+  {
+   "name": "os",
+   "englishName": "Ossetic",
+   "twoLetter": "os",
+   "threeLetter": "oss",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "os-GE",
+   "englishName": "Ossetic (Georgia)",
+   "twoLetter": "os",
+   "threeLetter": "oss",
+   "parent": "os",
+   "isNeutral": false
+  },
+  {
+   "name": "os-RU",
+   "englishName": "Ossetic (Russia)",
+   "twoLetter": "os",
+   "threeLetter": "oss",
+   "parent": "os",
+   "isNeutral": false
+  },
+  {
+   "name": "osa",
+   "englishName": "Osage",
+   "twoLetter": "osa",
+   "threeLetter": "osa",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "osa-US",
+   "englishName": "Osage (United States)",
+   "twoLetter": "osa",
+   "threeLetter": "osa",
+   "parent": "osa",
+   "isNeutral": false
+  },
+  {
+   "name": "pa",
+   "englishName": "Punjabi",
+   "twoLetter": "pa",
+   "threeLetter": "pan",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "pa-Arab",
+   "englishName": "Punjabi (Naskh)",
+   "twoLetter": "pa",
+   "threeLetter": "pan",
+   "parent": "pa",
+   "isNeutral": true
+  },
+  {
+   "name": "pa-Arab-PK",
+   "englishName": "Punjabi (Naskh, Pakistan)",
+   "twoLetter": "pa",
+   "threeLetter": "pan",
+   "parent": "pa-Arab",
+   "isNeutral": false
+  },
+  {
+   "name": "pa-Aran-PK",
+   "englishName": "Punjabi (Nastaliq, Pakistan)",
+   "twoLetter": "pa",
+   "threeLetter": "pan",
+   "parent": "pa-Aran",
+   "isNeutral": false
+  },
+  {
+   "name": "pa-Guru",
+   "englishName": "Punjabi (Gurmukhi)",
+   "twoLetter": "pa",
+   "threeLetter": "pan",
+   "parent": "pa",
+   "isNeutral": true
+  },
+  {
+   "name": "pa-Guru-IN",
+   "englishName": "Punjabi (Gurmukhi, India)",
+   "twoLetter": "pa",
+   "threeLetter": "pan",
+   "parent": "pa-Guru",
+   "isNeutral": false
+  },
+  {
+   "name": "pcm",
+   "englishName": "Nigerian Pidgin",
+   "twoLetter": "pcm",
+   "threeLetter": "pcm",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "pcm-NG",
+   "englishName": "Nigerian Pidgin (Nigeria)",
+   "twoLetter": "pcm",
+   "threeLetter": "pcm",
+   "parent": "pcm",
+   "isNeutral": false
+  },
+  {
+   "name": "pl",
+   "englishName": "Polish",
+   "twoLetter": "pl",
+   "threeLetter": "pol",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "pl-PL",
+   "englishName": "Polish (Poland)",
+   "twoLetter": "pl",
+   "threeLetter": "pol",
+   "parent": "pl",
+   "isNeutral": false
+  },
+  {
+   "name": "pms",
+   "englishName": "Piedmontese",
+   "twoLetter": "pms",
+   "threeLetter": "pms",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "pms-IT",
+   "englishName": "Piedmontese (Italy)",
+   "twoLetter": "pms",
+   "threeLetter": "pms",
+   "parent": "pms",
+   "isNeutral": false
+  },
+  {
+   "name": "pqm",
+   "englishName": "Wolastoqey",
+   "twoLetter": "pqm",
+   "threeLetter": "pqm",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "pqm-CA",
+   "englishName": "Wolastoqey (Canada)",
+   "twoLetter": "pqm",
+   "threeLetter": "pqm",
+   "parent": "pqm",
+   "isNeutral": false
+  },
+  {
+   "name": "prg",
+   "englishName": "Prussian",
+   "twoLetter": "prg",
+   "threeLetter": "prg",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "prg-PL",
+   "englishName": "Prussian (Poland)",
+   "twoLetter": "prg",
+   "threeLetter": "prg",
+   "parent": "prg",
+   "isNeutral": false
+  },
+  {
+   "name": "ps",
+   "englishName": "Pashto",
+   "twoLetter": "ps",
+   "threeLetter": "pus",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ps-AF",
+   "englishName": "Pashto (Afghanistan)",
+   "twoLetter": "ps",
+   "threeLetter": "pus",
+   "parent": "ps",
+   "isNeutral": false
+  },
+  {
+   "name": "ps-PK",
+   "englishName": "Pashto (Pakistan)",
+   "twoLetter": "ps",
+   "threeLetter": "pus",
+   "parent": "ps",
+   "isNeutral": false
+  },
+  {
+   "name": "pt",
+   "englishName": "Portuguese",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "pt-AO",
+   "englishName": "Portuguese (Angola)",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "pt",
+   "isNeutral": false
+  },
+  {
+   "name": "pt-BR",
+   "englishName": "Portuguese (Brazil)",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "pt",
+   "isNeutral": false
+  },
+  {
+   "name": "pt-CH",
+   "englishName": "Portuguese (Switzerland)",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "pt",
+   "isNeutral": false
+  },
+  {
+   "name": "pt-CV",
+   "englishName": "Portuguese (Cape Verde)",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "pt",
+   "isNeutral": false
+  },
+  {
+   "name": "pt-FR",
+   "englishName": "Portuguese (France)",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "pt",
+   "isNeutral": false
+  },
+  {
+   "name": "pt-GQ",
+   "englishName": "Portuguese (Equatorial Guinea)",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "pt",
+   "isNeutral": false
+  },
+  {
+   "name": "pt-GW",
+   "englishName": "Portuguese (Guinea-Bissau)",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "pt",
+   "isNeutral": false
+  },
+  {
+   "name": "pt-LU",
+   "englishName": "Portuguese (Luxembourg)",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "pt",
+   "isNeutral": false
+  },
+  {
+   "name": "pt-MO",
+   "englishName": "Portuguese (Macao)",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "pt",
+   "isNeutral": false
+  },
+  {
+   "name": "pt-MZ",
+   "englishName": "Portuguese (Mozambique)",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "pt",
+   "isNeutral": false
+  },
+  {
+   "name": "pt-PT",
+   "englishName": "Portuguese (Portugal)",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "pt",
+   "isNeutral": false
+  },
+  {
+   "name": "pt-ST",
+   "englishName": "Portuguese (São Tomé & Príncipe)",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "pt",
+   "isNeutral": false
+  },
+  {
+   "name": "pt-TL",
+   "englishName": "Portuguese (Timor-Leste)",
+   "twoLetter": "pt",
+   "threeLetter": "por",
+   "parent": "pt",
+   "isNeutral": false
+  },
+  {
+   "name": "qu",
+   "englishName": "Quechua",
+   "twoLetter": "qu",
+   "threeLetter": "que",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "qu-BO",
+   "englishName": "Quechua (Bolivia)",
+   "twoLetter": "qu",
+   "threeLetter": "que",
+   "parent": "qu",
+   "isNeutral": false
+  },
+  {
+   "name": "qu-EC",
+   "englishName": "Quechua (Ecuador)",
+   "twoLetter": "qu",
+   "threeLetter": "que",
+   "parent": "qu",
+   "isNeutral": false
+  },
+  {
+   "name": "qu-PE",
+   "englishName": "Quechua (Peru)",
+   "twoLetter": "qu",
+   "threeLetter": "que",
+   "parent": "qu",
+   "isNeutral": false
+  },
+  {
+   "name": "raj",
+   "englishName": "Rajasthani",
+   "twoLetter": "raj",
+   "threeLetter": "raj",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "raj-IN",
+   "englishName": "Rajasthani (India)",
+   "twoLetter": "raj",
+   "threeLetter": "raj",
+   "parent": "raj",
+   "isNeutral": false
+  },
+  {
+   "name": "rej",
+   "englishName": "Rejang",
+   "twoLetter": "rej",
+   "threeLetter": "rej",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "rej-ID",
+   "englishName": "Rejang (Indonesia)",
+   "twoLetter": "rej",
+   "threeLetter": "rej",
+   "parent": "rej",
+   "isNeutral": false
+  },
+  {
+   "name": "rej-Rjng",
+   "englishName": "Rejang (Rejang)",
+   "twoLetter": "rej",
+   "threeLetter": "rej",
+   "parent": "rej",
+   "isNeutral": true
+  },
+  {
+   "name": "rej-Rjng-ID",
+   "englishName": "Rejang (Rejang, Indonesia)",
+   "twoLetter": "rej",
+   "threeLetter": "rej",
+   "parent": "rej-Rjng",
+   "isNeutral": false
+  },
+  {
+   "name": "rhg",
+   "englishName": "Rohingya",
+   "twoLetter": "rhg",
+   "threeLetter": "rhg",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "rhg-Rohg",
+   "englishName": "Rohingya (Hanifi)",
+   "twoLetter": "rhg",
+   "threeLetter": "rhg",
+   "parent": "rhg",
+   "isNeutral": true
+  },
+  {
+   "name": "rhg-Rohg-BD",
+   "englishName": "Rohingya (Hanifi, Bangladesh)",
+   "twoLetter": "rhg",
+   "threeLetter": "rhg",
+   "parent": "rhg-Rohg",
+   "isNeutral": false
+  },
+  {
+   "name": "rhg-Rohg-MM",
+   "englishName": "Rohingya (Hanifi, Myanmar [Burma])",
+   "twoLetter": "rhg",
+   "threeLetter": "rhg",
+   "parent": "rhg-Rohg",
+   "isNeutral": false
+  },
+  {
+   "name": "rm",
+   "englishName": "Romansh",
+   "twoLetter": "rm",
+   "threeLetter": "roh",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "rm-CH",
+   "englishName": "Romansh (Switzerland)",
+   "twoLetter": "rm",
+   "threeLetter": "roh",
+   "parent": "rm",
+   "isNeutral": false
+  },
+  {
+   "name": "rn",
+   "englishName": "Rundi",
+   "twoLetter": "rn",
+   "threeLetter": "run",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "rn-BI",
+   "englishName": "Rundi (Burundi)",
+   "twoLetter": "rn",
+   "threeLetter": "run",
+   "parent": "rn",
+   "isNeutral": false
+  },
+  {
+   "name": "ro",
+   "englishName": "Romanian",
+   "twoLetter": "ro",
+   "threeLetter": "ron",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ro-MD",
+   "englishName": "Romanian (Moldova)",
+   "twoLetter": "ro",
+   "threeLetter": "ron",
+   "parent": "ro",
+   "isNeutral": false
+  },
+  {
+   "name": "ro-RO",
+   "englishName": "Romanian (Romania)",
+   "twoLetter": "ro",
+   "threeLetter": "ron",
+   "parent": "ro",
+   "isNeutral": false
+  },
+  {
+   "name": "rof",
+   "englishName": "Rombo",
+   "twoLetter": "rof",
+   "threeLetter": "rof",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "rof-TZ",
+   "englishName": "Rombo (Tanzania)",
+   "twoLetter": "rof",
+   "threeLetter": "rof",
+   "parent": "rof",
+   "isNeutral": false
+  },
+  {
+   "name": "ru",
+   "englishName": "Russian",
+   "twoLetter": "ru",
+   "threeLetter": "rus",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ru-BY",
+   "englishName": "Russian (Belarus)",
+   "twoLetter": "ru",
+   "threeLetter": "rus",
+   "parent": "ru",
+   "isNeutral": false
+  },
+  {
+   "name": "ru-KG",
+   "englishName": "Russian (Kyrgyzstan)",
+   "twoLetter": "ru",
+   "threeLetter": "rus",
+   "parent": "ru",
+   "isNeutral": false
+  },
+  {
+   "name": "ru-KZ",
+   "englishName": "Russian (Kazakhstan)",
+   "twoLetter": "ru",
+   "threeLetter": "rus",
+   "parent": "ru",
+   "isNeutral": false
+  },
+  {
+   "name": "ru-MD",
+   "englishName": "Russian (Moldova)",
+   "twoLetter": "ru",
+   "threeLetter": "rus",
+   "parent": "ru",
+   "isNeutral": false
+  },
+  {
+   "name": "ru-RU",
+   "englishName": "Russian (Russia)",
+   "twoLetter": "ru",
+   "threeLetter": "rus",
+   "parent": "ru",
+   "isNeutral": false
+  },
+  {
+   "name": "ru-UA",
+   "englishName": "Russian (Ukraine)",
+   "twoLetter": "ru",
+   "threeLetter": "rus",
+   "parent": "ru",
+   "isNeutral": false
+  },
+  {
+   "name": "rw",
+   "englishName": "Kinyarwanda",
+   "twoLetter": "rw",
+   "threeLetter": "kin",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "rw-RW",
+   "englishName": "Kinyarwanda (Rwanda)",
+   "twoLetter": "rw",
+   "threeLetter": "kin",
+   "parent": "rw",
+   "isNeutral": false
+  },
+  {
+   "name": "rwk",
+   "englishName": "Rwa",
+   "twoLetter": "rwk",
+   "threeLetter": "rwk",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "rwk-TZ",
+   "englishName": "Rwa (Tanzania)",
+   "twoLetter": "rwk",
+   "threeLetter": "rwk",
+   "parent": "rwk",
+   "isNeutral": false
+  },
+  {
+   "name": "sa",
+   "englishName": "Sanskrit",
+   "twoLetter": "sa",
+   "threeLetter": "san",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sa-IN",
+   "englishName": "Sanskrit (India)",
+   "twoLetter": "sa",
+   "threeLetter": "san",
+   "parent": "sa",
+   "isNeutral": false
+  },
+  {
+   "name": "sah",
+   "englishName": "Sakha",
+   "twoLetter": "sah",
+   "threeLetter": "sah",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sah-RU",
+   "englishName": "Sakha (Russia)",
+   "twoLetter": "sah",
+   "threeLetter": "sah",
+   "parent": "sah",
+   "isNeutral": false
+  },
+  {
+   "name": "saq",
+   "englishName": "Samburu",
+   "twoLetter": "saq",
+   "threeLetter": "saq",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "saq-KE",
+   "englishName": "Samburu (Kenya)",
+   "twoLetter": "saq",
+   "threeLetter": "saq",
+   "parent": "saq",
+   "isNeutral": false
+  },
+  {
+   "name": "sat",
+   "englishName": "Santali",
+   "twoLetter": "sat",
+   "threeLetter": "sat",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sat-Deva",
+   "englishName": "Santali (Devanagari)",
+   "twoLetter": "sat",
+   "threeLetter": "sat",
+   "parent": "sat",
+   "isNeutral": true
+  },
+  {
+   "name": "sat-Deva-IN",
+   "englishName": "Santali (Devanagari, India)",
+   "twoLetter": "sat",
+   "threeLetter": "sat",
+   "parent": "sat-Deva",
+   "isNeutral": false
+  },
+  {
+   "name": "sat-Olck",
+   "englishName": "Santali (Ol Chiki)",
+   "twoLetter": "sat",
+   "threeLetter": "sat",
+   "parent": "sat",
+   "isNeutral": true
+  },
+  {
+   "name": "sat-Olck-IN",
+   "englishName": "Santali (Ol Chiki, India)",
+   "twoLetter": "sat",
+   "threeLetter": "sat",
+   "parent": "sat-Olck",
+   "isNeutral": false
+  },
+  {
+   "name": "sbp",
+   "englishName": "Sangu",
+   "twoLetter": "sbp",
+   "threeLetter": "sbp",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sbp-TZ",
+   "englishName": "Sangu (Tanzania)",
+   "twoLetter": "sbp",
+   "threeLetter": "sbp",
+   "parent": "sbp",
+   "isNeutral": false
+  },
+  {
+   "name": "sc",
+   "englishName": "Sardinian",
+   "twoLetter": "sc",
+   "threeLetter": "srd",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sc-IT",
+   "englishName": "Sardinian (Italy)",
+   "twoLetter": "sc",
+   "threeLetter": "srd",
+   "parent": "sc",
+   "isNeutral": false
+  },
+  {
+   "name": "scn",
+   "englishName": "Sicilian",
+   "twoLetter": "scn",
+   "threeLetter": "scn",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "scn-IT",
+   "englishName": "Sicilian (Italy)",
+   "twoLetter": "scn",
+   "threeLetter": "scn",
+   "parent": "scn",
+   "isNeutral": false
+  },
+  {
+   "name": "sd",
+   "englishName": "Sindhi",
+   "twoLetter": "sd",
+   "threeLetter": "snd",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sd-Arab",
+   "englishName": "Sindhi (Arabic)",
+   "twoLetter": "sd",
+   "threeLetter": "snd",
+   "parent": "sd",
+   "isNeutral": true
+  },
+  {
+   "name": "sd-Arab-PK",
+   "englishName": "Sindhi (Arabic, Pakistan)",
+   "twoLetter": "sd",
+   "threeLetter": "snd",
+   "parent": "sd-Arab",
+   "isNeutral": false
+  },
+  {
+   "name": "sd-Deva",
+   "englishName": "Sindhi (Devanagari)",
+   "twoLetter": "sd",
+   "threeLetter": "snd",
+   "parent": "sd",
+   "isNeutral": true
+  },
+  {
+   "name": "sd-Deva-IN",
+   "englishName": "Sindhi (Devanagari, India)",
+   "twoLetter": "sd",
+   "threeLetter": "snd",
+   "parent": "sd-Deva",
+   "isNeutral": false
+  },
+  {
+   "name": "se",
+   "englishName": "North Sámi",
+   "twoLetter": "se",
+   "threeLetter": "sme",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "se-FI",
+   "englishName": "North Sámi (Finland)",
+   "twoLetter": "se",
+   "threeLetter": "sme",
+   "parent": "se",
+   "isNeutral": false
+  },
+  {
+   "name": "se-NO",
+   "englishName": "North Sámi (Norway)",
+   "twoLetter": "se",
+   "threeLetter": "sme",
+   "parent": "se",
+   "isNeutral": false
+  },
+  {
+   "name": "se-SE",
+   "englishName": "North Sámi (Sweden)",
+   "twoLetter": "se",
+   "threeLetter": "sme",
+   "parent": "se",
+   "isNeutral": false
+  },
+  {
+   "name": "seh",
+   "englishName": "Sena",
+   "twoLetter": "seh",
+   "threeLetter": "seh",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "seh-MZ",
+   "englishName": "Sena (Mozambique)",
+   "twoLetter": "seh",
+   "threeLetter": "seh",
+   "parent": "seh",
+   "isNeutral": false
+  },
+  {
+   "name": "ses",
+   "englishName": "Koyraboro Senni",
+   "twoLetter": "ses",
+   "threeLetter": "ses",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ses-ML",
+   "englishName": "Koyraboro Senni (Mali)",
+   "twoLetter": "ses",
+   "threeLetter": "ses",
+   "parent": "ses",
+   "isNeutral": false
+  },
+  {
+   "name": "sg",
+   "englishName": "Sango",
+   "twoLetter": "sg",
+   "threeLetter": "sag",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sg-CF",
+   "englishName": "Sango (Central African Republic)",
+   "twoLetter": "sg",
+   "threeLetter": "sag",
+   "parent": "sg",
+   "isNeutral": false
+  },
+  {
+   "name": "shi",
+   "englishName": "Tachelhit",
+   "twoLetter": "shi",
+   "threeLetter": "shi",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "shi-Latn",
+   "englishName": "Tachelhit (Latin)",
+   "twoLetter": "shi",
+   "threeLetter": "shi",
+   "parent": "shi",
+   "isNeutral": true
+  },
+  {
+   "name": "shi-Latn-MA",
+   "englishName": "Tachelhit (Latin, Morocco)",
+   "twoLetter": "shi",
+   "threeLetter": "shi",
+   "parent": "shi-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "shi-Tfng",
+   "englishName": "Tachelhit (Tifinagh)",
+   "twoLetter": "shi",
+   "threeLetter": "shi",
+   "parent": "shi",
+   "isNeutral": true
+  },
+  {
+   "name": "shi-Tfng-MA",
+   "englishName": "Tachelhit (Tifinagh, Morocco)",
+   "twoLetter": "shi",
+   "threeLetter": "shi",
+   "parent": "shi-Tfng",
+   "isNeutral": false
+  },
+  {
+   "name": "shn",
+   "englishName": "Shan",
+   "twoLetter": "shn",
+   "threeLetter": "shn",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "shn-MM",
+   "englishName": "Shan (Myanmar [Burma])",
+   "twoLetter": "shn",
+   "threeLetter": "shn",
+   "parent": "shn",
+   "isNeutral": false
+  },
+  {
+   "name": "shn-TH",
+   "englishName": "Shan (Thailand)",
+   "twoLetter": "shn",
+   "threeLetter": "shn",
+   "parent": "shn",
+   "isNeutral": false
+  },
+  {
+   "name": "shp",
+   "englishName": "Shipibo-Konibo",
+   "twoLetter": "shp",
+   "threeLetter": "shp",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "si",
+   "englishName": "Sinhala",
+   "twoLetter": "si",
+   "threeLetter": "sin",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "si-LK",
+   "englishName": "Sinhala (Sri Lanka)",
+   "twoLetter": "si",
+   "threeLetter": "sin",
+   "parent": "si",
+   "isNeutral": false
+  },
+  {
+   "name": "sjd",
+   "englishName": "Kildin Sámi",
+   "twoLetter": "sjd",
+   "threeLetter": "sjd",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sje",
+   "englishName": "Pite Sámi",
+   "twoLetter": "sje",
+   "threeLetter": "sje",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sju",
+   "englishName": "Ume Sámi",
+   "twoLetter": "sju",
+   "threeLetter": "sju",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sk",
+   "englishName": "Slovak",
+   "twoLetter": "sk",
+   "threeLetter": "slk",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sk-SK",
+   "englishName": "Slovak (Slovakia)",
+   "twoLetter": "sk",
+   "threeLetter": "slk",
+   "parent": "sk",
+   "isNeutral": false
+  },
+  {
+   "name": "sl",
+   "englishName": "Slovenian",
+   "twoLetter": "sl",
+   "threeLetter": "slv",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sl-SI",
+   "englishName": "Slovenian (Slovenia)",
+   "twoLetter": "sl",
+   "threeLetter": "slv",
+   "parent": "sl",
+   "isNeutral": false
+  },
+  {
+   "name": "sm",
+   "englishName": "Samoan",
+   "twoLetter": "sm",
+   "threeLetter": "smo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sm-AS",
+   "englishName": "Samoan (American Samoa)",
+   "twoLetter": "sm",
+   "threeLetter": "smo",
+   "parent": "sm",
+   "isNeutral": false
+  },
+  {
+   "name": "sm-WS",
+   "englishName": "Samoan (Samoa)",
+   "twoLetter": "sm",
+   "threeLetter": "smo",
+   "parent": "sm",
+   "isNeutral": false
+  },
+  {
+   "name": "smn",
+   "englishName": "Inari Sami",
+   "twoLetter": "smn",
+   "threeLetter": "smn",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "smn-FI",
+   "englishName": "Inari Sami (Finland)",
+   "twoLetter": "smn",
+   "threeLetter": "smn",
+   "parent": "smn",
+   "isNeutral": false
+  },
+  {
+   "name": "sn",
+   "englishName": "Shona",
+   "twoLetter": "sn",
+   "threeLetter": "sna",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sn-ZW",
+   "englishName": "Shona (Zimbabwe)",
+   "twoLetter": "sn",
+   "threeLetter": "sna",
+   "parent": "sn",
+   "isNeutral": false
+  },
+  {
+   "name": "so",
+   "englishName": "Somali",
+   "twoLetter": "so",
+   "threeLetter": "som",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "so-DJ",
+   "englishName": "Somali (Djibouti)",
+   "twoLetter": "so",
+   "threeLetter": "som",
+   "parent": "so",
+   "isNeutral": false
+  },
+  {
+   "name": "so-ET",
+   "englishName": "Somali (Ethiopia)",
+   "twoLetter": "so",
+   "threeLetter": "som",
+   "parent": "so",
+   "isNeutral": false
+  },
+  {
+   "name": "so-KE",
+   "englishName": "Somali (Kenya)",
+   "twoLetter": "so",
+   "threeLetter": "som",
+   "parent": "so",
+   "isNeutral": false
+  },
+  {
+   "name": "so-SO",
+   "englishName": "Somali (Somalia)",
+   "twoLetter": "so",
+   "threeLetter": "som",
+   "parent": "so",
+   "isNeutral": false
+  },
+  {
+   "name": "sq",
+   "englishName": "Albanian",
+   "twoLetter": "sq",
+   "threeLetter": "sqi",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sq-AL",
+   "englishName": "Albanian (Albania)",
+   "twoLetter": "sq",
+   "threeLetter": "sqi",
+   "parent": "sq",
+   "isNeutral": false
+  },
+  {
+   "name": "sq-MK",
+   "englishName": "Albanian (North Macedonia)",
+   "twoLetter": "sq",
+   "threeLetter": "sqi",
+   "parent": "sq",
+   "isNeutral": false
+  },
+  {
+   "name": "sq-XK",
+   "englishName": "Albanian (Kosovo)",
+   "twoLetter": "sq",
+   "threeLetter": "sqi",
+   "parent": "sq",
+   "isNeutral": false
+  },
+  {
+   "name": "sr",
+   "englishName": "Serbian",
+   "twoLetter": "sr",
+   "threeLetter": "srp",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sr-Cyrl",
+   "englishName": "Serbian (Cyrillic)",
+   "twoLetter": "sr",
+   "threeLetter": "srp",
+   "parent": "sr",
+   "isNeutral": true
+  },
+  {
+   "name": "sr-Cyrl-BA",
+   "englishName": "Serbian (Cyrillic, Bosnia & Herzegovina)",
+   "twoLetter": "sr",
+   "threeLetter": "srp",
+   "parent": "sr-Cyrl",
+   "isNeutral": false
+  },
+  {
+   "name": "sr-Cyrl-ME",
+   "englishName": "Serbian (Cyrillic, Montenegro)",
+   "twoLetter": "sr",
+   "threeLetter": "srp",
+   "parent": "sr-Cyrl",
+   "isNeutral": false
+  },
+  {
+   "name": "sr-Cyrl-RS",
+   "englishName": "Serbian (Cyrillic, Serbia)",
+   "twoLetter": "sr",
+   "threeLetter": "srp",
+   "parent": "sr-Cyrl",
+   "isNeutral": false
+  },
+  {
+   "name": "sr-Cyrl-XK",
+   "englishName": "Serbian (Cyrillic, Kosovo)",
+   "twoLetter": "sr",
+   "threeLetter": "srp",
+   "parent": "sr-Cyrl",
+   "isNeutral": false
+  },
+  {
+   "name": "sr-Latn",
+   "englishName": "Serbian (Latin)",
+   "twoLetter": "sr",
+   "threeLetter": "srp",
+   "parent": "sr",
+   "isNeutral": true
+  },
+  {
+   "name": "sr-Latn-BA",
+   "englishName": "Serbian (Latin, Bosnia & Herzegovina)",
+   "twoLetter": "sr",
+   "threeLetter": "srp",
+   "parent": "sr-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "sr-Latn-ME",
+   "englishName": "Serbian (Latin, Montenegro)",
+   "twoLetter": "sr",
+   "threeLetter": "srp",
+   "parent": "sr-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "sr-Latn-RS",
+   "englishName": "Serbian (Latin, Serbia)",
+   "twoLetter": "sr",
+   "threeLetter": "srp",
+   "parent": "sr-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "sr-Latn-XK",
+   "englishName": "Serbian (Latin, Kosovo)",
+   "twoLetter": "sr",
+   "threeLetter": "srp",
+   "parent": "sr-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "ss",
+   "englishName": "Swati",
+   "twoLetter": "ss",
+   "threeLetter": "ssw",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ss-SZ",
+   "englishName": "Swati (Eswatini)",
+   "twoLetter": "ss",
+   "threeLetter": "ssw",
+   "parent": "ss",
+   "isNeutral": false
+  },
+  {
+   "name": "ss-ZA",
+   "englishName": "Swati (South Africa)",
+   "twoLetter": "ss",
+   "threeLetter": "ssw",
+   "parent": "ss",
+   "isNeutral": false
+  },
+  {
+   "name": "st",
+   "englishName": "Southern Sotho",
+   "twoLetter": "st",
+   "threeLetter": "sot",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "st-LS",
+   "englishName": "Southern Sotho (Lesotho)",
+   "twoLetter": "st",
+   "threeLetter": "sot",
+   "parent": "st",
+   "isNeutral": false
+  },
+  {
+   "name": "st-ZA",
+   "englishName": "Southern Sotho (South Africa)",
+   "twoLetter": "st",
+   "threeLetter": "sot",
+   "parent": "st",
+   "isNeutral": false
+  },
+  {
+   "name": "su",
+   "englishName": "Sundanese",
+   "twoLetter": "su",
+   "threeLetter": "sun",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "su-Latn",
+   "englishName": "Sundanese (Latin)",
+   "twoLetter": "su",
+   "threeLetter": "sun",
+   "parent": "su",
+   "isNeutral": true
+  },
+  {
+   "name": "su-Latn-ID",
+   "englishName": "Sundanese (Latin, Indonesia)",
+   "twoLetter": "su",
+   "threeLetter": "sun",
+   "parent": "su-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "sv",
+   "englishName": "Swedish",
+   "twoLetter": "sv",
+   "threeLetter": "swe",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sv-AX",
+   "englishName": "Swedish (Åland Islands)",
+   "twoLetter": "sv",
+   "threeLetter": "swe",
+   "parent": "sv",
+   "isNeutral": false
+  },
+  {
+   "name": "sv-FI",
+   "englishName": "Swedish (Finland)",
+   "twoLetter": "sv",
+   "threeLetter": "swe",
+   "parent": "sv",
+   "isNeutral": false
+  },
+  {
+   "name": "sv-SE",
+   "englishName": "Swedish (Sweden)",
+   "twoLetter": "sv",
+   "threeLetter": "swe",
+   "parent": "sv",
+   "isNeutral": false
+  },
+  {
+   "name": "sw",
+   "englishName": "Swahili",
+   "twoLetter": "sw",
+   "threeLetter": "swa",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "sw-CD",
+   "englishName": "Swahili (Congo - Kinshasa)",
+   "twoLetter": "sw",
+   "threeLetter": "swa",
+   "parent": "sw",
+   "isNeutral": false
+  },
+  {
+   "name": "sw-KE",
+   "englishName": "Swahili (Kenya)",
+   "twoLetter": "sw",
+   "threeLetter": "swa",
+   "parent": "sw",
+   "isNeutral": false
+  },
+  {
+   "name": "sw-TZ",
+   "englishName": "Swahili (Tanzania)",
+   "twoLetter": "sw",
+   "threeLetter": "swa",
+   "parent": "sw",
+   "isNeutral": false
+  },
+  {
+   "name": "sw-UG",
+   "englishName": "Swahili (Uganda)",
+   "twoLetter": "sw",
+   "threeLetter": "swa",
+   "parent": "sw",
+   "isNeutral": false
+  },
+  {
+   "name": "syr",
+   "englishName": "Assyrian",
+   "twoLetter": "syr",
+   "threeLetter": "syr",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "syr-IQ",
+   "englishName": "Assyrian (Iraq)",
+   "twoLetter": "syr",
+   "threeLetter": "syr",
+   "parent": "syr",
+   "isNeutral": false
+  },
+  {
+   "name": "syr-SY",
+   "englishName": "Assyrian (Syria)",
+   "twoLetter": "syr",
+   "threeLetter": "syr",
+   "parent": "syr",
+   "isNeutral": false
+  },
+  {
+   "name": "szl",
+   "englishName": "Silesian",
+   "twoLetter": "szl",
+   "threeLetter": "szl",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "szl-PL",
+   "englishName": "Silesian (Poland)",
+   "twoLetter": "szl",
+   "threeLetter": "szl",
+   "parent": "szl",
+   "isNeutral": false
+  },
+  {
+   "name": "ta",
+   "englishName": "Tamil",
+   "twoLetter": "ta",
+   "threeLetter": "tam",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ta-IN",
+   "englishName": "Tamil (India)",
+   "twoLetter": "ta",
+   "threeLetter": "tam",
+   "parent": "ta",
+   "isNeutral": false
+  },
+  {
+   "name": "ta-LK",
+   "englishName": "Tamil (Sri Lanka)",
+   "twoLetter": "ta",
+   "threeLetter": "tam",
+   "parent": "ta",
+   "isNeutral": false
+  },
+  {
+   "name": "ta-MY",
+   "englishName": "Tamil (Malaysia)",
+   "twoLetter": "ta",
+   "threeLetter": "tam",
+   "parent": "ta",
+   "isNeutral": false
+  },
+  {
+   "name": "ta-SG",
+   "englishName": "Tamil (Singapore)",
+   "twoLetter": "ta",
+   "threeLetter": "tam",
+   "parent": "ta",
+   "isNeutral": false
+  },
+  {
+   "name": "te",
+   "englishName": "Telugu",
+   "twoLetter": "te",
+   "threeLetter": "tel",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "te-IN",
+   "englishName": "Telugu (India)",
+   "twoLetter": "te",
+   "threeLetter": "tel",
+   "parent": "te",
+   "isNeutral": false
+  },
+  {
+   "name": "teo",
+   "englishName": "Teso",
+   "twoLetter": "teo",
+   "threeLetter": "teo",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "teo-KE",
+   "englishName": "Teso (Kenya)",
+   "twoLetter": "teo",
+   "threeLetter": "teo",
+   "parent": "teo",
+   "isNeutral": false
+  },
+  {
+   "name": "teo-UG",
+   "englishName": "Teso (Uganda)",
+   "twoLetter": "teo",
+   "threeLetter": "teo",
+   "parent": "teo",
+   "isNeutral": false
+  },
+  {
+   "name": "tg",
+   "englishName": "Tajik",
+   "twoLetter": "tg",
+   "threeLetter": "tgk",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "tg-TJ",
+   "englishName": "Tajik (Tajikistan)",
+   "twoLetter": "tg",
+   "threeLetter": "tgk",
+   "parent": "tg",
+   "isNeutral": false
+  },
+  {
+   "name": "th",
+   "englishName": "Thai",
+   "twoLetter": "th",
+   "threeLetter": "tha",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "th-TH",
+   "englishName": "Thai (Thailand)",
+   "twoLetter": "th",
+   "threeLetter": "tha",
+   "parent": "th",
+   "isNeutral": false
+  },
+  {
+   "name": "ti",
+   "englishName": "Tigrinya",
+   "twoLetter": "ti",
+   "threeLetter": "tir",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ti-ER",
+   "englishName": "Tigrinya (Eritrea)",
+   "twoLetter": "ti",
+   "threeLetter": "tir",
+   "parent": "ti",
+   "isNeutral": false
+  },
+  {
+   "name": "ti-ET",
+   "englishName": "Tigrinya (Ethiopia)",
+   "twoLetter": "ti",
+   "threeLetter": "tir",
+   "parent": "ti",
+   "isNeutral": false
+  },
+  {
+   "name": "tig",
+   "englishName": "Tigre",
+   "twoLetter": "tig",
+   "threeLetter": "tig",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "tig-ER",
+   "englishName": "Tigre (Eritrea)",
+   "twoLetter": "tig",
+   "threeLetter": "tig",
+   "parent": "tig",
+   "isNeutral": false
+  },
+  {
+   "name": "tk",
+   "englishName": "Turkmen",
+   "twoLetter": "tk",
+   "threeLetter": "tuk",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "tk-TM",
+   "englishName": "Turkmen (Turkmenistan)",
+   "twoLetter": "tk",
+   "threeLetter": "tuk",
+   "parent": "tk",
+   "isNeutral": false
+  },
+  {
+   "name": "tn",
+   "englishName": "Tswana",
+   "twoLetter": "tn",
+   "threeLetter": "tsn",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "tn-BW",
+   "englishName": "Tswana (Botswana)",
+   "twoLetter": "tn",
+   "threeLetter": "tsn",
+   "parent": "tn",
+   "isNeutral": false
+  },
+  {
+   "name": "tn-ZA",
+   "englishName": "Tswana (South Africa)",
+   "twoLetter": "tn",
+   "threeLetter": "tsn",
+   "parent": "tn",
+   "isNeutral": false
+  },
+  {
+   "name": "to",
+   "englishName": "Tongan",
+   "twoLetter": "to",
+   "threeLetter": "ton",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "to-TO",
+   "englishName": "Tongan (Tonga)",
+   "twoLetter": "to",
+   "threeLetter": "ton",
+   "parent": "to",
+   "isNeutral": false
+  },
+  {
+   "name": "tok",
+   "englishName": "Toki Pona",
+   "twoLetter": "tok",
+   "threeLetter": "tok",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "tok-001",
+   "englishName": "Toki Pona (world)",
+   "twoLetter": "tok",
+   "threeLetter": "tok",
+   "parent": "tok",
+   "isNeutral": false
+  },
+  {
+   "name": "tr",
+   "englishName": "Turkish",
+   "twoLetter": "tr",
+   "threeLetter": "tur",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "tr-CY",
+   "englishName": "Turkish (Cyprus)",
+   "twoLetter": "tr",
+   "threeLetter": "tur",
+   "parent": "tr",
+   "isNeutral": false
+  },
+  {
+   "name": "tr-TR",
+   "englishName": "Turkish (Türkiye)",
+   "twoLetter": "tr",
+   "threeLetter": "tur",
+   "parent": "tr",
+   "isNeutral": false
+  },
+  {
+   "name": "trv",
+   "englishName": "Taroko",
+   "twoLetter": "trv",
+   "threeLetter": "trv",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "trv-TW",
+   "englishName": "Taroko (Taiwan)",
+   "twoLetter": "trv",
+   "threeLetter": "trv",
+   "parent": "trv",
+   "isNeutral": false
+  },
+  {
+   "name": "ts",
+   "englishName": "Tsonga",
+   "twoLetter": "ts",
+   "threeLetter": "tso",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ts-ZA",
+   "englishName": "Tsonga (South Africa)",
+   "twoLetter": "ts",
+   "threeLetter": "tso",
+   "parent": "ts",
+   "isNeutral": false
+  },
+  {
+   "name": "tt",
+   "englishName": "Tatar",
+   "twoLetter": "tt",
+   "threeLetter": "tat",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "tt-RU",
+   "englishName": "Tatar (Russia)",
+   "twoLetter": "tt",
+   "threeLetter": "tat",
+   "parent": "tt",
+   "isNeutral": false
+  },
+  {
+   "name": "twq",
+   "englishName": "Tasawaq",
+   "twoLetter": "twq",
+   "threeLetter": "twq",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "twq-NE",
+   "englishName": "Tasawaq (Niger)",
+   "twoLetter": "twq",
+   "threeLetter": "twq",
+   "parent": "twq",
+   "isNeutral": false
+  },
+  {
+   "name": "tyv",
+   "englishName": "Tuvinian",
+   "twoLetter": "tyv",
+   "threeLetter": "tyv",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "tyv-RU",
+   "englishName": "Tuvinian (Russia)",
+   "twoLetter": "tyv",
+   "threeLetter": "tyv",
+   "parent": "tyv",
+   "isNeutral": false
+  },
+  {
+   "name": "tzm",
+   "englishName": "Central Atlas Tamazight",
+   "twoLetter": "tzm",
+   "threeLetter": "tzm",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "tzm-MA",
+   "englishName": "Central Atlas Tamazight (Morocco)",
+   "twoLetter": "tzm",
+   "threeLetter": "tzm",
+   "parent": "tzm",
+   "isNeutral": false
+  },
+  {
+   "name": "ug",
+   "englishName": "Uyghur",
+   "twoLetter": "ug",
+   "threeLetter": "uig",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ug-CN",
+   "englishName": "Uyghur (China mainland)",
+   "twoLetter": "ug",
+   "threeLetter": "uig",
+   "parent": "ug",
+   "isNeutral": false
+  },
+  {
+   "name": "uk",
+   "englishName": "Ukrainian",
+   "twoLetter": "uk",
+   "threeLetter": "ukr",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "uk-UA",
+   "englishName": "Ukrainian (Ukraine)",
+   "twoLetter": "uk",
+   "threeLetter": "ukr",
+   "parent": "uk",
+   "isNeutral": false
+  },
+  {
+   "name": "ur",
+   "englishName": "Urdu",
+   "twoLetter": "ur",
+   "threeLetter": "urd",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ur-Arab",
+   "englishName": "Urdu (Naskh)",
+   "twoLetter": "ur",
+   "threeLetter": "urd",
+   "parent": "ur",
+   "isNeutral": true
+  },
+  {
+   "name": "ur-Arab-IN",
+   "englishName": "Urdu (Naskh, India)",
+   "twoLetter": "ur",
+   "threeLetter": "urd",
+   "parent": "ur-Arab",
+   "isNeutral": false
+  },
+  {
+   "name": "ur-Arab-PK",
+   "englishName": "Urdu (Naskh, Pakistan)",
+   "twoLetter": "ur",
+   "threeLetter": "urd",
+   "parent": "ur-Arab",
+   "isNeutral": false
+  },
+  {
+   "name": "ur-Aran-IN",
+   "englishName": "Urdu (Nastaliq, India)",
+   "twoLetter": "ur",
+   "threeLetter": "urd",
+   "parent": "ur-Aran",
+   "isNeutral": false
+  },
+  {
+   "name": "ur-Aran-PK",
+   "englishName": "Urdu (Nastaliq, Pakistan)",
+   "twoLetter": "ur",
+   "threeLetter": "urd",
+   "parent": "ur-Aran",
+   "isNeutral": false
+  },
+  {
+   "name": "uz",
+   "englishName": "Uzbek",
+   "twoLetter": "uz",
+   "threeLetter": "uzb",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "uz-Arab",
+   "englishName": "Uzbek (Arabic)",
+   "twoLetter": "uz",
+   "threeLetter": "uzb",
+   "parent": "uz",
+   "isNeutral": true
+  },
+  {
+   "name": "uz-Arab-AF",
+   "englishName": "Uzbek (Arabic, Afghanistan)",
+   "twoLetter": "uz",
+   "threeLetter": "uzb",
+   "parent": "uz-Arab",
+   "isNeutral": false
+  },
+  {
+   "name": "uz-Cyrl",
+   "englishName": "Uzbek (Cyrillic)",
+   "twoLetter": "uz",
+   "threeLetter": "uzb",
+   "parent": "uz",
+   "isNeutral": true
+  },
+  {
+   "name": "uz-Cyrl-UZ",
+   "englishName": "Uzbek (Cyrillic, Uzbekistan)",
+   "twoLetter": "uz",
+   "threeLetter": "uzb",
+   "parent": "uz-Cyrl",
+   "isNeutral": false
+  },
+  {
+   "name": "uz-Latn",
+   "englishName": "Uzbek (Latin)",
+   "twoLetter": "uz",
+   "threeLetter": "uzb",
+   "parent": "uz",
+   "isNeutral": true
+  },
+  {
+   "name": "uz-Latn-UZ",
+   "englishName": "Uzbek (Latin, Uzbekistan)",
+   "twoLetter": "uz",
+   "threeLetter": "uzb",
+   "parent": "uz-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "vai",
+   "englishName": "Vai",
+   "twoLetter": "vai",
+   "threeLetter": "vai",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "vai-Latn",
+   "englishName": "Vai (Latin)",
+   "twoLetter": "vai",
+   "threeLetter": "vai",
+   "parent": "vai",
+   "isNeutral": true
+  },
+  {
+   "name": "vai-Latn-LR",
+   "englishName": "Vai (Latin, Liberia)",
+   "twoLetter": "vai",
+   "threeLetter": "vai",
+   "parent": "vai-Latn",
+   "isNeutral": false
+  },
+  {
+   "name": "vai-Vaii",
+   "englishName": "Vai (Vai)",
+   "twoLetter": "vai",
+   "threeLetter": "vai",
+   "parent": "vai",
+   "isNeutral": true
+  },
+  {
+   "name": "vai-Vaii-LR",
+   "englishName": "Vai (Vai, Liberia)",
+   "twoLetter": "vai",
+   "threeLetter": "vai",
+   "parent": "vai-Vaii",
+   "isNeutral": false
+  },
+  {
+   "name": "ve",
+   "englishName": "Venda",
+   "twoLetter": "ve",
+   "threeLetter": "ven",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "ve-ZA",
+   "englishName": "Venda (South Africa)",
+   "twoLetter": "ve",
+   "threeLetter": "ven",
+   "parent": "ve",
+   "isNeutral": false
+  },
+  {
+   "name": "vec",
+   "englishName": "Venetian",
+   "twoLetter": "vec",
+   "threeLetter": "vec",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "vec-IT",
+   "englishName": "Venetian (Italy)",
+   "twoLetter": "vec",
+   "threeLetter": "vec",
+   "parent": "vec",
+   "isNeutral": false
+  },
+  {
+   "name": "vi",
+   "englishName": "Vietnamese",
+   "twoLetter": "vi",
+   "threeLetter": "vie",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "vi-VN",
+   "englishName": "Vietnamese (Vietnam)",
+   "twoLetter": "vi",
+   "threeLetter": "vie",
+   "parent": "vi",
+   "isNeutral": false
+  },
+  {
+   "name": "vmw",
+   "englishName": "Makhuwa",
+   "twoLetter": "vmw",
+   "threeLetter": "vmw",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "vmw-MZ",
+   "englishName": "Makhuwa (Mozambique)",
+   "twoLetter": "vmw",
+   "threeLetter": "vmw",
+   "parent": "vmw",
+   "isNeutral": false
+  },
+  {
+   "name": "vun",
+   "englishName": "Vunjo",
+   "twoLetter": "vun",
+   "threeLetter": "vun",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "vun-TZ",
+   "englishName": "Vunjo (Tanzania)",
+   "twoLetter": "vun",
+   "threeLetter": "vun",
+   "parent": "vun",
+   "isNeutral": false
+  },
+  {
+   "name": "wa",
+   "englishName": "Walloon",
+   "twoLetter": "wa",
+   "threeLetter": "wln",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "wa-BE",
+   "englishName": "Walloon (Belgium)",
+   "twoLetter": "wa",
+   "threeLetter": "wln",
+   "parent": "wa",
+   "isNeutral": false
+  },
+  {
+   "name": "wae",
+   "englishName": "Walser",
+   "twoLetter": "wae",
+   "threeLetter": "wae",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "wae-CH",
+   "englishName": "Walser (Switzerland)",
+   "twoLetter": "wae",
+   "threeLetter": "wae",
+   "parent": "wae",
+   "isNeutral": false
+  },
+  {
+   "name": "wal",
+   "englishName": "Wolaytta",
+   "twoLetter": "wal",
+   "threeLetter": "wal",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "wal-ET",
+   "englishName": "Wolaytta (Ethiopia)",
+   "twoLetter": "wal",
+   "threeLetter": "wal",
+   "parent": "wal",
+   "isNeutral": false
+  },
+  {
+   "name": "wo",
+   "englishName": "Wolof",
+   "twoLetter": "wo",
+   "threeLetter": "wol",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "wo-SN",
+   "englishName": "Wolof (Senegal)",
+   "twoLetter": "wo",
+   "threeLetter": "wol",
+   "parent": "wo",
+   "isNeutral": false
+  },
+  {
+   "name": "xh",
+   "englishName": "Xhosa",
+   "twoLetter": "xh",
+   "threeLetter": "xho",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "xh-ZA",
+   "englishName": "Xhosa (South Africa)",
+   "twoLetter": "xh",
+   "threeLetter": "xho",
+   "parent": "xh",
+   "isNeutral": false
+  },
+  {
+   "name": "xnr",
+   "englishName": "Kangri",
+   "twoLetter": "xnr",
+   "threeLetter": "xnr",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "xnr-IN",
+   "englishName": "Kangri (India)",
+   "twoLetter": "xnr",
+   "threeLetter": "xnr",
+   "parent": "xnr",
+   "isNeutral": false
+  },
+  {
+   "name": "xog",
+   "englishName": "Soga",
+   "twoLetter": "xog",
+   "threeLetter": "xog",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "xog-UG",
+   "englishName": "Soga (Uganda)",
+   "twoLetter": "xog",
+   "threeLetter": "xog",
+   "parent": "xog",
+   "isNeutral": false
+  },
+  {
+   "name": "yav",
+   "englishName": "Yangben",
+   "twoLetter": "yav",
+   "threeLetter": "yav",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "yav-CM",
+   "englishName": "Yangben (Cameroon)",
+   "twoLetter": "yav",
+   "threeLetter": "yav",
+   "parent": "yav",
+   "isNeutral": false
+  },
+  {
+   "name": "yi",
+   "englishName": "Yiddish",
+   "twoLetter": "yi",
+   "threeLetter": "yid",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "yi-UA",
+   "englishName": "Yiddish (Ukraine)",
+   "twoLetter": "yi",
+   "threeLetter": "yid",
+   "parent": "yi",
+   "isNeutral": false
+  },
+  {
+   "name": "yo",
+   "englishName": "Yoruba",
+   "twoLetter": "yo",
+   "threeLetter": "yor",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "yo-BJ",
+   "englishName": "Yoruba (Benin)",
+   "twoLetter": "yo",
+   "threeLetter": "yor",
+   "parent": "yo",
+   "isNeutral": false
+  },
+  {
+   "name": "yo-NG",
+   "englishName": "Yoruba (Nigeria)",
+   "twoLetter": "yo",
+   "threeLetter": "yor",
+   "parent": "yo",
+   "isNeutral": false
+  },
+  {
+   "name": "yrl",
+   "englishName": "Nheengatu",
+   "twoLetter": "yrl",
+   "threeLetter": "yrl",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "yrl-BR",
+   "englishName": "Nheengatu (Brazil)",
+   "twoLetter": "yrl",
+   "threeLetter": "yrl",
+   "parent": "yrl",
+   "isNeutral": false
+  },
+  {
+   "name": "yrl-CO",
+   "englishName": "Nheengatu (Colombia)",
+   "twoLetter": "yrl",
+   "threeLetter": "yrl",
+   "parent": "yrl",
+   "isNeutral": false
+  },
+  {
+   "name": "yrl-VE",
+   "englishName": "Nheengatu (Venezuela)",
+   "twoLetter": "yrl",
+   "threeLetter": "yrl",
+   "parent": "yrl",
+   "isNeutral": false
+  },
+  {
+   "name": "yue",
+   "englishName": "Cantonese",
+   "twoLetter": "yue",
+   "threeLetter": "yue",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "yue-Hans",
+   "englishName": "Cantonese, Simplified",
+   "twoLetter": "yue",
+   "threeLetter": "yue",
+   "parent": "yue",
+   "isNeutral": true
+  },
+  {
+   "name": "yue-Hans-CN",
+   "englishName": "Cantonese, Simplified (China mainland)",
+   "twoLetter": "yue",
+   "threeLetter": "yue",
+   "parent": "yue-Hans",
+   "isNeutral": false
+  },
+  {
+   "name": "yue-Hant",
+   "englishName": "Cantonese, Traditional",
+   "twoLetter": "yue",
+   "threeLetter": "yue",
+   "parent": "yue",
+   "isNeutral": true
+  },
+  {
+   "name": "yue-Hant-CN",
+   "englishName": "Cantonese, Traditional (China mainland)",
+   "twoLetter": "yue",
+   "threeLetter": "yue",
+   "parent": "yue-Hant",
+   "isNeutral": false
+  },
+  {
+   "name": "yue-Hant-HK",
+   "englishName": "Cantonese, Traditional (Hong Kong)",
+   "twoLetter": "yue",
+   "threeLetter": "yue",
+   "parent": "yue-Hant",
+   "isNeutral": false
+  },
+  {
+   "name": "yue-Hant-MO",
+   "englishName": "Cantonese, Traditional (Macao)",
+   "twoLetter": "yue",
+   "threeLetter": "yue",
+   "parent": "yue-Hant",
+   "isNeutral": false
+  },
+  {
+   "name": "za",
+   "englishName": "Zhuang",
+   "twoLetter": "za",
+   "threeLetter": "zha",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "za-CN",
+   "englishName": "Zhuang (China mainland)",
+   "twoLetter": "za",
+   "threeLetter": "zha",
+   "parent": "za",
+   "isNeutral": false
+  },
+  {
+   "name": "zgh",
+   "englishName": "Tamazight, Standard Moroccan",
+   "twoLetter": "zgh",
+   "threeLetter": "zgh",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "zgh-MA",
+   "englishName": "Tamazight, Standard Moroccan (Morocco)",
+   "twoLetter": "zgh",
+   "threeLetter": "zgh",
+   "parent": "zgh",
+   "isNeutral": false
+  },
+  {
+   "name": "zh",
+   "englishName": "Chinese",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "zh-Hans",
+   "englishName": "Chinese, Simplified",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh",
+   "isNeutral": true
+  },
+  {
+   "name": "zh-Hans-CN",
+   "englishName": "Chinese, Simplified (China mainland)",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh-Hans",
+   "isNeutral": false
+  },
+  {
+   "name": "zh-Hans-HK",
+   "englishName": "Chinese, Simplified (Hong Kong)",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh-Hans",
+   "isNeutral": false
+  },
+  {
+   "name": "zh-Hans-JP",
+   "englishName": "Chinese, Simplified (Japan)",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh-Hans",
+   "isNeutral": false
+  },
+  {
+   "name": "zh-Hans-MO",
+   "englishName": "Chinese, Simplified (Macao)",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh-Hans",
+   "isNeutral": false
+  },
+  {
+   "name": "zh-Hans-MY",
+   "englishName": "Chinese, Simplified (Malaysia)",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh-Hans",
+   "isNeutral": false
+  },
+  {
+   "name": "zh-Hans-SG",
+   "englishName": "Chinese, Simplified (Singapore)",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh-Hans",
+   "isNeutral": false
+  },
+  {
+   "name": "zh-Hant",
+   "englishName": "Chinese, Traditional",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh",
+   "isNeutral": true
+  },
+  {
+   "name": "zh-Hant-CN",
+   "englishName": "Chinese, Traditional (China mainland)",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh-Hant",
+   "isNeutral": false
+  },
+  {
+   "name": "zh-Hant-HK",
+   "englishName": "Chinese, Traditional (Hong Kong)",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh-Hant",
+   "isNeutral": false
+  },
+  {
+   "name": "zh-Hant-JP",
+   "englishName": "Chinese, Traditional (Japan)",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh-Hant",
+   "isNeutral": false
+  },
+  {
+   "name": "zh-Hant-MO",
+   "englishName": "Chinese, Traditional (Macao)",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh-Hant",
+   "isNeutral": false
+  },
+  {
+   "name": "zh-Hant-MY",
+   "englishName": "Chinese, Traditional (Malaysia)",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh-Hant",
+   "isNeutral": false
+  },
+  {
+   "name": "zh-Hant-TW",
+   "englishName": "Chinese, Traditional (Taiwan)",
+   "twoLetter": "zh",
+   "threeLetter": "zho",
+   "parent": "zh-Hant",
+   "isNeutral": false
+  },
+  {
+   "name": "zu",
+   "englishName": "Zulu",
+   "twoLetter": "zu",
+   "threeLetter": "zul",
+   "parent": "",
+   "isNeutral": true
+  },
+  {
+   "name": "zu-ZA",
+   "englishName": "Zulu (South Africa)",
+   "twoLetter": "zu",
+   "threeLetter": "zul",
+   "parent": "zu",
+   "isNeutral": false
+  }
+ ]
+}

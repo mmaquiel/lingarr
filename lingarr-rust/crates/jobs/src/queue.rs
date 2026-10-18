@@ -4,15 +4,15 @@ use futures::future::BoxFuture;
 use lingarr_core::{
     error::{LingarrError, Result},
     jobs::{
-        JobFilter, JobId, JobQueue, JobRecordState, JobRequest, JobSummary, RecurringJobInfo,
-        RecurringJobSpec,
+        JobFilter, JobId, JobKind, JobQueue, JobRecordState, JobRequest, JobSummary,
+        RecurringJobInfo, RecurringJobSpec,
     },
 };
 use lingarr_db::entities::{enums::JobState as State, jobs, recurring_jobs};
 use lingarr_types::enums::JobState;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter,
-    QueryOrder, QuerySelect, Set,
+    ActiveModelTrait, ColumnTrait, Condition, ConnectionTrait, DatabaseConnection, EntityTrait,
+    QueryFilter, QueryOrder, QuerySelect, Set,
     sea_query::{Expr, OnConflict},
 };
 use std::{
@@ -29,6 +29,9 @@ pub struct DbJobQueue {
     pub(crate) db: DatabaseConnection,
     pub(crate) wake: Arc<Notify>,
     pub(crate) running: Arc<Mutex<HashMap<String, CancellationToken>>>,
+    /// Test hook: remaining injected failures per runner store operation.
+    #[cfg(test)]
+    pub(crate) faults: Arc<Mutex<HashMap<&'static str, u32>>>,
 }
 
 impl DbJobQueue {
@@ -37,7 +40,22 @@ impl DbJobQueue {
             db,
             wake: Arc::new(Notify::new()),
             running: Arc::default(),
+            #[cfg(test)]
+            faults: Arc::default(),
         }
+    }
+
+    /// Fails the store operation `op` while the test hook has failures left for it.
+    pub(crate) fn fault(&self, op: &'static str) -> Result<()> {
+        #[cfg(test)]
+        if let Some(left) = self.faults.lock().unwrap().get_mut(op)
+            && *left > 0
+        {
+            *left -= 1;
+            return Err(LingarrError::Internal(format!("injected {op} failure")));
+        }
+        let _ = op;
+        Ok(())
     }
 
     pub(crate) async fn insert<C: ConnectionTrait>(
@@ -48,8 +66,27 @@ impl DbJobQueue {
         // Called within the producer transaction, so coalescing remains atomic even
         // when multiple queue instances/processes enqueue concurrently (09 Q34).
         if let Some(key) = &request.unique_key {
+            // Prefilter on the serialized envelope before decoding. `%`/`_` in the key
+            // only widen the match and backslashes become `_`, so no candidate is
+            // missed; the decode below stays authoritative. Legacy plain-args rows
+            // carry catalogue keys only implicitly, so match those types by name.
+            // Follow-up: a dedicated, indexed `jobs.unique_key` column replaces this
+            // scan (report §Requested changes).
+            let encoded =
+                serde_json::to_string(key).map_err(|e| LingarrError::Internal(e.to_string()))?;
+            let pattern = format!("%\"unique_key\":{}%", encoded.replace('\\', "_"));
+            let legacy: Vec<_> = JobKind::ALL
+                .into_iter()
+                .filter(|k| k.request().unique_key.as_ref() == Some(key))
+                .map(JobKind::name)
+                .collect();
             for job in jobs::Entity::find()
                 .filter(jobs::Column::State.eq(State::Enqueued))
+                .filter(
+                    Condition::any()
+                        .add(jobs::Column::Args.like(pattern))
+                        .add(jobs::Column::JobType.is_in(legacy)),
+                )
                 .order_by_asc(jobs::Column::Id)
                 .all(db)
                 .await
@@ -99,26 +136,78 @@ impl DbJobQueue {
         Ok(id)
     }
 
-    /// Enqueue all registrations due at `now` once, atomically advancing each
-    /// registration. Missed occurrences coalesce to one run after a restart.
+    /// Enqueue every registration due at `now` once, returning how many were
+    /// enqueued. Each registration is enqueued and advanced in its own transaction;
+    /// a failing one is logged and its occurrence skipped (its `next_run_at` still
+    /// advances), so it cannot block the others or fail on every tick. Missed
+    /// occurrences coalesce to one run after a restart.
     pub async fn schedule_due(&self, now: DateTime<Utc>) -> Result<u64> {
-        let tx = write_transaction(&self.db).await?;
         let due = recurring_jobs::Entity::find()
             .filter(recurring_jobs::Column::NextRunAt.lte(now))
             .order_by_asc(recurring_jobs::Column::Id)
-            .all(&tx)
+            .all(&self.db)
             .await
             .map_err(LingarrError::database)?;
-        let count = due.len() as u64;
+        let mut count = 0;
         for row in due {
-            let next = next_run(&row.cron, now)?;
-            self.trigger_row(&tx, &row, now, Some(next)).await?;
+            match self.schedule_one(&row.id, now).await {
+                Ok(enqueued) => count += u64::from(enqueued),
+                Err(error) => {
+                    tracing::error!(%error, recurring_job_id = %row.id, "recurring job enqueue failed; skipping this occurrence");
+                    if let Err(error) = self.skip_occurrence(&row.id, now).await {
+                        tracing::error!(%error, recurring_job_id = %row.id, "cannot advance failing recurring job");
+                    }
+                }
+            }
         }
-        tx.commit().await.map_err(LingarrError::database)?;
         if count > 0 {
             self.wake.notify_waiters();
         }
         Ok(count)
+    }
+
+    /// Re-read under the write lock so concurrent schedulers enqueue a row once.
+    async fn schedule_one(&self, id: &str, now: DateTime<Utc>) -> Result<bool> {
+        let tx = write_transaction(&self.db).await?;
+        let Some(row) = recurring_jobs::Entity::find_by_id(id)
+            .filter(recurring_jobs::Column::NextRunAt.lte(now))
+            .one(&tx)
+            .await
+            .map_err(LingarrError::database)?
+        else {
+            tx.commit().await.map_err(LingarrError::database)?;
+            return Ok(false);
+        };
+        let next = next_run(&row.cron, now)?;
+        self.trigger_row(&tx, &row, now, Some(next)).await?;
+        tx.commit().await.map_err(LingarrError::database)?;
+        Ok(true)
+    }
+
+    /// Advance a still-due registration past `now` without enqueueing. A cron that
+    /// no longer parses (only possible by editing the row directly) retries hourly.
+    async fn skip_occurrence(&self, id: &str, now: DateTime<Utc>) -> Result<()> {
+        let tx = write_transaction(&self.db).await?;
+        if let Some(row) = recurring_jobs::Entity::find_by_id(id)
+            .filter(recurring_jobs::Column::NextRunAt.lte(now))
+            .one(&tx)
+            .await
+            .map_err(LingarrError::database)?
+        {
+            let next = next_run(&row.cron, now).or_else(|error| {
+                tracing::error!(%error, recurring_job_id = %id, "invalid stored cron; retrying in an hour");
+                later(now, Duration::from_secs(3600))
+            })?;
+            recurring_jobs::Entity::update_many()
+                .col_expr(recurring_jobs::Column::NextRunAt, Expr::value(next))
+                .col_expr(recurring_jobs::Column::UpdatedAt, Expr::value(now))
+                .filter(recurring_jobs::Column::Id.eq(id))
+                .exec(&tx)
+                .await
+                .map_err(LingarrError::database)?;
+        }
+        tx.commit().await.map_err(LingarrError::database)?;
+        Ok(())
     }
 
     async fn trigger_row<C: ConnectionTrait>(
@@ -311,8 +400,6 @@ impl JobQueue for DbJobQueue {
                         .find(|j| {
                             Some(&j.id) == r.last_job_id.as_ref()
                                 || j.recurring_job_id.as_ref() == Some(&r.id)
-                                || StoredRequest::decode(&j.args, &j.job_type)
-                                    .is_ok_and(|s| contains_id(&s.args, &r.id))
                         })
                         .map(|j| JobId(j.id.clone()));
                     Ok(RecurringJobInfo {
@@ -403,14 +490,5 @@ impl JobQueue for DbJobQueue {
             tx.commit().await.map_err(LingarrError::database)?;
             Ok(count)
         })
-    }
-}
-
-fn contains_id(value: &serde_json::Value, id: &str) -> bool {
-    match value {
-        serde_json::Value::String(s) => s == id,
-        serde_json::Value::Array(a) => a.iter().any(|v| contains_id(v, id)),
-        serde_json::Value::Object(o) => o.values().any(|v| contains_id(v, id)),
-        _ => false,
     }
 }

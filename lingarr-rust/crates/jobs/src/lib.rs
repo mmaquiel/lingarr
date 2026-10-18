@@ -2,14 +2,15 @@
 //!
 //! Recover orphaned Processing rows before starting the runner. Share the same
 //! `DbJobQueue` (or its clones) with producers so cancellation and wakeups reach
-//! workers. Handlers receive their original JSON arguments, not storage metadata.
+//! workers. Handlers receive their original JSON arguments, not storage metadata,
+//! and use [`JobContextExt::is_shutdown`] to tell shutdown from a user cancel.
 
 mod queue;
 mod runner;
 mod storage;
 
 pub use queue::DbJobQueue;
-pub use runner::{HandlerRegistry, JobRunner, RunnerConfig};
+pub use runner::{HandlerRegistry, JobContextExt, JobRunner, RunnerConfig};
 
 #[cfg(test)]
 mod tests;

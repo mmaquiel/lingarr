@@ -64,6 +64,7 @@ fn config() -> RunnerConfig {
         heartbeat_interval: Duration::from_millis(10),
         retry_base_delay: Duration::from_millis(40),
         shutdown_timeout: Duration::from_millis(100),
+        persist_retry_delay: Duration::from_millis(1),
         ..RunnerConfig::default()
     }
 }
@@ -539,11 +540,14 @@ async fn cancel_running_and_heartbeat() {
     for db in test_databases().await.unwrap() {
         let queue = Arc::new(DbJobQueue::new(db.db().clone()));
         let (tx, mut rx) = mpsc::unbounded_channel();
+        let (shutdown_tx, mut shutdown_rx) = mpsc::unbounded_channel();
         let registry = HandlerRegistry::new();
         registry.register(handler("TestJob", move |ctx, _| {
             tx.send(ctx.clone()).unwrap();
+            let shutdown_tx = shutdown_tx.clone();
             async move {
                 ctx.cancel.cancelled().await;
+                shutdown_tx.send(ctx.is_shutdown()).unwrap();
                 Ok(())
             }
             .boxed()
@@ -564,6 +568,7 @@ async fn cancel_running_and_heartbeat() {
         assert!(queue.cancel(&queued).await.unwrap());
         assert!(queue.cancel(&id).await.unwrap());
         assert!(ctx.cancel.is_cancelled());
+        assert!(!recv(&mut shutdown_rx).await, "user cancel is not shutdown");
         assert!(!queue.cancel(&id).await.unwrap());
         let ev = events(&mut event_rx, 2).await;
         assert_eq!(
@@ -981,8 +986,10 @@ async fn final_events_for_every_type_and_panics() {
     }
 }
 
-// 04 §Execution model “Cancellation”: graceful shutdown signals the token,
-// stops claims, and bounds waiting for a handler that ignores cancellation.
+// 04 §Execution model “Cancellation”; §Startup sequence step 3: graceful shutdown
+// signals the token, stops claims, and bounds waiting for a handler that ignores
+// cancellation. The aborted run is an orphan (Processing, no final event), not
+// Cancelled, and its lock is released.
 #[tokio::test]
 async fn bounded_shutdown_for_uncooperative_handler() {
     for db in test_databases().await.unwrap() {
@@ -1007,10 +1014,9 @@ async fn bounded_shutdown_for_uncooperative_handler() {
         stop(shutdown, task).await;
         assert!(start.elapsed() < Duration::from_secs(1));
         assert!(ctx.cancel.is_cancelled());
-        assert_eq!(
-            queue.job_state(&id).await.unwrap(),
-            Some(JobState::Cancelled)
-        );
+        let interrupted = row(&db, &id).await;
+        assert_eq!(interrupted.state, State::Processing);
+        assert_eq!(interrupted.finished_at, None);
         assert_eq!(
             queue.job_state(&pending).await.unwrap(),
             Some(JobState::Enqueued)
@@ -1024,14 +1030,411 @@ async fn bounded_shutdown_for_uncooperative_handler() {
         );
         assert!(queue.running.lock().unwrap().is_empty());
         assert_eq!(
-            events(&mut event_rx, 2)
-                .await
-                .iter()
-                .map(|e| e.1)
-                .collect::<Vec<_>>(),
-            [JobState::Processing, JobState::Cancelled]
+            events(&mut event_rx, 1).await,
+            [("TestJob".into(), JobState::Processing)]
         );
         assert!(event_rx.try_recv().is_err());
+        assert_eq!(queue.delete_orphaned_processing().await.unwrap(), 1);
+        db.close().await.unwrap();
+    }
+}
+
+// 04 §Startup sequence step 3; 05 §7 step 12: shutdown fires the context token but
+// is distinguishable from a user cancel. A cooperative run that ends is recorded as
+// interrupted: Processing, no final event, lock released, so recovery resumes it.
+#[tokio::test]
+async fn shutdown_interrupts_without_cancelling() {
+    for db in test_databases().await.unwrap() {
+        let queue = Arc::new(DbJobQueue::new(db.db().clone()));
+        let registry = HandlerRegistry::new();
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (seen_tx, mut seen_rx) = mpsc::unbounded_channel();
+        registry.register(handler("TestJob", move |ctx, _| {
+            tx.send(()).unwrap();
+            let seen_tx = seen_tx.clone();
+            async move {
+                assert!(!ctx.is_shutdown());
+                ctx.cancel.cancelled().await;
+                // What TranslationJob does: keep the request status on shutdown.
+                seen_tx.send(ctx.is_shutdown()).unwrap();
+                Err(LingarrError::Cancelled)
+            }
+            .boxed()
+        }));
+        let id = queue
+            .enqueue(request("interrupted").with_lock("interrupt-lock", Duration::from_secs(60)))
+            .await
+            .unwrap();
+        let bus = EventBus::default();
+        let mut event_rx = bus.subscribe();
+        let shutdown = CancellationToken::new();
+        let mut timing = config();
+        timing.shutdown_timeout = Duration::from_secs(3);
+        let task = runner(&db, &queue, registry, bus, 1)
+            .with_config(timing)
+            .start(shutdown.clone());
+        recv(&mut rx).await;
+        let start = tokio::time::Instant::now();
+        stop(shutdown, task).await;
+        // Drained cooperatively, well before the forced-abort timeout.
+        assert!(start.elapsed() < Duration::from_secs(1));
+        assert!(recv(&mut seen_rx).await, "handler must see is_shutdown()");
+        let stored = row(&db, &id).await;
+        assert_eq!(stored.state, State::Processing);
+        assert_eq!((stored.finished_at, stored.error), (None, None));
+        assert_eq!(stored.attempt, 1);
+        assert!(
+            job_locks::Entity::find_by_id("interrupt-lock")
+                .one(db.db())
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(
+            events(&mut event_rx, 1).await,
+            [("TestJob".into(), JobState::Processing)]
+        );
+        assert!(event_rx.try_recv().is_err());
+        assert_eq!(queue.delete_orphaned_processing().await.unwrap(), 1);
+        db.close().await.unwrap();
+    }
+}
+
+// 04 §Execution model “Claiming”, §Startup sequence step 3: a job claimed while
+// shutdown is in progress never starts; it goes back to Enqueued unchanged, with
+// no handler call, event, consumed attempt or held lock.
+#[tokio::test]
+async fn claim_racing_shutdown_is_requeued() {
+    for db in test_databases().await.unwrap() {
+        let queue = Arc::new(DbJobQueue::new(db.db().clone()));
+        let registry = HandlerRegistry::new();
+        registry.register(handler("TestJob", |_, _| {
+            panic!("a job claimed during shutdown must not start")
+        }));
+        let at = Utc::now() - chrono::Duration::seconds(5);
+        for id in ["plain", "locked"] {
+            let request = request(id).at(at);
+            let request = if id == "locked" {
+                request.with_lock("race-lock", Duration::from_secs(60))
+            } else {
+                request
+            };
+            queue.enqueue(request).await.unwrap();
+        }
+        let bus = EventBus::default();
+        let mut event_rx = bus.subscribe();
+        let runner = runner(&db, &queue, registry, bus, 1);
+        let stop = CancellationToken::new();
+        let interrupt = CancellationToken::new();
+        // Claims committed before shutdown, executed after stop fired.
+        let first = runner.claim().await.unwrap().unwrap();
+        let second = runner.claim().await.unwrap().unwrap();
+        stop.cancel();
+        interrupt.cancel();
+        for job in [first, second] {
+            let id = JobId(job.id.clone());
+            runner.execute(job, &stop, &interrupt).await;
+            let stored = row(&db, &id).await;
+            assert_eq!(stored.state, State::Enqueued);
+            assert_eq!(stored.attempt, 0);
+            assert_eq!((stored.started_at, stored.heartbeat_at), (None, None));
+            assert!((stored.run_at - at).num_milliseconds().abs() <= 1);
+        }
+        assert!(
+            job_locks::Entity::find_by_id("race-lock")
+                .one(db.db())
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert!(event_rx.try_recv().is_err());
+        assert!(queue.running.lock().unwrap().is_empty());
+        db.close().await.unwrap();
+    }
+}
+
+// 04 §Execution model “Per-job-type locks”: heartbeats renew the owner's lock, so a
+// run longer than the lock timeout keeps it and a second job of the type waits.
+#[tokio::test]
+async fn heartbeat_renews_long_running_lock() {
+    for db in test_databases().await.unwrap() {
+        let queue = Arc::new(DbJobQueue::new(db.db().clone()));
+        let registry = HandlerRegistry::new();
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let gate = Arc::new(Semaphore::new(0));
+        let gate_handler = gate.clone();
+        registry.register(handler("TestJob", move |ctx, _| {
+            tx.send(ctx.job_id.clone()).unwrap();
+            let gate = gate_handler.clone();
+            async move {
+                if ctx.job_id.as_str() == "a-long" {
+                    let _permit = gate.acquire().await.unwrap();
+                }
+                Ok(())
+            }
+            .boxed()
+        }));
+        // 40 heartbeats per timeout: robust against write contention in parallel tests.
+        let timeout = Duration::from_millis(400);
+        let long = queue
+            .enqueue(request("a-long").with_lock("long-lock", timeout))
+            .await
+            .unwrap();
+        let shutdown = CancellationToken::new();
+        let mut timing = config();
+        timing.lock_retry_delay = Duration::from_millis(10);
+        let task = runner(&db, &queue, registry, EventBus::default(), 2)
+            .with_config(timing)
+            .start(shutdown.clone());
+        assert_eq!(recv(&mut rx).await, long);
+        let second = queue
+            .enqueue(request("b-second").with_lock("long-lock", timeout))
+            .await
+            .unwrap();
+        // Several lock timeouts pass while the first run holds the lock.
+        tokio::time::sleep(timeout * 3).await;
+        assert!(rx.try_recv().is_err(), "second run took over a live lock");
+        let lock = job_locks::Entity::find_by_id("long-lock")
+            .one(db.db())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(lock.owner, long.as_str());
+        assert!(lock.locked_until > Utc::now());
+        gate.add_permits(1);
+        wait_row(&db, &long, |r| r.state == State::Succeeded).await;
+        assert_eq!(recv(&mut rx).await, second);
+        wait_row(&db, &second, |r| r.state == State::Succeeded).await;
+        stop(shutdown, task).await;
+        db.close().await.unwrap();
+    }
+}
+
+// 04 §Execution model “Retries”, “Restart-survival”; 09 Q40: store failures mid-run
+// never skip finalisation. Transient failures are retried; an acquire failure
+// defers the job; an unstorable final state leaves an orphan without a final event.
+// The lock is released on every path.
+#[tokio::test]
+async fn store_failures_during_execute() {
+    for db in test_databases().await.unwrap() {
+        let queue = Arc::new(DbJobQueue::new(db.db().clone()));
+        let registry = HandlerRegistry::new();
+        registry.register(handler("TestJob", |_, _| async { Ok(()) }.boxed()));
+        let bus = EventBus::default();
+        let mut event_rx = bus.subscribe();
+        let mut timing = config();
+        timing.persist_attempts = 3;
+        let runner = runner(&db, &queue, registry, bus, 1).with_config(timing);
+        let never = CancellationToken::new();
+        let lock_of = |id: &str| request(id).with_lock("fault-lock", Duration::from_secs(60));
+        let lock_held = || async {
+            job_locks::Entity::find_by_id("fault-lock")
+                .one(db.db())
+                .await
+                .unwrap()
+                .is_some()
+        };
+        let set_faults = |faults: &[(&'static str, u32)]| {
+            let mut map = queue.faults.lock().unwrap();
+            map.clear();
+            map.extend(faults.iter().copied());
+        };
+
+        // Transient final-write, state-read and release failures are retried.
+        let id = queue.enqueue(lock_of("transient")).await.unwrap();
+        set_faults(&[("finish", 2), ("state_read", 1), ("release_lock", 2)]);
+        runner
+            .execute(runner.claim().await.unwrap().unwrap(), &never, &never)
+            .await;
+        assert_eq!(row(&db, &id).await.state, State::Succeeded);
+        assert!(!lock_held().await);
+        assert_eq!(
+            events(&mut event_rx, 2).await,
+            [
+                ("TestJob".into(), JobState::Processing),
+                ("TestJob".into(), JobState::Succeeded)
+            ]
+        );
+
+        // A lock acquisition error defers the job like contention.
+        let id = queue.enqueue(lock_of("acquire")).await.unwrap();
+        set_faults(&[("acquire_lock", 1)]);
+        runner
+            .execute(runner.claim().await.unwrap().unwrap(), &never, &never)
+            .await;
+        let deferred = row(&db, &id).await;
+        assert_eq!((deferred.state, deferred.attempt), (State::Enqueued, 0));
+        assert!(deferred.run_at > Utc::now());
+        assert!(!lock_held().await);
+        assert!(event_rx.try_recv().is_err());
+        queue.cancel(&id).await.unwrap();
+
+        // Exhausted final-write retries leave an orphan: Processing, no final
+        // event, lock still released.
+        let id = queue.enqueue(lock_of("orphaned")).await.unwrap();
+        set_faults(&[("finish", 3)]);
+        runner
+            .execute(runner.claim().await.unwrap().unwrap(), &never, &never)
+            .await;
+        assert_eq!(row(&db, &id).await.state, State::Processing);
+        assert!(!lock_held().await);
+        assert_eq!(
+            events(&mut event_rx, 1).await,
+            [("TestJob".into(), JobState::Processing)]
+        );
+        assert!(event_rx.try_recv().is_err());
+
+        // A user cancel that wins the final CAS is reported as Cancelled even when
+        // the handler returned Ok, also when the follow-up read needs a retry.
+        let id = queue.enqueue(request("cancel-wins")).await.unwrap();
+        let job = runner.claim().await.unwrap().unwrap();
+        jobs::Entity::update_many()
+            .col_expr(jobs::Column::State, Expr::value(State::Cancelled))
+            .filter(jobs::Column::Id.eq(id.as_str()))
+            .exec(db.db())
+            .await
+            .unwrap();
+        set_faults(&[("state_read", 2)]);
+        runner.execute(job, &never, &never).await;
+        assert_eq!(row(&db, &id).await.state, State::Cancelled);
+        assert_eq!(
+            events(&mut event_rx, 2).await,
+            [
+                ("TestJob".into(), JobState::Processing),
+                ("TestJob".into(), JobState::Cancelled)
+            ]
+        );
+        assert!(event_rx.try_recv().is_err());
+        db.close().await.unwrap();
+    }
+}
+
+// 04 §Execution model “Recurring jobs”: one failing registration neither blocks the
+// others nor fails on every tick; its occurrence is skipped and next_run_at advances.
+#[tokio::test]
+async fn scheduler_isolates_failing_registration() {
+    for db in test_databases().await.unwrap() {
+        let queue = DbJobQueue::new(db.db().clone());
+        // The bad template reuses an existing final job id: Conflict on enqueue.
+        queue.enqueue(request("taken")).await.unwrap();
+        jobs::Entity::update_many()
+            .col_expr(jobs::Column::State, Expr::value(State::Succeeded))
+            .filter(jobs::Column::Id.eq("taken"))
+            .exec(db.db())
+            .await
+            .unwrap();
+        for (id, job) in [
+            ("a-good", JobRequest::new("TestJob", QueueName::Default)),
+            ("b-bad", request("taken")),
+            ("c-good", JobRequest::new("TestJob", QueueName::System)),
+        ] {
+            queue
+                .add_or_update_recurring(RecurringJobSpec {
+                    id: id.into(),
+                    cron: "0 0 * * *".into(),
+                    job,
+                })
+                .await
+                .unwrap();
+        }
+        recurring_jobs::Entity::update_many()
+            .col_expr(
+                recurring_jobs::Column::NextRunAt,
+                Expr::value(Utc::now() - chrono::Duration::hours(1)),
+            )
+            .exec(db.db())
+            .await
+            .unwrap();
+        let now = Utc::now();
+        assert_eq!(queue.schedule_due(now).await.unwrap(), 2);
+        let listed: HashMap<_, _> = queue
+            .list_recurring()
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|r| (r.id.clone(), r))
+            .collect();
+        for id in ["a-good", "c-good"] {
+            assert!(listed[id].last_job_id.is_some());
+            assert!(listed[id].next_run_at.unwrap() > now);
+        }
+        assert_eq!(listed["b-bad"].last_job_id, None);
+        assert_eq!(listed["b-bad"].last_run_at, None);
+        assert!(listed["b-bad"].next_run_at.unwrap() > now);
+        // Not due any more, so the next tick does not fail again.
+        assert_eq!(queue.schedule_due(Utc::now()).await.unwrap(), 0);
+        db.close().await.unwrap();
+    }
+}
+
+// 04 §Setting reactions; 09 Q34: the LIKE prefilter never hides a candidate, even for
+// keys with JSON escapes and LIKE wildcards, nor legacy rows with catalogue keys.
+// 02 §Schedule: a Processing job is current only via recurring id or last job id.
+#[tokio::test]
+async fn coalescing_prefilter_and_current_job() {
+    for db in test_databases().await.unwrap() {
+        let queue = DbJobQueue::new(db.db().clone());
+        for (i, key) in [r#"quote"and\slash"#, "100%_done", "Sync"]
+            .into_iter()
+            .enumerate()
+        {
+            let first = queue
+                .enqueue(request(&format!("key-{i}")).unique(key))
+                .await
+                .unwrap();
+            assert_eq!(
+                queue
+                    .enqueue(request(&format!("dup-{i}")).unique(key))
+                    .await
+                    .unwrap(),
+                first
+            );
+        }
+        // Wildcards match more rows; the decode still compares keys exactly.
+        assert_eq!(
+            queue
+                .enqueue(request("other").unique("100X_done"))
+                .await
+                .unwrap()
+                .as_str(),
+            "other"
+        );
+        let legacy = queue
+            .enqueue(JobKind::SyncMovie.request().with_id("legacy".into()))
+            .await
+            .unwrap();
+        jobs::Entity::update_many()
+            .col_expr(jobs::Column::Args, Expr::value("null"))
+            .filter(jobs::Column::Id.eq("legacy"))
+            .exec(db.db())
+            .await
+            .unwrap();
+        assert_eq!(
+            queue.enqueue(JobKind::SyncMovie.request()).await.unwrap(),
+            legacy
+        );
+
+        queue
+            .add_or_update_recurring(RecurringJobSpec::for_kind(JobKind::Cleanup, "0 0 * * 0"))
+            .await
+            .unwrap();
+        let unrelated = queue
+            .enqueue(
+                request("mentions-cleanup")
+                    .with_args(&serde_json::json!({"note": "CleanupJob"}))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        jobs::Entity::update_many()
+            .col_expr(jobs::Column::State, Expr::value(State::Processing))
+            .filter(jobs::Column::Id.eq(unrelated.as_str()))
+            .exec(db.db())
+            .await
+            .unwrap();
+        let info = queue.list_recurring().await.unwrap().remove(0);
+        assert_eq!(info.current_job_id, None);
+        assert!(!info.to_status().is_currently_running);
         db.close().await.unwrap();
     }
 }

@@ -9,13 +9,18 @@ Target: ~75 % Codex across all dispatches (docs/specs/10-execution-plan.md §4).
 | 3 | f1-types | review | codex | wC | changes-required → spec narrowed (Q44) |
 | 4 | f5-ci | review | codex | wD | approve |
 | 5 | f2-core | impl | claude | wE | merged after fixes (#8) |
-| 6 | c1-contract | impl | claude | wF | running |
+| 6 | c1-contract | impl | claude | wF | done, in review |
 | 7 | f2-core | review | codex | wE | changes-required (5 findings: Q30 ids, Q34 coalescing, recovery listing, reporter race, fake factory) |
 | 8 | f2-core | fix | codex | wE | done, merged |
-| 9 | f3-db | impl | codex | wG | done, in review |
-| 10 | f4-server | impl | codex | wH | done (db seam pending f3) |
+| 9 | f3-db | impl | codex | wG | merged after fixes |
+| 10 | f4-server | impl | codex | wH | done (db wired), in review |
 | 11 | w1-subtitles | impl | codex | wJ | merged |
-| 12 | f3-db | review | claude | wG | running |
+| 12 | f3-db | review | claude | wG | changes-required (frozen baseline, change detection, cache lock, bulk timestamps, hard links) |
 | 13 | w1-subtitles | review | codex | wJ | approve |
-| 14 | w1-languages | impl | codex | wK | running |
-| 15 | w1-providers | impl | codex | wM | running |
+| 14 | w1-languages | impl | codex | wK | done; review waits for Codex quota |
+| 15 | w1-providers | impl | codex | wM | done, in review |
+| 16 | f3-db | fix | codex | wG | done |
+| 17 | w1-providers | review | claude | wM | running |
+| 18 | w1-jobs | impl | codex | wN | running |
+| 19 | f4-server | review | claude | wH | running (Claude instead of Codex: Codex 5h quota low) |
+| 20 | c1-contract | review | claude | wF | running (same reason) |

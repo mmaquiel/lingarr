@@ -66,7 +66,6 @@ async fn api_not_found() -> (StatusCode, Json<Value>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lingarr_core::settings::InMemorySettingsStore;
     use reqwest::{Client, Response, header};
     use std::path::Path;
     use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
@@ -76,23 +75,27 @@ mod tests {
         client: Client,
         shutdown: Option<oneshot::Sender<()>>,
         task: Option<JoinHandle<()>>,
+        db: DatabaseConnection,
+        _database_dir: tempfile::TempDir,
     }
 
     impl Server {
         async fn start(root: &Path, base: &str) -> Self {
+            let database_dir = tempfile::tempdir().unwrap();
             let config = Config::from_lookup(|key| match key {
                 "WEB_ROOT" => Some(root.to_str().unwrap().to_owned()),
                 "BASE_PATH" => Some(base.to_owned()),
+                "SQLITE_DB_PATH" => {
+                    Some(database_dir.path().join("app.db").to_str().unwrap().into())
+                }
+                "ENCRYPTION_KEYS" => {
+                    Some(database_dir.path().join("keys").to_str().unwrap().into())
+                }
                 _ => None,
             })
             .unwrap();
-            let state = AppState::new(
-                config,
-                DatabaseConnection::for_test(),
-                Arc::new(InMemorySettingsStore::new()),
-            )
-            .await
-            .unwrap();
+            let state = crate::startup::initialize(config).await.unwrap();
+            let db = state.db.as_ref().clone();
             let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
             let url = format!("http://{}", listener.local_addr().unwrap());
             let (shutdown, rx) = oneshot::channel();
@@ -113,6 +116,8 @@ mod tests {
                     .unwrap(),
                 shutdown: Some(shutdown),
                 task: Some(task),
+                db,
+                _database_dir: database_dir,
             }
         }
 
@@ -127,6 +132,7 @@ mod tests {
         async fn stop(mut self) {
             let _ = self.shutdown.take().unwrap().send(());
             self.task.take().unwrap().await.unwrap();
+            self.db.clone().close().await.unwrap();
         }
     }
 

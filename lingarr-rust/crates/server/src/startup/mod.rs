@@ -8,6 +8,13 @@ use anyhow::{Context, Result};
 use lingarr_core::settings::{self, SettingsStore};
 
 pub async fn initialize(config: Config) -> Result<AppState> {
+    initialize_with_lookup(config, |key| std::env::var(key).ok()).await
+}
+
+async fn initialize_with_lookup(
+    config: Config,
+    lookup: impl Fn(&str) -> Option<String>,
+) -> Result<AppState> {
     let connection = db::connect(config.database.clone())
         .await
         .context("Database connection failed; startup aborted")?;
@@ -19,12 +26,7 @@ pub async fn initialize(config: Config) -> Result<AppState> {
     let store = db::settings(&connection, &config.encryption_keys)
         .await
         .context("Unable to initialize encrypted settings store")?;
-    initialize_settings(
-        store.as_ref(),
-        |key| std::env::var(key).ok(),
-        |path| std::fs::read_to_string(path),
-    )
-    .await?;
+    initialize_settings(store.as_ref(), lookup, |path| std::fs::read_to_string(path)).await?;
     AppState::new(config, connection, store).await
 }
 
@@ -83,6 +85,7 @@ pub async fn after_serve(_state: &AppState) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sea_orm::ConnectionTrait;
     use settings::InMemorySettingsStore;
 
     // 04 §Startup sequence step 2: normalize stored values before env overrides.
@@ -183,17 +186,57 @@ mod tests {
         );
     }
 
-    // 08 §Deployment: until f3-db lands, startup must fail instead of serving health.
+    // 08 §Deployment: unreachable database aborts startup before any listener exists.
     #[tokio::test]
-    async fn unavailable_database_aborts_startup() {
-        let config = Config::from_lookup(|_| None).unwrap();
-        let error = initialize(config).await.err().unwrap();
-        assert!(format!("{error:#}").contains("database layer not available"));
+    async fn database_failure_aborts_startup() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("not-a-directory");
+        std::fs::write(&path, "file").unwrap();
+        let config = Config::from_lookup(|key| {
+            (key == "SQLITE_DB_PATH").then(|| path.join("app.db").to_str().unwrap().into())
+        })
+        .unwrap();
+        let error = initialize_with_lookup(config, |_| None)
+            .await
+            .err()
+            .unwrap();
+        assert!(
+            error
+                .to_string()
+                .contains("Database connection failed; startup aborted")
+        );
+    }
+
+    // 08 §Deployment: migration errors abort before key initialization and serving.
+    #[tokio::test]
+    async fn migration_failure_aborts_startup() {
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config::from_lookup(|key| match key {
+            "SQLITE_DB_PATH" => Some(temp.path().join("app.db").to_str().unwrap().into()),
+            "ENCRYPTION_KEYS" => Some(temp.path().join("keys").to_str().unwrap().into()),
+            _ => None,
+        })
+        .unwrap();
+        let connection = db::connect(config.database.clone()).await.unwrap();
+        connection
+            .execute_unprepared("CREATE TABLE settings (unexpected INTEGER)")
+            .await
+            .unwrap();
+        connection.close().await.unwrap();
+        let error = initialize_with_lookup(config, |_| None)
+            .await
+            .err()
+            .unwrap();
+        assert!(
+            error
+                .to_string()
+                .contains("Database migration failed; startup aborted")
+        );
+        assert!(!temp.path().join("keys").exists());
     }
 
     // 04 §Startup sequence steps 1–2; 07 §Settings catalogue: real migration/seeds.
     #[tokio::test]
-    #[ignore = "needs lingarr-db"]
     async fn sqlite_migrates_seeds_and_applies_overrides() {
         let temp = tempfile::tempdir().unwrap();
         let config = Config::from_lookup(|key| match key {
@@ -203,19 +246,30 @@ mod tests {
             _ => None,
         })
         .unwrap();
-        let state = initialize(config).await.unwrap();
-        for &(key, _) in settings::DEFAULTS {
-            assert!(state.settings.get(key).await.unwrap().is_some(), "{key}");
+        let state = initialize_with_lookup(config.clone(), |_| None)
+            .await
+            .unwrap();
+        for &(key, default) in settings::DEFAULTS {
+            assert_eq!(
+                state.settings.get(key).await.unwrap().as_deref(),
+                Some(default),
+                "{key}"
+            );
         }
-        initialize_settings(
-            state.settings.as_ref(),
-            |key| match key {
-                "SONARR_URL" => Some("url".into()),
-                "SONARR_API_KEY" => Some("secret".into()),
-                _ => None,
-            },
-            |_| unreachable!(),
-        )
+        // Persist a legacy provider chain, then run the entire startup sequence again.
+        state
+            .settings
+            .set(settings::SERVICE_TYPE, "libretranslate")
+            .await
+            .unwrap();
+        state.db.as_ref().clone().close().await.unwrap();
+        drop(state);
+        let state = initialize_with_lookup(config.clone(), |key| match key {
+            "RADARR_URL" => Some("radarr-url".into()),
+            "SONARR_URL" => Some("url".into()),
+            "SONARR_API_KEY" => Some("secret".into()),
+            _ => None,
+        })
         .await
         .unwrap();
         assert!(
@@ -243,5 +297,93 @@ mod tests {
                 .as_deref(),
             Some("secret")
         );
+        assert_eq!(
+            state
+                .settings
+                .get(settings::SERVICE_TYPE)
+                .await
+                .unwrap()
+                .as_deref(),
+            Some(r#"["openai"]"#)
+        );
+        assert!(
+            !state
+                .settings
+                .get_bool(settings::RADARR_SETTINGS_COMPLETED)
+                .await
+                .unwrap()
+        );
+        assert!(temp.path().join("app.db").is_file());
+        let key_path = temp.path().join("keys/lingarr.key");
+        let key = std::fs::read(&key_path).unwrap();
+        assert_eq!(key.len(), 32);
+        let ciphertext = state
+            .settings
+            .get(settings::SONARR_API_KEY)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(ciphertext.starts_with("v1:"));
+        state.db.as_ref().clone().close().await.unwrap();
+        drop(state);
+        let state = initialize_with_lookup(config, |_| None).await.unwrap();
+        assert_eq!(
+            state
+                .settings
+                .get_decrypted(settings::SONARR_API_KEY)
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("secret")
+        );
+        assert_eq!(std::fs::read(key_path).unwrap(), key);
+        state.db.as_ref().clone().close().await.unwrap();
+    }
+
+    // 04 §Startup sequence step 2; 07 §Behaviours; 09 Q23: all available engines.
+    #[tokio::test]
+    async fn persisted_settings_startup_on_available_engines() {
+        for database in lingarr_db::testing::test_databases().await.unwrap() {
+            let temp = tempfile::tempdir().unwrap();
+            let store = db::settings(database.db(), temp.path()).await.unwrap();
+            store
+                .set(settings::SERVICE_TYPE, r#"["deepl","gemini"]"#)
+                .await
+                .unwrap();
+            initialize_settings(
+                store.as_ref(),
+                |name| match name {
+                    "RADARR_URL" | "SONARR_URL" => Some("url".into()),
+                    "RADARR_API_KEY" | "SONARR_API_KEY" => Some("secret".into()),
+                    _ => None,
+                },
+                |_| unreachable!(),
+            )
+            .await
+            .unwrap();
+            assert_eq!(
+                store.get(settings::SERVICE_TYPE).await.unwrap().as_deref(),
+                Some(r#"["gemini"]"#)
+            );
+            for (key, completed) in [
+                (
+                    settings::RADARR_API_KEY,
+                    settings::RADARR_SETTINGS_COMPLETED,
+                ),
+                (
+                    settings::SONARR_API_KEY,
+                    settings::SONARR_SETTINGS_COMPLETED,
+                ),
+            ] {
+                assert!(store.get_bool(completed).await.unwrap());
+                assert!(store.get(key).await.unwrap().unwrap().starts_with("v1:"));
+                assert_eq!(
+                    store.get_decrypted(key).await.unwrap().as_deref(),
+                    Some("secret")
+                );
+            }
+            drop(store);
+            database.close().await.unwrap();
+        }
     }
 }

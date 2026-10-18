@@ -13,14 +13,17 @@ Target: ~75 % Codex across all dispatches (docs/specs/10-execution-plan.md §4).
 | 7 | f2-core | review | codex | wE | changes-required (5 findings: Q30 ids, Q34 coalescing, recovery listing, reporter race, fake factory) |
 | 8 | f2-core | fix | codex | wE | done, merged |
 | 9 | f3-db | impl | codex | wG | merged after fixes |
-| 10 | f4-server | impl | codex | wH | done (db wired), in review |
+| 10 | f4-server | impl | codex | wH | merged (review nit carried into w1-http) |
 | 11 | w1-subtitles | impl | codex | wJ | merged |
 | 12 | f3-db | review | claude | wG | changes-required (frozen baseline, change detection, cache lock, bulk timestamps, hard links) |
 | 13 | w1-subtitles | review | codex | wJ | approve |
 | 14 | w1-languages | impl | codex | wK | done; review waits for Codex quota |
-| 15 | w1-providers | impl | codex | wM | done, in review |
+| 15 | w1-providers | impl | codex | wM | merged after fixes |
 | 16 | f3-db | fix | codex | wG | done |
-| 17 | w1-providers | review | claude | wM | running |
+| 17 | w1-providers | review | claude | wM | changes-required (Gemini token cap, Anthropic schema descriptions, 3 nits) |
 | 18 | w1-jobs | impl | codex | wN | running |
-| 19 | f4-server | review | claude | wH | running (Claude instead of Codex: Codex 5h quota low) |
-| 20 | c1-contract | review | claude | wF | running (same reason) |
+| 19 | f4-server | review | claude | wH | changes-required → Postgres defaults kept strict (08), nits carried over (Claude instead of Codex: Codex quota low) |
+| 20 | c1-contract | review | claude | wF | changes-required (signup cascade, allow-list gaps, auth-disabled, dead hub) |
+| 21 | w1-providers | fix | claude | wM | done |
+| 22 | c1-contract | fix | claude | wF | running |
+| 23 | w1-web-shell | impl | claude | wP | running |

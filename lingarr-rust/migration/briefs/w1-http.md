@@ -28,6 +28,8 @@ The server skeleton (f4-server) is merged: config, startup, `AppState`, `api_rou
 
 Dependencies (workspace versions only): what the server already uses, plus `axum-extra`, `subtle`, `pbkdf2`, `sha2`, `hmac`, `rand`, `base64`, `tokio-stream`, `futures`, `reqwest`, `chrono`, `sea-orm`, `lingarr-db`; dev: `lingarr-db` (feature `testing`), `wiremock`, `tempfile`. Ask in the report if something else is unavoidable.
 
+9. **Carry-over from the f4-server review** (`migration/reports/f4-server.review.md`, nit 2): normalise the request path (drop `.` segments, decode `%2e`) before the cached-index check in `src/web.rs`, so `/./index.html` also gets the injected base href and `no-cache`. Add a test.
+
 ## Tests required (real listener on port 0 + `reqwest` with a cookie jar; DB on every engine via `test_databases()`)
 - Authorization matrix: anonymous/onboarding/disabled/cookie/API key/none for a protected route, the anonymous routes, Q2 after onboarding.
 - Every auth route incl. validation messages, last-user delete refusal, Q1 (edit password then log in).

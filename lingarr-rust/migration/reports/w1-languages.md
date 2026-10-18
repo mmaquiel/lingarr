@@ -158,30 +158,34 @@ to generate English-only data on this evidence. Sizes are target-specific.
   as either a request or candidate, including an otherwise exact match.
 - **Finding 2 — unknown, special and private-use subtags:** explicitly reject
   `und`, `mul`, `zxx`, `mis`, languages `qaa`–`qtz`, regions `ZZ`, `AA`, `QM`–`QZ`
-  and `XA`–`XZ`, scripts `Zzzz`, `Zxxx`, `Zyyy`, `Zinh`, `Zmth`, `Zsye`, `Zsym`
-  and scripts `Qaaa`–`Qabx`. Check both before and after canonicalization,
-  including the deprecated `Qaai` alias to `Zinh`. Dedicated tests cover every
-  value in the private-use ranges, every listed special subtag, case/underscore
-  handling, script-plus-region combinations and matching exclusion. Ordinary
-  `qu`, `en-QA` and `en-Latn-US` remain valid.
+  and `XA`–`XZ` except `XK` (Kosovo), scripts `Zzzz`, `Zxxx`, `Zyyy`, `Zinh`,
+  `Zmth`, `Zsye`, `Zsym` and scripts `Qaaa`–`Qabx`. Check both before and after
+  canonicalization, including the deprecated `Qaai` alias to `Zinh`. Dedicated
+  tests cover every rejected value in the private-use ranges, every listed
+  special subtag, case/underscore handling, script-plus-region combinations and
+  matching exclusion. Ordinary `qu`, `en-QA` and `en-Latn-US` remain valid.
+  Following the orchestrator's
+  correction, `XK` is exempt because CLDR uses it for Kosovo. A dedicated test
+  verifies validity, normalization, English names, parent availability and
+  matching for `sq-XK`, `sr-Cyrl-XK` and `sr-Latn-XK`, including lowercase and
+  underscore input.
 - **Parity regeneration:** regenerated with
   `cargo test -p lingarr-languages generate_parity_report -- --ignored` (PASS).
-  Relative to the Gate 1 report, four more original inputs are rejected:
-  `en-US-POSIX` (variant), `sq-XK`, `sr-Cyrl-XK` and `sr-Latn-XK` (`XK` is in the
-  explicitly rejected private-use region range). Counts change as follows:
+  Relative to the Gate 1 report, only `en-US-POSIX` (variant) is newly rejected.
+  The three Kosovo locales remain valid. Counts change as follows:
 
   | Kind | Before | After | Change |
   | --- | ---: | ---: | ---: |
-  | Validity | 30 | 34 | +4 |
-  | Normalized | 31 | 35 | +4 |
-  | EnglishName | 107 | 111 | +4 |
-  | ParentChain | 190 | 193 | +3 |
+  | Validity | 30 | 31 | +1 |
+  | Normalized | 31 | 32 | +1 |
+  | EnglishName | 107 | 108 | +1 |
+  | ParentChain | 190 | 190 | 0 |
   | Picker | 229 | 229 | 0 |
 
-  `en-US-POSIX` already differed in ParentChain, hence that count grows by only
-  three. The 1,228-input comparison set, 164-entry picker and required common
+  `en-US-POSIX` already differed in ParentChain, so that count is unchanged.
+  The 1,228-input comparison set, 164-entry picker and required common
   subtitle languages are unchanged.
 - **Validation:** PASS `./ci.sh --quick -p lingarr-languages` (formatting,
-  Clippy across all package targets with warnings denied, **15 passing unit
+  Clippy across all package targets with warnings denied, **16 passing unit
   tests**, one ignored parity generator). The explicitly run generator also
   passes. No dependency or off-limits source changes were needed.

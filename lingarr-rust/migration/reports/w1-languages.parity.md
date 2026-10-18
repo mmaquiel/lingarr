@@ -24,10 +24,10 @@ ICU data fallback drops default scripts and terminates some scripts at `und`; th
 
 | Kind | Differing inputs |
 | --- | ---: |
-| Validity | 34 |
-| Normalized | 35 |
-| EnglishName | 111 |
-| ParentChain | 193 |
+| Validity | 31 |
+| Normalized | 32 |
+| EnglishName | 108 |
+| ParentChain | 190 |
 | Picker | 229 |
 
 ## Common subtitle languages
@@ -104,9 +104,6 @@ All codes below remain valid. Names change for legacy Chinese aliases because na
 | `sjd` | `true` | `false` |
 | `sje` | `true` | `false` |
 | `sju` | `true` | `false` |
-| `sq-XK` | `true` | `false` |
-| `sr-Cyrl-XK` | `true` | `false` |
-| `sr-Latn-XK` | `true` | `false` |
 
 ### Normalized
 
@@ -143,9 +140,6 @@ All codes below remain valid. Names change for legacy Chinese aliases because na
 | `sjd` | `Some("sjd")` | `None` |
 | `sje` | `Some("sje")` | `None` |
 | `sju` | `Some("sju")` | `None` |
-| `sq-XK` | `Some("sq-xk")` | `None` |
-| `sr-Cyrl-XK` | `Some("sr-cyrl-xk")` | `None` |
-| `sr-Latn-XK` | `Some("sr-latn-xk")` | `None` |
 | `invalid` | throws ArgumentException | `None` |
 
 ### EnglishName
@@ -225,9 +219,6 @@ All codes below remain valid. Names change for legacy Chinese aliases because na
 | `sje` | `Some("Pite Sámi")` | `"sje"` |
 | `sju` | `Some("Ume Sámi")` | `"sju"` |
 | `sme` | `Some("North Sámi")` | `"Northern Sami"` |
-| `sq-XK` | `Some("Albanian (Kosovo)")` | `"sq-xk"` |
-| `sr-Cyrl-XK` | `Some("Serbian (Cyrillic, Kosovo)")` | `"sr-cyrl-xk"` |
-| `sr-Latn-XK` | `Some("Serbian (Latin, Kosovo)")` | `"sr-latn-xk"` |
 | `syr` | `Some("Assyrian")` | `"Syriac"` |
 | `syr-IQ` | `Some("Assyrian (Iraq)")` | `"Syriac (Iraq)"` |
 | `syr-SY` | `Some("Assyrian (Syria)")` | `"Syriac (Syria)"` |
@@ -456,9 +447,6 @@ All codes below remain valid. Names change for legacy Chinese aliases because na
 | `sjd` | `Some([])` | `None` |
 | `sje` | `Some([])` | `None` |
 | `sju` | `Some([])` | `None` |
-| `sq-XK` | `Some(["sq"])` | `None` |
-| `sr-Cyrl-XK` | `Some(["sr-Cyrl", "sr"])` | `None` |
-| `sr-Latn-XK` | `Some(["sr-Latn", "sr"])` | `None` |
 | `ur-Aran-IN` | `Some(["ur-Aran", "<further ancestors absent from dump>"])` | `Some(["ur-Aran", "ur"])` |
 | `ur-Aran-PK` | `Some(["ur-Aran", "<further ancestors absent from dump>"])` | `Some(["ur-Aran", "ur"])` |
 

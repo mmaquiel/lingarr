@@ -100,7 +100,8 @@ fn has_special_subtags(locale: &Locale) -> bool {
             let region = region.as_str();
             matches!(region, "ZZ" | "AA")
                 || ("QM"..="QZ").contains(&region)
-                || ("XA"..="XZ").contains(&region)
+                // CLDR uses XK for Kosovo despite the private-use range.
+                || (("XA"..="XZ").contains(&region) && region != "XK")
         })
 }
 

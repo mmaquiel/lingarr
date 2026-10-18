@@ -245,12 +245,39 @@ fn special_regions() {
         .map(str::to_owned)
         .chain((b'M'..=b'Z').map(|last| format!("Q{}", char::from(last))))
         .chain((b'A'..=b'Z').map(|last| format!("X{}", char::from(last))))
+        .filter(|region| region != "XK")
     {
         assert_invalid(&format!("en-{region}"));
         assert_invalid(&format!("en-Latn-{region}"));
     }
     assert_invalid("EN_latn_zz");
     assert!(IcuLanguageCatalog.is_valid("en-QA"));
+}
+
+// 05 §8: CLDR's Kosovo region XK remains valid within the private-use range.
+#[test]
+fn kosovo_region() {
+    let c = IcuLanguageCatalog;
+    for (code, name) in [
+        ("sq-XK", "Albanian (Kosovo)"),
+        ("sr-Cyrl-XK", "Serbian (Cyrillic, Kosovo)"),
+        ("sr-Latn-XK", "Serbian (Latin, Kosovo)"),
+    ] {
+        assert!(c.is_valid(code), "{code}");
+        assert_eq!(c.normalize(code), Some(code.to_ascii_lowercase()));
+        assert_eq!(c.english_name(code), name);
+        assert!(c.parent_chain(code).is_some(), "{code}");
+        let alternate = code.to_ascii_lowercase().replace('-', "_");
+        assert_eq!(c.normalize(&alternate), c.normalize(code));
+        assert_eq!(
+            c.best_match(&alternate, &[code]),
+            Some(LanguageMatch {
+                code: code.into(),
+                tier: MatchTier::Exact,
+            }),
+            "{code}"
+        );
+    }
 }
 
 // 05 §8: reject every special script and the full private-use script range.

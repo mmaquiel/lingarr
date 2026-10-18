@@ -1,0 +1,1059 @@
+{
+  "name": "schedule-webhooks",
+  "spec": [
+    "02 §Schedule",
+    "02 §Webhooks",
+    "03 §job-progress",
+    "04 §Recurring jobs",
+    "01 S5",
+    "01 S7",
+    "01 X1",
+    "01 X3",
+    "09 Q32",
+    "09 Q35"
+  ],
+  "steps": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/schedule/jobs",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "createdAt": "<timestamp>",
+            "cron": "0 0 * * 1",
+            "currentState": "Planned",
+            "id": "CleanupJob",
+            "isCurrentlyRunning": false,
+            "jobMethod": "Execute",
+            "nextExecution": "<timestamp>",
+            "queue": "default",
+            "timeZoneId": "UTC"
+          },
+          {
+            "createdAt": "<timestamp>",
+            "cron": "0 0 * * *",
+            "currentState": "Planned",
+            "id": "StatisticsJob",
+            "isCurrentlyRunning": false,
+            "jobMethod": "Execute",
+            "nextExecution": "<timestamp>",
+            "queue": "default",
+            "timeZoneId": "UTC"
+          },
+          {
+            "createdAt": "<timestamp>",
+            "cron": "0 4 * * *",
+            "currentState": "Planned",
+            "id": "SyncMovieJob",
+            "isCurrentlyRunning": false,
+            "jobMethod": "Execute",
+            "nextExecution": "<timestamp>",
+            "queue": "default",
+            "timeZoneId": "UTC"
+          },
+          {
+            "createdAt": "<timestamp>",
+            "cron": "0 4 * * *",
+            "currentState": "Planned",
+            "id": "SyncShowJob",
+            "isCurrentlyRunning": false,
+            "jobMethod": "Execute",
+            "nextExecution": "<timestamp>",
+            "queue": "default",
+            "timeZoneId": "UTC"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/schedule/job/start",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "jobName": "StatisticsJob"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      },
+      "waitFor": [
+        {
+          "channel": "JobProgress",
+          "name": "JobStateUpdated",
+          "payload": {
+            "jobId": "StatisticsJob",
+            "state": "Succeeded"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/schedule/job/movie",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      },
+      "waitFor": [
+        {
+          "channel": "JobProgress",
+          "name": "JobStateUpdated",
+          "payload": {
+            "jobId": "SyncMovieJob",
+            "state": "Succeeded"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/schedule/job/show",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      },
+      "waitFor": [
+        {
+          "channel": "JobProgress",
+          "name": "JobStateUpdated",
+          "payload": {
+            "jobId": "SyncShowJob",
+            "state": "Succeeded"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/schedule/job/index/movies",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      },
+      "waitFor": [
+        {
+          "channel": "JobProgress",
+          "name": "JobStateUpdated",
+          "payload": {
+            "jobId": "SyncMovieJob",
+            "state": "Succeeded"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/schedule/job/index/shows",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      },
+      "waitFor": [
+        {
+          "channel": "JobProgress",
+          "name": "JobStateUpdated",
+          "payload": {
+            "jobId": "SyncShowJob",
+            "state": "Succeeded"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "note": "automation disabled: the job reports Processing and returns",
+      "request": {
+        "method": "GET",
+        "path": "/api/schedule/job/automation",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      },
+      "waitFor": [
+        {
+          "channel": "JobProgress",
+          "name": "JobStateUpdated",
+          "payload": {
+            "jobId": "AutomatedTranslationJob",
+            "state": "Processing"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/schedule/jobs",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "createdAt": "<timestamp>",
+            "cron": "0 0 * * 1",
+            "currentState": "Planned",
+            "id": "CleanupJob",
+            "isCurrentlyRunning": false,
+            "jobMethod": "Execute",
+            "nextExecution": "<timestamp>",
+            "queue": "default",
+            "timeZoneId": "UTC"
+          },
+          {
+            "createdAt": "<timestamp>",
+            "cron": "0 0 * * *",
+            "currentState": "Planned",
+            "id": "StatisticsJob",
+            "isCurrentlyRunning": false,
+            "jobMethod": "Execute",
+            "lastExecution": "<timestamp>",
+            "lastJobId": "<id>",
+            "lastJobState": "Succeeded",
+            "nextExecution": "<timestamp>",
+            "queue": "default",
+            "timeZoneId": "UTC"
+          },
+          {
+            "createdAt": "<timestamp>",
+            "cron": "0 4 * * *",
+            "currentState": "Planned",
+            "id": "SyncMovieJob",
+            "isCurrentlyRunning": false,
+            "jobMethod": "Execute",
+            "nextExecution": "<timestamp>",
+            "queue": "default",
+            "timeZoneId": "UTC"
+          },
+          {
+            "createdAt": "<timestamp>",
+            "cron": "0 4 * * *",
+            "currentState": "Planned",
+            "id": "SyncShowJob",
+            "isCurrentlyRunning": false,
+            "jobMethod": "Execute",
+            "nextExecution": "<timestamp>",
+            "queue": "default",
+            "timeZoneId": "UTC"
+          }
+        ]
+      }
+    },
+    {
+      "note": "unknown job → 404",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/schedule/job/remove/999999",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "text/plain",
+        "body": "Job 999999 not found or could not be removed."
+      }
+    },
+    {
+      "note": "unknown recurring job: Hangfire ignores it → 200",
+      "request": {
+        "method": "POST",
+        "path": "/api/schedule/job/start",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "jobName": "NoSuchJob"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "note": "Radarr calls with X-Api-Key; Arrival gets a Dutch translation",
+      "request": {
+        "method": "POST",
+        "path": "/api/webhook/radarr",
+        "headers": {
+          "content-type": "application/json",
+          "x-api-key": "<apikey>"
+        },
+        "body": {
+          "eventType": "Download",
+          "movie": {
+            "id": 3,
+            "title": "Arrival"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "message": "Webhook received and queued for processing"
+        }
+      },
+      "waitFor": [
+        {
+          "channel": "TranslationRequests",
+          "name": "RequestProgress",
+          "payload": {
+            "status": "Completed"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/webhook/sonarr",
+        "headers": {
+          "content-type": "application/json",
+          "x-api-key": "<apikey>"
+        },
+        "body": {
+          "episodes": [
+            {
+              "id": 301
+            }
+          ],
+          "eventType": "Download",
+          "series": {
+            "id": 11,
+            "title": "Dark"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "message": "Webhook received and queued for processing"
+        }
+      },
+      "waitFor": [
+        {
+          "channel": "TranslationRequests",
+          "name": "RequestProgress",
+          "payload": {
+            "status": "Completed"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "note": "Radarr test event (id 0) → 400",
+      "request": {
+        "method": "POST",
+        "path": "/api/webhook/radarr",
+        "headers": {
+          "content-type": "application/json",
+          "x-api-key": "<apikey>"
+        },
+        "body": {
+          "eventType": "Test",
+          "movie": {
+            "id": 0,
+            "title": "Test"
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "message": "Invalid webhook payload: missing movie data"
+        }
+      }
+    },
+    {
+      "note": "missing movie → 400",
+      "request": {
+        "method": "POST",
+        "path": "/api/webhook/radarr",
+        "headers": {
+          "content-type": "application/json",
+          "x-api-key": "<apikey>"
+        },
+        "body": {
+          "eventType": "Download"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "message": "Invalid webhook payload: missing movie data"
+        }
+      }
+    },
+    {
+      "note": "no episodes → 400",
+      "request": {
+        "method": "POST",
+        "path": "/api/webhook/sonarr",
+        "headers": {
+          "content-type": "application/json",
+          "x-api-key": "<apikey>"
+        },
+        "body": {
+          "episodes": [],
+          "series": {
+            "id": 11,
+            "title": "Dark"
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "message": "Invalid webhook payload: missing series or episode data"
+        }
+      }
+    },
+    {
+      "note": "webhooks are protected → 401",
+      "request": {
+        "method": "POST",
+        "path": "/api/webhook/sonarr",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "episodes": [
+            {
+              "id": 301
+            }
+          ],
+          "series": {
+            "id": 11,
+            "title": "Dark"
+          }
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "authenticated": false,
+          "message": "Authentication required"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/translationRequest/requests",
+        "query": {
+          "orderBy": "Title",
+          "pageSize": "50"
+        },
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "createdAt": "<timestamp>",
+              "errorMessage": "Could not find file '<media>/movies/Arrival (2016)/Arrival.2016.missing.en.srt'.",
+              "id": 6,
+              "jobId": "<id>",
+              "mediaId": 3,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "stackTrace": "<text>",
+              "status": "Failed",
+              "subtitleToTranslate": "<media>/movies/Arrival (2016)/Arrival.2016.missing.en.srt",
+              "targetLanguage": "nl",
+              "title": "Arrival",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 9,
+              "jobId": "<id>",
+              "mediaId": 3,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "subtitleToTranslate": "<media>/movies/Arrival (2016)/Arrival.2016.eng.srt",
+              "targetLanguage": "nl",
+              "title": "Arrival",
+              "translatedSubtitle": "<media>/movies/Arrival (2016)/Arrival.2016.nl.srt",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 7,
+              "jobId": "<id>",
+              "mediaId": 1,
+              "mediaType": "Episode",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "subtitleToTranslate": "<media>/tv/Breaking Bad/Season 01/Breaking.Bad.S01E01.en.srt",
+              "targetLanguage": "nl",
+              "title": "Breaking Bad - S01E01 - Pilot",
+              "translatedSubtitle": "<media>/tv/Breaking Bad/Season 01/Breaking.Bad.S01E01.nl.srt",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 8,
+              "jobId": "<id>",
+              "mediaId": 2,
+              "mediaType": "Episode",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "subtitleToTranslate": "<media>/tv/Breaking Bad/Season 01/Breaking.Bad.S01E02.en.srt",
+              "targetLanguage": "nl",
+              "title": "Breaking Bad - S01E02 - Cat's in the Bag...",
+              "translatedSubtitle": "<media>/tv/Breaking Bad/Season 01/Breaking.Bad.S01E02.nl.srt",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 1,
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "targetLanguage": "nl",
+              "title": "Content request",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 2,
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "targetLanguage": "nl",
+              "title": "Content request",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 10,
+              "jobId": "<id>",
+              "mediaId": 3,
+              "mediaType": "Episode",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "subtitleToTranslate": "<media>/tv/Dark/Season 01/Dark.S01E01.en.cc.srt",
+              "targetLanguage": "nl",
+              "title": "Dark - S01E01 - Secrets",
+              "translatedSubtitle": "<media>/tv/Dark/Season 01/Dark.S01E01.nl.cc.srt",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "errorMessage": "Translation was cancelled",
+              "id": 3,
+              "jobId": "<id>",
+              "mediaId": 1,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Cancelled",
+              "subtitleToTranslate": "<media>/movies/Inception (2010)/Inception.2010.en.srt",
+              "targetLanguage": "nl",
+              "title": "Inception",
+              "translatedSubtitle": "<media>/movies/Inception (2010)/Inception.2010.nl.srt",
+              "updatedAt": "<timestamp>"
+            },
+            {
+              "completedAt": "<timestamp>",
+              "createdAt": "<timestamp>",
+              "id": 4,
+              "jobId": "<id>",
+              "mediaId": 2,
+              "mediaType": "Movie",
+              "sourceLanguage": "en",
+              "status": "Completed",
+              "subtitleToTranslate": "<media>/movies/The Matrix (1999)/The.Matrix.1999.en.srt",
+              "targetLanguage": "nl",
+              "title": "The Matrix",
+              "translatedSubtitle": "<media>/movies/The Matrix (1999)/The.Matrix.1999.nl.srt",
+              "updatedAt": "<timestamp>"
+            }
+          ],
+          "pageNumber": 1,
+          "pageSize": 50,
+          "totalCount": 9
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "StatisticsJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 1
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "StatisticsJob",
+        "state": "Succeeded"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 1
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "SyncMovieJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 2
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "SyncMovieJob",
+        "state": "Succeeded"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 2
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "SyncShowJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 3
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "SyncShowJob",
+        "state": "Succeeded"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 3
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "SyncMovieJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 4
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "SyncMovieJob",
+        "state": "Succeeded"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 4
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "SyncShowJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 5
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "SyncShowJob",
+        "state": "Succeeded"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 5
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "AutomatedTranslationJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 6
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 3,
+          "mediaType": "Movie",
+          "status": "Pending"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 10
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 3,
+          "mediaType": "Movie",
+          "status": "InProgress"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 10
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 3000,
+        "id": 9,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 1,
+        "service": "localai",
+        "source": "Language is the foundation of civilization.",
+        "startTime": 1000,
+        "target": "[Dutch] Language is the foundation of civilization.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 10
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 9,
+        "jobId": "<id>",
+        "progress": 50,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 10
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 6000,
+        "id": 9,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 2,
+        "service": "localai",
+        "source": "It is the glue that holds a people together.",
+        "startTime": 4000,
+        "target": "[Dutch] It is the glue that holds a people together.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 10
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 9,
+        "jobId": "<id>",
+        "progress": 100,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 10
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 10
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": "<timestamp>",
+        "errorMessage": null,
+        "id": 9,
+        "jobId": "<id>",
+        "progress": 100,
+        "stackTrace": null,
+        "status": "Completed"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 10
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 10
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Succeeded"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 10
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 3,
+          "mediaType": "Episode",
+          "status": "Pending"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 11
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [
+        {
+          "mediaId": 3,
+          "mediaType": "Episode",
+          "status": "InProgress"
+        }
+      ],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 11
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 3000,
+        "id": 10,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 1,
+        "service": "localai",
+        "source": "We trust that time is linear.",
+        "startTime": 1000,
+        "target": "[Dutch] We trust that time is linear.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 11
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 10,
+        "jobId": "<id>",
+        "progress": 50,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 11
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "LineTranslated",
+      "payload": {
+        "endTime": 6000,
+        "id": 10,
+        "matchedSource": null,
+        "matchedTarget": null,
+        "position": 2,
+        "service": "localai",
+        "source": "[THUNDER] The end is the beginning.",
+        "startTime": 4000,
+        "target": "[Dutch] [THUNDER] The end is the beginning.",
+        "tier": null
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "LineTranslated",
+      "afterStep": 11
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": null,
+        "errorMessage": null,
+        "id": 10,
+        "jobId": "<id>",
+        "progress": 100,
+        "stackTrace": null,
+        "status": "InProgress"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 11
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "ActiveTranslations",
+      "payload": [],
+      "sseTopic": "translation-requests",
+      "sseEvent": "ActiveTranslations",
+      "afterStep": 11
+    },
+    {
+      "channel": "TranslationRequests",
+      "name": "RequestProgress",
+      "payload": {
+        "completedAt": "<timestamp>",
+        "errorMessage": null,
+        "id": 10,
+        "jobId": "<id>",
+        "progress": 100,
+        "stackTrace": null,
+        "status": "Completed"
+      },
+      "sseTopic": "translation-requests",
+      "sseEvent": "RequestProgress",
+      "afterStep": 11
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Processing"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 11
+    },
+    {
+      "channel": "JobProgress",
+      "name": "JobStateUpdated",
+      "payload": {
+        "jobId": "TranslationJob",
+        "state": "Succeeded"
+      },
+      "sseTopic": "job-progress",
+      "sseEvent": "JobStateUpdated",
+      "afterStep": 11
+    }
+  ]
+}

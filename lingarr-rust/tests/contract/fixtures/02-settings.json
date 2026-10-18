@@ -1,0 +1,449 @@
+{
+  "name": "settings",
+  "spec": [
+    "02 §Settings",
+    "03 §setting-updates",
+    "01 G3",
+    "01 G4",
+    "01 G6",
+    "01 S2",
+    "01 S2b",
+    "01 S4",
+    "09 Q37"
+  ],
+  "steps": [
+    {
+      "note": "G3: initial settings load",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/multiple/get",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": [
+          "radarr_url",
+          "sonarr_url",
+          "radarr_settings_completed",
+          "sonarr_settings_completed",
+          "service_type",
+          "source_languages",
+          "target_languages",
+          "theme",
+          "movie_schedule",
+          "show_schedule",
+          "automation_enabled",
+          "use_batch_translation",
+          "remove_language_tag",
+          "ai_prompt",
+          "local_ai_endpoint",
+          "local_ai_model",
+          "onboarding_completed",
+          "auth_enabled"
+        ]
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "ai_prompt": "Translate from {sourceLanguage} to {targetLanguage}, preserving the tone and meaning without censoring the content. Adjust punctuation as needed to make the translation sound natural. Provide only the translated text as output, with no additional comments.",
+          "auth_enabled": "true",
+          "automation_enabled": "false",
+          "local_ai_endpoint": "",
+          "local_ai_model": "",
+          "movie_schedule": "0 4 * * *",
+          "onboarding_completed": "true",
+          "radarr_settings_completed": "false",
+          "radarr_url": "",
+          "remove_language_tag": "false",
+          "service_type": "[\"libretranslate\"]",
+          "show_schedule": "0 4 * * *",
+          "sonarr_settings_completed": "false",
+          "sonarr_url": "",
+          "source_languages": "[]",
+          "target_languages": "[]",
+          "theme": "lingarr",
+          "use_batch_translation": "false"
+        }
+      }
+    },
+    {
+      "note": "G3: encrypted settings come back decrypted (api_key)",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/multiple/encrypted/get",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": [
+          "radarr_api_key",
+          "sonarr_api_key",
+          "local_ai_api_key",
+          "api_key"
+        ]
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "api_key": "<apikey>",
+          "local_ai_api_key": "",
+          "radarr_api_key": "",
+          "sonarr_api_key": ""
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/setting/theme",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/plain",
+        "body": "lingarr"
+      }
+    },
+    {
+      "note": "unknown key → 400",
+      "request": {
+        "method": "GET",
+        "path": "/api/setting/no_such_key",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "text/plain",
+        "body": "Setting not found"
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/setting",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "key": "theme",
+          "value": "dark"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/api/setting/theme",
+        "headers": {
+          "cookie": "<cookie>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/plain",
+        "body": "dark"
+      }
+    },
+    {
+      "note": "unknown key → 400",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "key": "no_such_key",
+          "value": "x"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "text/plain",
+        "body": "Setting not found or could not be updated."
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/multiple/set",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "max_translations_per_run": "5",
+          "theme": "light"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "note": "any unknown key → 400 and nothing written",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/multiple/set",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "no_such_key": "x",
+          "theme": "dark"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "text/plain",
+        "body": "Some settings were not found or could not be updated."
+      }
+    },
+    {
+      "note": "theme unchanged; missing keys omitted",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/multiple/get",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": [
+          "theme",
+          "max_translations_per_run",
+          "no_such_key"
+        ]
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "max_translations_per_run": "5",
+          "theme": "light"
+        }
+      }
+    },
+    {
+      "note": "PascalCase body (what the SPA sends)",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/encrypted",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "Key": "local_ai_api_key",
+          "Value": "contract-local-key"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "note": "camelCase body",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/encrypted",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "key": "deepl_api_key",
+          "value": "contract-deepl-key"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "note": "unknown key → 400",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/encrypted",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "key": "no_such_key",
+          "value": "x"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "text/plain",
+        "body": "Setting could not be updated."
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/multiple/encrypted/get",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": [
+          "local_ai_api_key",
+          "deepl_api_key",
+          "no_such_key"
+        ]
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "deepl_api_key": "contract-deepl-key",
+          "local_ai_api_key": "contract-local-key"
+        }
+      }
+    },
+    {
+      "note": "plain read of an encrypted key returns the ciphertext",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/multiple/get",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": [
+          "local_ai_api_key"
+        ]
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "local_ai_api_key": "<text>"
+        }
+      }
+    },
+    {
+      "note": "09 Q37: accepted by .NET; the Rust server rejects it with 400",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/multiple/set",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "remove_language_tag": "true",
+          "target_languages": "[{\"name\":\"Dutch\",\"code\":\"nl\"},{\"name\":\"German\",\"code\":\"de\"}]"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/multiple/set",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "remove_language_tag": "false"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "note": "primary service LocalAI (OpenAI-compatible endpoint of the mock)",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "key": "service_type",
+          "value": "[\"localai\"]"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "note": "translation configuration used by 05",
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/multiple/set",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": {
+          "ai_prompt": "Translate from {sourceLanguage} to {targetLanguage}.",
+          "local_ai_endpoint": "<openai>/v1/chat/completions",
+          "local_ai_model": "contract-model",
+          "source_languages": "[{\"name\":\"English\",\"code\":\"en\"}]",
+          "target_languages": "[{\"name\":\"Dutch\",\"code\":\"nl\"}]"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": null
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/api/setting/multiple/get",
+        "headers": {
+          "content-type": "application/json",
+          "cookie": "<cookie>"
+        },
+        "body": [
+          "service_type",
+          "local_ai_endpoint",
+          "source_languages",
+          "target_languages",
+          "use_batch_translation"
+        ]
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "local_ai_endpoint": "<openai>/v1/chat/completions",
+          "service_type": "[\"localai\"]",
+          "source_languages": "[{\"name\":\"English\",\"code\":\"en\"}]",
+          "target_languages": "[{\"name\":\"Dutch\",\"code\":\"nl\"}]",
+          "use_batch_translation": "false"
+        }
+      }
+    }
+  ],
+  "events": []
+}

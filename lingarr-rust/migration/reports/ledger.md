@@ -62,3 +62,4 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 55 | w2-pipeline | fix | codex (heavy) | wX | done, merged |
 | 56 | w2-web-settings | fix | claude (light: Sonnet 5.5) | wY | done, merged (all web pages done) |
 | 57 | w2-automation | impl | codex (heavy) | — | running |
+| 58 | w3-container | impl | claude (light: Sonnet 5.5) | — | running |

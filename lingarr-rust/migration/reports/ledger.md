@@ -55,4 +55,5 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 49 | w2-web-translations | fix | codex | wV | done, merged |
 | 50 | w2-web-media | fix | codex | wT | running |
 | — | (pause) | — | codex | — | Codex 5h limit hit at ~02:05; 6 Codex agents paused mid-task (c2-replay, w1-cookie, w2-web-media-fix, w2-web-translations-fix, w2-web-settings, w2-pipeline); resume after 06:14 |
-| 51 | c2-replay | review | claude | wW | running |
+| 51 | c2-replay | review | claude | wW | changes-required (Q45 allowance inverted; extra SettingUpdate too broad; 2 nits) |
+| 52 | c2-replay | fix | codex | wW | running |

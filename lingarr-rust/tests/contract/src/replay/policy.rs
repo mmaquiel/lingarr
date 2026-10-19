@@ -133,6 +133,8 @@ impl Policy {
             null_fields: self.applies("null-fields", file, index, step),
             pipeline: self.applies("pipeline", file, index, step),
             webhook_events: self.applies("webhook-events", file, index, step),
+            untimed_lines: step.request.path == "/api/translate/content"
+                && self.applies("untimed-lines", file, index, step),
         }
     }
     /// Adapt the expectation only for a permitted alternative. The final comparison
@@ -554,7 +556,7 @@ mod tests {
     fn allowances_are_scoped_and_cite_decisions() {
         let p = Policy::load().unwrap();
         // README rows, default, directory envelope, dropped provider key, Q45 and decision 18.
-        assert_eq!(p.allow.len(), 36);
+        assert_eq!(p.allow.len(), 37);
         let fixture: Fixture =
             serde_json::from_str(include_str!("../../fixtures/01-onboarding-auth.json")).unwrap();
         assert!(p.applies(
@@ -947,6 +949,20 @@ mod tests {
         assert!(!matches(&expected, &recorded_page));
         // Title ordering is not inverted by the allowance.
         assert!(!p.applies("request-order", file, 16, &f.steps[16]));
+    }
+
+    /// Decision 18: untimed lines are limited to the content step and its path.
+    #[test]
+    fn untimed_lines_apply_only_to_the_content_step() {
+        let p = Policy::load().unwrap();
+        let file = "05-translation.json";
+        let f = fixture(file);
+        assert_eq!(f.steps[6].request.path, "/api/translate/content");
+        assert!(p.event_reconciliation(file, 6, &f.steps[6]).untimed_lines);
+        assert!(!p.event_reconciliation(file, 4, &f.steps[4]).untimed_lines);
+        let mut other = f.steps[6].clone();
+        other.request.path = "/api/translate/file".into();
+        assert!(!p.event_reconciliation(file, 6, &other).untimed_lines);
     }
 
     /// Q28: the refused cancel of step 28 shows in the later lists as a Completed request.

@@ -240,22 +240,25 @@ accepts the allowed difference and rejects an unrelated one.
 | 02-settings.json | 8 | 12 | 0 | 0 |
 | 03-mapping-directory.json | 7 | 4 | 0 | 0 |
 | 04-integrations-media.json | 22 | 12 | 0 | 0 |
-| 05-translation.json | 7 | 35 | 0 | 1 |
+| 05-translation.json | 7 | 36 | 0 | 0 |
 | 06-schedule-webhooks.json | 9 | 8 | 0 | 0 |
 | 07-system.json | 4 | 5 | 0 | 0 |
-| **Total** | **94** | **83** | **0** | **1** |
+| **Total** | **94** | **84** | **0** | **0** |
 
 `./ci.sh` (full): PASS (format, native and WASM Clippy, all tests, machete, deny, web build).
 
-## Remaining differences
+## Fix: untimed content lines (decision 18)
 
-One step still fails and no decision covers it, so no allowance was added:
+The orchestrator resolved the one remaining difference (05 step 6): `LineTranslated`
+from `/api/translate/content` omits `startTime`/`endTime` where the original sent `0`.
 
-- **`05-translation.json` step 6** (`POST /api/translate/content`, structured batch):
-  the recorded `LineTranslated` payloads carry `startTime: 0` and `endTime: 0`
-  (`matchedSource`, `matchedTarget` and `tier` are `null` and already reconcile). The
-  Rust events omit `startTime`/`endTime` because content lines have no timing. Decision
-  16/18 covers a missing field against a recorded `null`, not against `0`. The
-  single-line content request (step 4) records `null` and passes. Needs an
-  orchestrator decision: either accept missing ≡ recorded `0` for `startTime`/`endTime`
-  on content lines, or have the service emit `0`.
+- New allowance `untimed-lines` (09 decision 18; 03), step `05-translation.json` 6 only.
+  It applies only to `LineTranslated` events of a step whose request path is
+  `/api/translate/content`, only to `startTime`/`endTime`, only a recorded `0` against
+  a missing field. Tests: `untimed_content_lines_omit_only_recorded_zero_times` (rejects
+  non-zero times, an actual time present, other fields, other events, flag off) and
+  `untimed_lines_apply_only_to_the_content_step`.
+- The stale comment at `crates/translation/src/requests.rs:527` now says an omitted
+  `ascending` defaults to true.
+- Nothing remains: the final `./ci.sh --contract` is 94 passed, 84 allowed, 0 pending,
+  0 failed (the table above), and `./ci.sh` passes.

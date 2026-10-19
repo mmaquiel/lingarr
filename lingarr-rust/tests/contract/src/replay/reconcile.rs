@@ -293,6 +293,19 @@ fn history_entry(e: &mut Value, a: &Value) {
     }
 }
 
+/// Decision 18/03: a content line without timing omits `startTime`/`endTime`
+/// where the original sent `0`.
+pub fn untimed_line(expected: &mut Value, actual: &Value) {
+    let (Some(e), Some(a)) = (expected.as_object_mut(), actual.as_object()) else {
+        return;
+    };
+    for key in ["startTime", "endTime"] {
+        if e.get(key) == Some(&json!(0)) && !a.contains_key(key) {
+            e.remove(key);
+        }
+    }
+}
+
 /// Q28: .NET cancelled a Completed request; Rust answers 400, so the request `id`
 /// stays Completed (without the cancellation error) in every later list view.
 pub fn completed_cancel(expected: &mut Value, actual: &Value, id: i64) {

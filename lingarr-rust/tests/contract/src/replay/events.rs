@@ -100,6 +100,8 @@ pub struct Reconcile {
     pub pipeline: bool,
     /// Q40/decision 18: extra `WebhookJob` state events.
     pub webhook_events: bool,
+    /// Decision 18: untimed `/api/translate/content` lines omit a recorded `0` time.
+    pub untimed_lines: bool,
 }
 
 /// Q46: the initial `Pending`/`InProgress` progress=0 event, once per request and status.
@@ -147,6 +149,9 @@ fn reconciled(expected: &Value, actual: &Value, rec: Reconcile) -> Option<Value>
     }
     if rec.pipeline {
         reconcile::pipeline(e, a);
+    }
+    if rec.untimed_lines && actual.get("event") == Some(&json!("LineTranslated")) {
+        reconcile::untimed_line(e, a);
     }
     shape_eq(&adapted, actual).is_ok().then_some(adapted)
 }
@@ -577,6 +582,7 @@ mod tests {
         null_fields: false,
         pipeline: true,
         webhook_events: false,
+        untimed_lines: false,
     };
 
     /// Q46: the initial Pending and InProgress progress=0 events are extra, once each.
@@ -630,6 +636,7 @@ mod tests {
             null_fields: true,
             pipeline: true,
             webhook_events: false,
+            untimed_lines: false,
         };
         assert_eq!(
             reconciled_with(&e, std::slice::from_ref(&failed), both),
@@ -660,6 +667,58 @@ mod tests {
         assert!(!reconciled_with(&e, &[non_failed], both).0.is_empty());
     }
 
+    /// Decision 18: only a recorded 0 startTime/endTime of a LineTranslated may be missing.
+    #[test]
+    fn untimed_content_lines_omit_only_recorded_zero_times() {
+        let untimed = Reconcile {
+            untimed_lines: true,
+            ..Reconcile::default()
+        };
+        let line = |extra: Value| {
+            let mut p = json!({"id":2,"position":1,"service":"s","source":"a","target":"b"});
+            p.as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            p
+        };
+        let e = vec![recorded(
+            "TranslationRequests",
+            "LineTranslated",
+            line(json!({"startTime":0,"endTime":0})),
+        )];
+        let a = vec![observed("LineTranslated", line(json!({})))];
+        assert_eq!(reconciled_with(&e, &a, untimed), (vec![], true));
+        assert!(!reconciled_with(&e, &a, Reconcile::default()).0.is_empty());
+        for (recorded_times, actual) in [
+            (json!({"startTime":1000,"endTime":0}), json!({})),
+            (json!({"startTime":0,"endTime":0}), json!({"startTime":5})),
+            (json!({"startTime":0,"endTime":0,"tier":0}), json!({})),
+        ] {
+            let e = vec![recorded(
+                "TranslationRequests",
+                "LineTranslated",
+                line(recorded_times),
+            )];
+            let a = vec![observed("LineTranslated", line(actual))];
+            assert!(!reconciled_with(&e, &a, untimed).0.is_empty());
+        }
+        let progress = |p: Value| vec![observed("RequestProgress", p)];
+        let e = vec![recorded(
+            "TranslationRequests",
+            "RequestProgress",
+            json!({"id":2,"progress":0,"status":"Failed","startTime":0}),
+        )];
+        assert!(
+            !reconciled_with(
+                &e,
+                &progress(json!({"id":2,"progress":0,"status":"Failed"})),
+                untimed
+            )
+            .0
+            .is_empty()
+        );
+    }
+
     /// Q40: one extra Processing and one extra final WebhookJob state.
     #[test]
     fn q40_allows_one_processing_and_one_final_webhook_state() {
@@ -675,6 +734,7 @@ mod tests {
             null_fields: false,
             pipeline: false,
             webhook_events: true,
+            untimed_lines: false,
         };
         let translation = state("TranslationJob", "Processing");
         let good = vec![

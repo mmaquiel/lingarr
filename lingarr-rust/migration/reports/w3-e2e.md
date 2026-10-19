@@ -77,6 +77,14 @@
 - **Dashboard reset:** confirmation dialog → Reset sent POST 200 and reloaded daily/statistics GETs (200). Counts changed from 8 lines / 2 files / 236 characters to zero, with “No statistics available”. Reset is intentionally retained in disposable test data. Evidence: `18-dashboard-reset.png`.
 - Console/network: no unexpected failures; preload-integrity warning persists. Logout's guard 401 is expected. Auth CRUD, template saves, defaults and reset/refetch calls succeeded.
 
+## Replacement group 3 – Media controls, bulk and Resume: PASS for exercised paths (M2–M5, M9, T2)
+
+- **Include/exclude:** Movie Arrival off changed 3/3 → 2/3; Exclude All → 0/3; Include All → 3/3. Breaking Bad off changed 2/2 → 1/2 and both loaded seasons/episodes switched off; restored show. Season 1 off cascaded to both episodes without changing season 2; restored season. Pilot alone off left sibling/parent on. Show Exclude All → 0/2, Include All → 2/2; final state all included. POST include/all and summary/list reloads all 200. Evidence: `19-show-episode-include.png`.
+- **Age delay:** Arrival 24 and Breaking Bad 12 saved via debounced threshold POSTs and were retained by list reload. A tool-typed decimal became `5`; that request was not evidence of decimal acceptance. Repeated using DOM input events through the MCP, retaining actual value `1.5`, then blank: each produced zero threshold requests after waiting 1.5 s. Zero sent one request. Final Arrival/Breaking Bad thresholds are explicitly 0 (originally null; 01 M5/API cannot clear to null); other thresholds unchanged.
+- **Bulk Movie:** Select all, deselect Inception → Translate (2) → Dutch sent `{mediaIds:[3,2],targetLanguage:"nl",mediaType:"Movie"}` (200); selection cleared and toast named 2 items. New requests #5 Matrix and #6 Arrival completed. **Bulk Show:** selected Dark → Dutch sent `{mediaIds:[2],targetLanguage:"nl",mediaType:"Show"}` (200); request #8 Secrets completed. Evidence: `20-bulk-movie-results.png`, `22-resume-and-show-results.png`.
+- **Resume:** retried inherited Inception request #3 → #7; cancelled during the hold, then Resume (200) kept id 7. Refetched list response was InProgress; history added Pending/Resumed and InProgress, then Completed (100%, three lines). Completion appeared live in the list. No lines had persisted at cancellation, so reuse of a non-empty partial result remains unverified. Evidence: `21-resume-action.png` (immediate snapshot precedes asynchronous list refresh), `22-resume-and-show-results.png`.
+- Console: no unexpected errors, only preload-integrity warning. All application requests in this group succeeded. Stale element ids after list rerenders were tool interaction errors; fresh snapshots resolved them.
+
 ## Broken use cases
 
 No defects have been reproduced by the replacement. The inherited intermittent finding below remains pending browser re-check; cosmetic/accessibility observations are retained above and excluded from this table.

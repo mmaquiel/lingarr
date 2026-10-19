@@ -1,7 +1,5 @@
-//! Pages, one file each. The route table is in [`crate::router`].
-//!
-//! Placeholder pages carry a `// TODO(W2-web-…)` marker naming the Wave 2 task that
-//! replaces them; that task owns the file (and may add files next to it).
+//! Page modules live in one file or a folder per page. The route table is in
+//! [`crate::router`].
 
 pub mod auth;
 pub mod dashboard;
@@ -12,11 +10,11 @@ pub mod translations;
 
 use leptos::prelude::*;
 
-/// Stand-in body of a page that a Wave 2 task implements.
+/// Shared body used by routes whose screens are not implemented yet.
 #[component]
 pub fn Placeholder(
     title: &'static str,
-    /// The Wave 2 task that fills the page.
+    /// Identifier for the unfinished screen.
     task: &'static str,
     /// The 01 use cases it covers.
     use_cases: &'static str,

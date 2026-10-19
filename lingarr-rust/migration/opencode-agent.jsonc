@@ -1,0 +1,33 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "@MODEL@",
+  "permission": {
+    "edit": "allow",
+    "read": "allow",
+    "external_directory": "deny",
+    "webfetch": "deny",
+    "websearch": "deny",
+    "bash": {
+      "*": "deny",
+      "cargo *": "allow",
+      "./ci.sh*": "allow",
+      "trunk *": "allow",
+      "rustc *": "allow",
+      "rg *": "allow",
+      "ls*": "allow",
+      "wc *": "allow",
+      "bash -n *": "allow",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "git show*": "allow",
+      "git add *": "allow",
+      "git commit *": "allow",
+      "git rm *": "allow",
+      "git mv *": "allow",
+      "git push*": "deny",
+      "podman*": "deny",
+      "rm -rf*": "deny"
+    }
+  }
+}

@@ -73,4 +73,4 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 66 | w3-docs | impl | opencode (medium: deepseek-v4.1-flash, Go) | w13 | aborted: key-expired error again (in --standalone mode) |
 | 67 | w3-docs | impl | opencode (light: deepseek-v4.1-flash-free) | w13 | running, one spec per commit |
 | 68 | w3-docs | impl | opencode (medium: deepseek-v4.1-flash, Go) | w13 | running (user re-logged in; Go key works) |
-| 69 | w3-container | fix | opencode (light: deepseek-v4.1-flash-free) | w11 | running |
+| 69 | w3-container | fix | opencode (light: deepseek-v4.1-flash-free) | w11 | done; orchestrator corrected keep-id to keep-id:uid=1000,gid=1000 (tested), merged, CI pass |

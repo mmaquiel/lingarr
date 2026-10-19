@@ -1,6 +1,6 @@
 # Review brief
 
-You are reviewing one task of the Lingarr Rust migration. Your working directory is the project root (`lingarr-rust/`) inside the task's worktree. **Do not edit any source file.** Your only output is the review report. Stay in the project root (don't `cd` into a crate): the permission rules are relative to it, so edits and `./ci.sh` are denied elsewhere.
+You are reviewing one task of the Lingarr Rust migration. Your working directory is the project root (`lingarr-rust/`) inside the task's worktree. **Do not edit any source file.** Your only output is the review report. Stay in the project root (don't `cd` into a crate): the permission rules are relative to it, so edits and `./ci.sh` are denied elsewhere. Run one command per call (no `cd … &&` or `a && b` chains): the permission rules match single commands.
 
 ## Inputs
 - Task id: given in the prompt (`<task-id>`).

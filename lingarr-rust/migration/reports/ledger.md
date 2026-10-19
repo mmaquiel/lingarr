@@ -60,5 +60,6 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 53 | w2-pipeline | review | claude | wX | changes-required (content run dropped mid-flight, engine-dependent search, 1 nit) |
 | 54 | w2-web-settings | review | claude | wY | changes-required (1 blocking: per-keystroke saves; 2 should-fix; 2 nits) |
 | 55 | w2-pipeline | fix | codex (heavy) | wX | done, merged |
-| 56 | w2-web-settings | fix | claude (light: Sonnet 5.5) | wY | running |
+| 56 | w2-web-settings | fix | claude (light: Sonnet 5.5) | wY | done, merged (all web pages done) |
 | 57 | w2-automation | impl | codex (heavy) | — | running |
+| 58 | w3-container | impl | claude (light: Sonnet 5.5) | — | running |

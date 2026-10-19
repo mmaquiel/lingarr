@@ -1,7 +1,4 @@
 //! `/api/media` and `/api/subtitle` (02 §Media, §Subtitle; 01 M1–M9).
-//!
-//! `translate/file` and `translate/bulk` (01 M8, M9) live here for now: W2-web-settings
-//! owns `api/translate.rs`, and they can move there once both tasks are merged.
 
 use super::{ApiResult, Client, query_string};
 use gloo_net::http::Method;
@@ -11,9 +8,6 @@ use lingarr_types::media::{
     SubtitleRequest, ThresholdRequest,
 };
 use lingarr_types::paging::{ListQuery, PagedResult};
-use lingarr_types::translate::{
-    BulkTranslationRequest, FileTranslationRequest, TranslationJobResponse,
-};
 
 /// Headers of `POST /api/subtitle/all`, so a re-expanded season shows new files (01 M6).
 const NO_CACHE: [(&str, &str); 3] = [
@@ -109,26 +103,6 @@ pub async fn subtitles(path: &str) -> ApiResult<Vec<Subtitle>> {
     )
     .await?;
     super::decode(&text)
-}
-
-/// `POST /api/translate/file` (01 M8); returns the translation-request id (`jobId`).
-pub async fn translate_file(request: &FileTranslationRequest) -> ApiResult<i32> {
-    deliver(
-        "translate_file",
-        Client::new().post::<_, TranslationJobResponse>("api/translate/file", request),
-    )
-    .await
-    .map(|r| r.job_id)
-}
-
-/// `POST /api/translate/bulk` (01 M9); 200 with an empty body.
-pub async fn translate_bulk(request: &BulkTranslationRequest) -> ApiResult<()> {
-    deliver(
-        "translate_bulk",
-        Client::new().post_text("api/translate/bulk", request),
-    )
-    .await
-    .map(drop)
 }
 
 /// Pass-through in production; tests may hold a response after the fake transport has

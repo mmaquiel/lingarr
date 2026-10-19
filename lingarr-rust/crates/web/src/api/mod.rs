@@ -19,6 +19,7 @@ pub mod schedule;
 pub mod settings;
 pub mod statistics;
 pub mod templates;
+pub mod translate;
 pub mod translations;
 pub(crate) mod transport;
 pub mod version;

@@ -8,6 +8,7 @@ pub mod icons;
 pub mod inputs;
 pub mod layout;
 pub mod notifications;
+pub mod settings;
 pub mod table;
 pub mod ui;
 

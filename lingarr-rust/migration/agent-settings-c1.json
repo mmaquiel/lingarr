@@ -24,7 +24,10 @@
       "Bash(dotnet run:*)",
       "Bash(dotnet --info)",
       "Bash(curl:*)",
-      "Bash(pkill -f Lingarr.Server:*)"
+      "Bash(pkill -f Lingarr.Server:*)",
+      "Bash(bash -n:*)",
+      "Bash(git rm:*)",
+      "Bash(git mv:*)"
     ],
     "deny": [
       "Edit(//Users/mmaquiel/Developer/lingarr/**)",

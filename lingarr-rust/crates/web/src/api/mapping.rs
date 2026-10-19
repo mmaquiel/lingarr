@@ -1,4 +1,9 @@
-//! `/api/mapping` (02 §Mapping).
-//!
-//! Empty in the shell. W2-web-settings adds `GET /get` and `POST /set` (01 S6) here, with
-//! the `lingarr_types::mapping` payloads.
+//! Path mappings (02 §Mapping).
+use super::{ApiResult, Client};
+use lingarr_types::mapping::{MappingsResponse, PathMapping};
+pub async fn get() -> ApiResult<MappingsResponse> {
+    Client::new().get("api/mapping/get").await
+}
+pub async fn set(rows: &[PathMapping]) -> ApiResult<()> {
+    Client::new().post("api/mapping/set", rows).await
+}

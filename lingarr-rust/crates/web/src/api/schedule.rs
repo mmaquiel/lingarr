@@ -1,5 +1,18 @@
-//! `/api/schedule` (02 §Schedule).
-//!
-//! Empty in the shell. W2-web-settings adds `GET /jobs` and `POST /job/start` (01 S7) here,
-//! with the `lingarr_types::schedule` payloads. Live job states come from
-//! `JobStateUpdated` on [`crate::events::EventStream`].
+//! Recurring jobs (02 §Schedule).
+use super::{ApiResult, Client};
+use lingarr_types::schedule::{JobStartRequest, RecurringJobStatus};
+
+pub async fn jobs() -> ApiResult<Vec<RecurringJobStatus>> {
+    Client::new().get("api/schedule/jobs").await
+}
+pub async fn start(job_name: &str) -> ApiResult<()> {
+    Client::new()
+        .post::<_, serde_json::Value>(
+            "api/schedule/job/start",
+            &JobStartRequest {
+                job_name: job_name.into(),
+            },
+        )
+        .await
+        .map(|_| ())
+}

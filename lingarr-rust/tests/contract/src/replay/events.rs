@@ -100,12 +100,46 @@ pub struct Reconcile {
     pub pipeline: bool,
     /// Q40/decision 18: extra `WebhookJob` state events.
     pub webhook_events: bool,
+    /// Decision 3/Q30/18: queue ids in RequestProgress SSE fields.
+    pub job_ids: bool,
     /// Decision 18: untimed `/api/translate/content` lines omit a recorded `0` time.
     pub untimed_lines: bool,
 }
 
 /// Q46: the initial `Pending`/`InProgress` progress=0 event, once per request and status.
-fn extra_initial_progress(event: &Observed, seen: &mut BTreeSet<(i64, String)>) -> bool {
+fn request_progress_payload(payload: &Value) -> bool {
+    let Some(object) = payload.as_object() else {
+        return false;
+    };
+    let allowed = [
+        "id",
+        "jobId",
+        "completedAt",
+        "errorMessage",
+        "stackTrace",
+        "status",
+        "progress",
+    ];
+    object.keys().all(|key| allowed.contains(&key.as_str()))
+        && payload.get("id").is_some_and(|v| v.as_i64().is_some())
+        && payload.get("status").and_then(Value::as_str).is_some()
+        && payload
+            .get("progress")
+            .is_some_and(|v| v.as_i64().is_some())
+        && ["jobId", "completedAt", "errorMessage", "stackTrace"]
+            .iter()
+            .all(|key| {
+                payload
+                    .get(*key)
+                    .is_none_or(|v| v.is_null() || v.is_string())
+            })
+}
+
+fn extra_initial_progress(
+    event: &Observed,
+    seen: &mut BTreeSet<(i64, String)>,
+    recorded_progress: &BTreeSet<i64>,
+) -> bool {
     let p = &event.payload;
     let (Some(id), Some(status)) = (
         p.get("id").and_then(Value::as_i64),
@@ -114,6 +148,9 @@ fn extra_initial_progress(event: &Observed, seen: &mut BTreeSet<(i64, String)>) 
         return false;
     };
     event.name == "RequestProgress"
+        && request_progress_payload(p)
+        && !recorded_progress.contains(&id)
+        && !(status == "Pending" && seen.contains(&(id, "InProgress".to_owned())))
         && p.get("progress") == Some(&json!(0))
         && ["Pending", "InProgress"].contains(&status)
         && p.get("errorMessage").is_none_or(Value::is_null)
@@ -125,6 +162,7 @@ fn extra_initial_progress(event: &Observed, seen: &mut BTreeSet<(i64, String)>) 
 fn extra_webhook_state(event: &Observed, processing: &mut bool, finished: &mut bool) -> bool {
     if event.topic != "job-progress"
         || event.name != "JobStateUpdated"
+        || event.payload.as_object().is_none_or(|o| o.len() != 2)
         || event.payload.get("jobId") != Some(&json!("WebhookJob"))
     {
         return false;
@@ -178,9 +216,11 @@ pub fn compare_reconciled(
     let mut got: BTreeMap<String, Vec<&Observed>> = BTreeMap::new();
     for event in expected {
         if let (Some(topic), Some(name)) = (&event.sse_topic, &event.sse_event) {
-            want.entry(topic.clone())
-                .or_default()
-                .push(json!({"event":name,"payload":event.payload}));
+            let mut value = json!({"event":name,"payload":event.payload});
+            if rec.job_ids {
+                reconcile::tokenise_request_progress_job_id(&mut value);
+            }
+            want.entry(topic.clone()).or_default().push(value);
         }
     }
     for event in actual {
@@ -197,9 +237,13 @@ pub fn compare_reconciled(
         let mut final_count = 0;
         let mut remove_count = 0;
         let mut initial_progress = BTreeSet::new();
+        let mut recorded_progress = BTreeSet::new();
         let (mut webhook_processing, mut webhook_finished) = (false, false);
         for event in actual {
-            let value = event.value();
+            let mut value = event.value();
+            if rec.job_ids {
+                reconcile::tokenise_request_progress_job_id(&mut value);
+            }
             let adapted = expected.get(position).and_then(|e| {
                 if shape_eq(e, &value).is_ok() {
                     Some((e.clone(), false))
@@ -208,11 +252,17 @@ pub fn compare_reconciled(
                 }
             });
             if let Some((matched, used_allowance)) = adapted {
+                if event.name == "RequestProgress"
+                    && let Some(id) = event.payload.get("id").and_then(Value::as_i64)
+                {
+                    recorded_progress.insert(id);
+                }
                 expected[position] = matched;
-                allowed |= used_allowance;
+                allowed |= used_allowance || (rec.job_ids && value != event.value());
                 retained.push(value);
                 position += 1;
-            } else if (rec.pipeline && extra_initial_progress(event, &mut initial_progress))
+            } else if (rec.pipeline
+                && extra_initial_progress(event, &mut initial_progress, &recorded_progress))
                 || (rec.webhook_events
                     && extra_webhook_state(event, &mut webhook_processing, &mut webhook_finished))
                 || (extra_setting(event, &extra_keys)
@@ -251,6 +301,17 @@ pub fn compare_reconciled(
                 reason: "Q40 requires exactly one final state".into(),
                 expected: json!(1),
                 actual: json!(final_count),
+            });
+        }
+        if rec.webhook_events
+            && topic == "job-progress"
+            && !(webhook_processing && webhook_finished)
+        {
+            mismatches.push(Mismatch {
+                path: format!("/events/{topic}/webhook"),
+                reason: "Q40 requires one Processing and one final webhook state".into(),
+                expected: json!("Processing + final"),
+                actual: json!({"processing":webhook_processing,"finished":webhook_finished}),
             });
         }
         if let Err(diff) = shape_eq(&json!(expected), &json!(retained)) {
@@ -582,10 +643,11 @@ mod tests {
         null_fields: false,
         pipeline: true,
         webhook_events: false,
+        job_ids: false,
         untimed_lines: false,
     };
 
-    /// Q46: the initial Pending and InProgress progress=0 events are extra, once each.
+    /// 09 decision 18/Q46: initial Pending and InProgress progress=0 events are extra, once each.
     #[test]
     fn q46_allows_each_initial_progress_event_once_per_request() {
         let line = json!({"id":1,"position":1,"service":"s","source":"a","target":"b"});
@@ -611,11 +673,61 @@ mod tests {
                 "RequestProgress",
                 json!({"id":1,"progress":0,"status":"InProgress","errorMessage":"x"}),
             ),
+            observed(
+                "RequestProgress",
+                json!({"id":1,"progress":0,"status":"InProgress","unexpected":"leaked"}),
+            ),
+            observed(
+                "RequestProgress",
+                json!({"id":"1","progress":0,"status":"InProgress"}),
+            ),
+            observed(
+                "RequestProgress",
+                json!({"id":1,"progress":"0","status":"InProgress"}),
+            ),
+            observed(
+                "RequestProgress",
+                json!({"id":1,"progress":0,"status":"InProgress","jobId":7}),
+            ),
         ] {
             let mut a = a.clone();
             a.insert(1, extra);
             assert!(!reconciled_with(&e, &a, PIPELINE).0.is_empty());
         }
+        let completed = [recorded(
+            "TranslationRequests",
+            "RequestProgress",
+            json!({"id":1,"progress":100,"status":"Completed"}),
+        )];
+        assert!(
+            !reconciled_with(
+                &completed,
+                &[
+                    progress(1, "Pending", 0),
+                    observed(
+                        "RequestProgress",
+                        json!({"id":1,"progress":100,"status":"Completed"})
+                    ),
+                    progress(1, "InProgress", 0)
+                ],
+                PIPELINE
+            )
+            .0
+            .is_empty()
+        );
+        assert!(
+            !reconciled_with(
+                &e,
+                &[
+                    progress(1, "InProgress", 0),
+                    progress(1, "Pending", 0),
+                    observed("LineTranslated", line)
+                ],
+                PIPELINE
+            )
+            .0
+            .is_empty()
+        );
     }
 
     /// Q46 and decision 16: recorded nulls may be missing, completion time and
@@ -636,6 +748,7 @@ mod tests {
             null_fields: true,
             pipeline: true,
             webhook_events: false,
+            job_ids: false,
             untimed_lines: false,
         };
         assert_eq!(
@@ -719,7 +832,7 @@ mod tests {
         );
     }
 
-    /// Q40: one extra Processing and one extra final WebhookJob state.
+    /// 09 decision 18/Q40: one extra Processing and one extra final WebhookJob state.
     #[test]
     fn q40_allows_one_processing_and_one_final_webhook_state() {
         let state = |job: &str, state: &str| {
@@ -734,6 +847,7 @@ mod tests {
             null_fields: false,
             pipeline: false,
             webhook_events: true,
+            job_ids: false,
             untimed_lines: false,
         };
         let translation = state("TranslationJob", "Processing");
@@ -763,6 +877,14 @@ mod tests {
             ],
             vec![state("OtherJob", "Processing"), translation.clone()],
             vec![state("WebhookJob", "Enqueued"), translation.clone()],
+            vec![
+                observed(
+                    "JobStateUpdated",
+                    json!({"jobId":"WebhookJob","state":"Processing","unexpected":true}),
+                ),
+                state("WebhookJob", "Succeeded"),
+                translation.clone(),
+            ],
         ] {
             assert!(!reconciled_with(&e, &bad, webhook).0.is_empty());
         }

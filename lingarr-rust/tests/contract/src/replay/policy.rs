@@ -119,8 +119,28 @@ impl Policy {
         let mut actual = actual.clone();
         if self.applies("job-ids", file, index, step) {
             reconcile::tokenise_job_ids(&mut actual.body);
+            reconcile::tokenise_job_fields(&mut actual.body);
         }
         actual
+    }
+    /// Learn and validate image identities before the raw response shortcut.
+    pub fn image_identity_matches(
+        &self,
+        file: &str,
+        index: usize,
+        fixture: &Fixture,
+        actual: &Response,
+    ) -> bool {
+        let step = &fixture.steps[index];
+        if !self.applies("image-ids", file, index, step) {
+            return true;
+        }
+        let mut expected = step.response.body.clone();
+        self.images
+            .lock()
+            .expect("image id map")
+            .map(&mut expected, &actual.body);
+        expected == actual.body
     }
     /// The event differences a step may use (Q40, Q46, decision 16/18).
     pub fn event_reconciliation(
@@ -133,6 +153,7 @@ impl Policy {
             null_fields: self.applies("null-fields", file, index, step),
             pipeline: self.applies("pipeline", file, index, step),
             webhook_events: self.applies("webhook-events", file, index, step),
+            job_ids: self.applies("job-ids", file, index, step),
             untimed_lines: step.request.path == "/api/translate/content"
                 && self.applies("untimed-lines", file, index, step),
         }
@@ -295,7 +316,10 @@ impl Policy {
                 {
                     message_error(&mut expected, actual.status)
                 }
-                "job-ids" => reconcile::tokenise_job_ids(&mut expected.body),
+                "job-ids" => {
+                    reconcile::tokenise_job_ids(&mut expected.body);
+                    reconcile::tokenise_job_fields(&mut expected.body);
+                }
                 "pipeline" => reconcile::pipeline(&mut expected.body, &actual.body),
                 "recurring-jobs" => reconcile::recurring_jobs(&mut expected.body, &actual.body),
                 "statistics-pairs" => reconcile::statistics_pairs(&mut expected.body, &actual.body),
@@ -817,6 +841,30 @@ mod tests {
         let (expected, _) = p.expected(file, 7, &f, &actual);
         assert!(!matches(&expected, &actual));
         assert!(!p.applies("image-ids", file, 13, &f.steps[13]));
+    }
+
+    /// 09 decision 18: even a raw response match must respect an earlier learned map.
+    #[test]
+    fn image_identity_is_checked_before_a_raw_match_shortcut() {
+        let p = Policy::load().unwrap();
+        let file = "04-integrations-media.json";
+        let f = fixture(file);
+        let mut first = f.steps[6].response.clone();
+        walk(&mut first.body, &mut |v| {
+            if let Some(images) = v.get_mut("images").and_then(Value::as_array_mut) {
+                for image in images {
+                    let id = image["id"].as_i64().unwrap();
+                    image["id"] = json!(if id % 2 == 1 { id + 1 } else { id - 1 });
+                }
+            }
+        });
+        assert!(p.image_identity_matches(file, 6, &f, &first));
+
+        // This response exactly matches the recording, but contradicts the map
+        // established above. It must not take the raw shape-equality shortcut.
+        let later_raw_match = f.steps[7].response.clone();
+        assert_eq!(later_raw_match.body, f.steps[7].response.body);
+        assert!(!p.image_identity_matches(file, 7, &f, &later_raw_match));
     }
 
     /// 09 decision 17/18.

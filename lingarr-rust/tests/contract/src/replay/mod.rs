@@ -205,11 +205,12 @@ fn compare_response(
     allowed: &mut Vec<String>,
 ) -> Result<()> {
     let actual = &policy.actual(file, index, &fixture.steps[index], actual);
-    let recorded = response_value(&fixture.steps[index].response);
     let actual_value = response_value(actual);
-    // set-cookie placeholders have different semantics, even though both are string
-    // placeholders to shape_eq. Compare the normalised marker literally as well.
-    let (expected, used) = if shape_eq(&recorded, &actual_value).is_ok() {
+    let recorded = response_value(&fixture.steps[index].response);
+    // Run narrow identity reconciliation before any raw-match shortcut. In
+    // particular, image mappings must be learned even when ids happen to match.
+    let images_match = policy.image_identity_matches(file, index, fixture, actual);
+    let (expected, used) = if images_match && shape_eq(&recorded, &actual_value).is_ok() {
         (fixture.steps[index].response.clone(), vec![])
     } else {
         policy.expected(file, index, fixture, actual)

@@ -105,10 +105,15 @@ impl ImageIds {
                 return recorded;
             };
             if let Some(&known) = self.forward.get(&recorded) {
-                return known;
+                if known == now {
+                    return known;
+                }
+                // A conflict must never fall back to a coincidentally equal
+                // recorded numeric id.
+                return i64::MIN;
             }
             if self.reverse.contains_key(&now) {
-                return recorded;
+                return i64::MIN;
             }
             self.forward.insert(recorded, now);
             self.reverse.insert(now, recorded);
@@ -205,16 +210,82 @@ fn tokenise(text: &str) -> String {
         let after = found + MARK.len();
         out.push_str(&rest[..after]);
         rest = &rest[after..];
+        let token_len = rest.find(char::is_whitespace).unwrap_or(rest.len());
+        let candidate = &rest[..token_len];
         if let Some(tail) = ["<id>", "<uuid>"]
             .iter()
             .find_map(|token| rest.strip_prefix(token))
         {
             out.push_str(JOB_ID);
             rest = tail;
+        } else if is_decimal_id(candidate) || is_uuid(candidate) {
+            out.push_str(JOB_ID);
+            rest = &rest[token_len..];
         }
     }
     out.push_str(rest);
     out
+}
+
+fn is_decimal_id(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
+}
+
+fn is_uuid(s: &str) -> bool {
+    s.len() == 36
+        && s.bytes().enumerate().all(|(i, b)| {
+            if [8, 13, 18, 23].contains(&i) {
+                b == b'-'
+            } else {
+                b.is_ascii_hexdigit()
+            }
+        })
+}
+
+/// Normalise queue identifiers only at job-id fields. The invalid marker makes
+/// malformed string values fail shape comparison while preserving job type names
+/// and numeric translation-request IDs.
+pub fn tokenise_job_fields(value: &mut Value) {
+    match value {
+        Value::Object(o) => {
+            for (key, child) in o.iter_mut() {
+                if ["jobId", "currentJobId", "lastJobId"].contains(&key.as_str()) {
+                    if let Some(s) = child.as_str() {
+                        if s == "<id>" || s == "<uuid>" || is_decimal_id(s) || is_uuid(s) {
+                            *child = json!(JOB_ID);
+                        } else if key != "jobId" || !s.ends_with("Job") {
+                            *child = json!("<invalid-job-id>");
+                        }
+                    } else if !child.is_null() && (key != "jobId" || !child.is_number()) {
+                        *child = json!("<invalid-job-id>");
+                    }
+                } else {
+                    tokenise_job_fields(child);
+                }
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(tokenise_job_fields),
+        _ => {}
+    }
+}
+
+pub fn tokenise_request_progress_job_id(event: &mut Value) {
+    if event.get("event").and_then(Value::as_str) == Some("RequestProgress")
+        && let Some(payload) = event.get_mut("payload")
+        && let Some(job_id) = payload.get_mut("jobId")
+    {
+        if let Some(s) = job_id.as_str() {
+            *job_id = json!(
+                if s == "<id>" || s == "<uuid>" || is_decimal_id(s) || is_uuid(s) {
+                    JOB_ID
+                } else {
+                    "<invalid-job-id>"
+                }
+            );
+        } else if !job_id.is_null() {
+            *job_id = json!("<invalid-job-id>");
+        }
+    }
 }
 
 /// Q46: extra `Pending`/`Resumed` history entries (or messages on them), a completion
@@ -267,13 +338,26 @@ fn align_history(expected: &mut Vec<Value>, actual: &[Value]) {
             let mut matched = recorded.next().expect("peeked");
             history_entry(&mut matched, entry);
             expected.push(matched);
-        } else if matches!(status, Some("Pending" | "Resumed")) {
+        } else if matches!(status, Some("Pending" | "Resumed")) && valid_history_entry(entry) {
             expected.push(entry.clone());
         } else if let Some(other) = recorded.next() {
             expected.push(other);
         }
     }
     expected.extend(recorded);
+}
+
+fn valid_history_entry(entry: &Value) -> bool {
+    let Some(o) = entry.as_object() else {
+        return false;
+    };
+    o.keys()
+        .all(|k| ["id", "status", "message", "createdAt"].contains(&k.as_str()))
+        && o.get("id").is_some_and(|v| v.as_i64().is_some())
+        && o.get("status").and_then(Value::as_str).is_some()
+        && o.get("createdAt").and_then(Value::as_str).is_some()
+        && o.get("message")
+            .is_none_or(|v| v.is_null() || v.is_string())
 }
 
 fn history_entry(e: &mut Value, a: &Value) {
@@ -451,6 +535,14 @@ mod tests {
             expected, other_media,
             "actual row 2 already belongs to recorded 1"
         );
+        let mut collision_map = ImageIds::default();
+        let mut expected = json!({"images":[image(1,1,"poster"),image(2,1,"fanart")]});
+        let actual = json!({"images":[image(2,1,"poster"),image(2,1,"fanart")]});
+        collision_map.map(&mut expected, &actual);
+        assert_ne!(
+            expected, actual,
+            "a reverse-map collision is a comparison failure"
+        );
         let mut expected = json!({"items":[{"id":1,"images":[image(1,1,"banner")]}]});
         let no_cover = json!({"items":[{"id":1,"images":[image(2,1,"poster")]}]});
         map.map(&mut expected, &no_cover);
@@ -568,12 +660,50 @@ mod tests {
                 "Translation request with id 4 has been resumed, new job id <job-id>"
             );
         }
+        for tail in ["17", "550e8400-e29b-41d4-a716-446655440000"] {
+            let mut value = json!(format!("new job id {tail}"));
+            tokenise_job_ids(&mut value);
+            assert_eq!(value, "new job id <job-id>");
+        }
         let mut other = json!({"m":"job id <uuid>, new job id <text>, new job id 5","n":["new job id <id> and new job id <uuid>"]});
         tokenise_job_ids(&mut other);
         assert_eq!(
             other,
-            json!({"m":"job id <uuid>, new job id <text>, new job id 5","n":["new job id <job-id> and new job id <job-id>"]})
+            json!({"m":"job id <uuid>, new job id <text>, new job id <job-id>","n":["new job id <job-id> and new job id <job-id>"]})
         );
+        let mut fields = json!({"jobId":"17","currentJobId":"550e8400-e29b-41d4-a716-446655440000","lastJobId":"<uuid>","request":{"id":17},"kind":"TranslationJob"});
+        tokenise_job_fields(&mut fields);
+        assert_eq!(
+            fields,
+            json!({"jobId":"<job-id>","currentJobId":"<job-id>","lastJobId":"<job-id>","request":{"id":17},"kind":"TranslationJob"})
+        );
+        let mut bad = json!({"jobId":"not-a-job-id"});
+        tokenise_job_fields(&mut bad);
+        assert_eq!(bad["jobId"], "<invalid-job-id>");
+        let mut bad_queue_field = json!({"currentJobId":17});
+        tokenise_job_fields(&mut bad_queue_field);
+        assert_eq!(bad_queue_field["currentJobId"], "<invalid-job-id>");
+    }
+
+    /// 09 decision 18 / decision 3 / Q30: only RequestProgress queue-id fields normalize.
+    #[test]
+    fn sse_job_id_fields_normalize_and_reject_invalid_values() {
+        let mut valid = json!({"event":"RequestProgress","payload":{"id":17,"jobId":"550e8400-e29b-41d4-a716-446655440000"}});
+        tokenise_request_progress_job_id(&mut valid);
+        assert_eq!(valid["payload"]["id"], 17);
+        assert_eq!(valid["payload"]["jobId"], JOB_ID);
+
+        let mut invalid =
+            json!({"event":"RequestProgress","payload":{"id":17,"jobId":"not-a-job-id"}});
+        tokenise_request_progress_job_id(&mut invalid);
+        assert_eq!(invalid["payload"]["jobId"], "<invalid-job-id>");
+        let mut invalid_type = json!({"event":"RequestProgress","payload":{"id":17,"jobId":17}});
+        tokenise_request_progress_job_id(&mut invalid_type);
+        assert_eq!(invalid_type["payload"]["jobId"], "<invalid-job-id>");
+
+        let mut job_type = json!({"event":"JobStateUpdated","payload":{"jobId":"TranslationJob","state":"Processing"}});
+        tokenise_request_progress_job_id(&mut job_type);
+        assert_eq!(job_type["payload"]["jobId"], "TranslationJob");
     }
 
     fn entry(id: i64, status: &str, message: Option<&str>) -> Value {
@@ -596,6 +726,9 @@ mod tests {
             json!({"events":[entry(1,"Pending",None),entry(9,"Cancelled",None),entry(2,"InProgress",None)]}),
             json!({"events":[entry(1,"Pending",None)]}),
             json!({"events":[entry(1,"Pending",None),entry(2,"Completed",None)]}),
+            json!({"events":[{"status":"Resumed","unexpected":"leaked"}]}),
+            json!({"events":[{"id":"bad","status":"Pending","createdAt":"now"}]}),
+            json!({"events":[{"id":4,"status":"Pending","createdAt":4}]}),
         ] {
             let mut expected = recorded.clone();
             pipeline(&mut expected, &bad);

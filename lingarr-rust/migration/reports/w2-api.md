@@ -247,6 +247,31 @@ accepts the allowed difference and rejects an unrelated one.
 
 `./ci.sh` (full): PASS (format, native and WASM Clippy, all tests, machete, deny, web build).
 
+## Review fixes
+
+Addressed the six findings from `w2-api.review.md` under 09 decision 18:
+
+- **Initial progress (Q46):** extras require the exact `RequestProgress` field set and
+  valid field types; each request/status is accepted once, only before its first
+  recorded progress event. Rejections cover late, reversed, duplicate, malformed,
+  and unrelated-field events.
+- **Image identity:** reverse-map collisions now create an unavoidable comparison
+  mismatch. Image identities are learned and checked before the raw response match
+  shortcut. Tests cover the `[1,2]` to `[2,2]` collision and a later raw match that
+  contradicts a previously learned mapping.
+- **Webhook events (Q40):** extra `JobStateUpdated` payloads must contain exactly
+  `{jobId,state}`, with one `Processing` and one final state. Missing-final and
+  unexpected-field cases are rejected.
+- **History entries (Q46):** extra `Pending`/`Resumed` rows must use the history DTO
+  keys `id,status,message,createdAt` with the required types. Tests reject missing
+  fields, wrong types, and unrelated keys.
+- **Job ids (decision 3/Q30):** decimal and UUID queue ids normalize to `<job-id>` in
+  response fields and `RequestProgress` SSE `jobId`; invalid strings fail comparison.
+  Numeric request ids and job-type names remain intact.
+
+Verification: `./ci.sh --contract` passes with 0 pending and 0 failed (94 passed,
+84 allowed); `./ci.sh --quick -p lingarr-contract` passes (73 unit tests).
+
 ## Fix: untimed content lines (decision 18)
 
 The orchestrator resolved the one remaining difference (05 step 6): `LineTranslated`

@@ -7,3 +7,23 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+lingarr-core.workspace = true
+lingarr-types.workspace = true
+lingarr-db.workspace = true
+lingarr-subtitles.workspace = true
+lingarr-media.workspace = true
+lingarr-providers.workspace = true
+lingarr-jobs.workspace = true
+sea-orm.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+futures.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+lingarr-db = { workspace = true, features = ["testing"] }
+lingarr-languages.workspace = true
+tempfile.workspace = true
+wiremock.workspace = true

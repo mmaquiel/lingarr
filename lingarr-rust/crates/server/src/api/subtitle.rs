@@ -17,16 +17,5 @@ pub(crate) async fn discover(
     media: std::sync::Arc<lingarr_media::MediaService>,
     path: String,
 ) -> Result<Vec<Subtitle>> {
-    // The media crate's buffered directory future currently is not Send. Keep
-    // it on a blocking-pool thread while its asynchronous I/O uses this runtime.
-    let handle = tokio::runtime::Handle::current();
-    let subtitles =
-        tokio::task::spawn_blocking(move || handle.block_on(media.subtitles_in_directory(path)))
-            .await
-            .map_err(|e| {
-                super::ApiError(lingarr_core::LingarrError::Internal(format!(
-                    "Subtitle discovery task failed: {e}"
-                )))
-            })??;
-    Ok(subtitles)
+    Ok(media.subtitles_in_directory(path).await?)
 }

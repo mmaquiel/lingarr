@@ -614,6 +614,7 @@ async fn translation_routes_lifecycle_and_error_shapes() {
                 .status(),
             200
         );
+        // 02 and 09 decision 18: an omitted ascending query means true.
         let list = s
             .get("/api/translationRequest/requests")
             .await
@@ -621,14 +622,21 @@ async fn translation_routes_lifecycle_and_error_shapes() {
             .await
             .unwrap();
         assert_eq!(list["totalCount"], 2);
-        assert!(list["items"][0]["id"].as_i64().unwrap() > request);
+        assert_eq!(list["items"][0]["id"], request);
         let asc = s
             .get("/api/translationRequest/requests?OrderBy=CreatedAt&Ascending=true")
             .await
             .json::<Value>()
             .await
             .unwrap();
-        assert_eq!(asc["items"][0]["id"], request);
+        assert_eq!(asc["items"], list["items"]);
+        let desc = s
+            .get("/api/translationRequest/requests?OrderBy=CreatedAt&Ascending=false")
+            .await
+            .json::<Value>()
+            .await
+            .unwrap();
+        assert!(desc["items"][0]["id"].as_i64().unwrap() > request);
         assert_eq!(
             s.post("/api/translationRequest/remove", json!({"id":request}))
                 .await
@@ -892,7 +900,7 @@ async fn runtime_recovery_translation_events_and_shutdown() {
             json!([{"position":1,"line":"Hallo"}])
         );
         let content_id = s
-            .get("/api/translationRequest/requests")
+            .get("/api/translationRequest/requests?ascending=false")
             .await
             .json::<Value>()
             .await

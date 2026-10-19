@@ -1,3 +1,4 @@
+use super::reconcile;
 use crate::{
     fixture::{CHANNELS, Event, Step, sse_mapping},
     normalize::{Mismatch, shape_eq},
@@ -90,16 +91,78 @@ fn extra_setting(event: &Observed, keys: &BTreeSet<&str>) -> bool {
             .and_then(Value::as_str)
             .is_some_and(|k| keys.contains(k))
 }
+/// Event differences a step may use (09 decision 18); all off by default.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Reconcile {
+    /// Decision 16/18: a missing payload field equals a recorded `null`.
+    pub null_fields: bool,
+    /// Q46: extra initial `RequestProgress`, a completion time and free-form error text.
+    pub pipeline: bool,
+    /// Q40/decision 18: extra `WebhookJob` state events.
+    pub webhook_events: bool,
+}
+
+/// Q46: the initial `Pending`/`InProgress` progress=0 event, once per request and status.
+fn extra_initial_progress(event: &Observed, seen: &mut BTreeSet<(i64, String)>) -> bool {
+    let p = &event.payload;
+    let (Some(id), Some(status)) = (
+        p.get("id").and_then(Value::as_i64),
+        p.get("status").and_then(Value::as_str),
+    ) else {
+        return false;
+    };
+    event.name == "RequestProgress"
+        && p.get("progress") == Some(&json!(0))
+        && ["Pending", "InProgress"].contains(&status)
+        && p.get("errorMessage").is_none_or(Value::is_null)
+        && p.get("completedAt").is_none_or(Value::is_null)
+        && seen.insert((id, status.to_owned()))
+}
+
+/// Q40: one `Processing` and one final `WebhookJob` state, in that order.
+fn extra_webhook_state(event: &Observed, processing: &mut bool, finished: &mut bool) -> bool {
+    if event.topic != "job-progress"
+        || event.name != "JobStateUpdated"
+        || event.payload.get("jobId") != Some(&json!("WebhookJob"))
+    {
+        return false;
+    }
+    match event.payload.get("state").and_then(Value::as_str) {
+        Some("Processing") if !*processing && !*finished => *processing = true,
+        Some("Succeeded" | "Failed" | "Cancelled") if *processing && !*finished => *finished = true,
+        _ => return false,
+    }
+    true
+}
+
+/// The recorded event with the allowed payload differences applied, if that makes it
+/// equal to the observed one.
+fn reconciled(expected: &Value, actual: &Value, rec: Reconcile) -> Option<Value> {
+    let mut adapted = expected.clone();
+    let (Some(e), Some(a)) = (adapted.get_mut("payload"), actual.get("payload")) else {
+        return None;
+    };
+    if rec.null_fields {
+        reconcile::drop_recorded_nulls(e, a);
+    }
+    if rec.pipeline {
+        reconcile::pipeline(e, a);
+    }
+    shape_eq(&adapted, actual).is_ok().then_some(adapted)
+}
+
 /// Topic interleaving has no significance; each topic's sequence and duplicates do.
 /// Additive settings must be related to this successful write and unique by key,
 /// including events already matched to the recording (09 Q34 / decision 16).
-pub fn compare(
+#[allow(clippy::too_many_arguments)]
+pub fn compare_reconciled(
     expected: &[Event],
     actual: &[Observed],
     step: &Step,
     status: Option<u16>,
     automation_final: bool,
     remove_event: bool,
+    rec: Reconcile,
 ) -> (Vec<Mismatch>, bool) {
     let extra_keys = extra_setting_keys(step, status);
     let mut key_counts = BTreeMap::new();
@@ -122,22 +185,33 @@ pub fn compare(
     let mut mismatches = Vec::new();
     let mut allowed = false;
     for topic in topics {
-        let expected = want.remove(&topic).unwrap_or_default();
+        let mut expected = want.remove(&topic).unwrap_or_default();
         let actual = got.remove(&topic).unwrap_or_default();
         let mut position = 0;
         let mut retained = Vec::new();
         let mut final_count = 0;
         let mut remove_count = 0;
+        let mut initial_progress = BTreeSet::new();
+        let (mut webhook_processing, mut webhook_finished) = (false, false);
         for event in actual {
             let value = event.value();
-            if expected
-                .get(position)
-                .is_some_and(|e| shape_eq(e, &value).is_ok())
-            {
+            let adapted = expected.get(position).and_then(|e| {
+                if shape_eq(e, &value).is_ok() {
+                    Some((e.clone(), false))
+                } else {
+                    reconciled(e, &value, rec).map(|e| (e, true))
+                }
+            });
+            if let Some((matched, used_allowance)) = adapted {
+                expected[position] = matched;
+                allowed |= used_allowance;
                 retained.push(value);
                 position += 1;
-            } else if extra_setting(event, &extra_keys)
-                && setting_key(event).is_some_and(|key| key_counts[key] == 1)
+            } else if (rec.pipeline && extra_initial_progress(event, &mut initial_progress))
+                || (rec.webhook_events
+                    && extra_webhook_state(event, &mut webhook_processing, &mut webhook_finished))
+                || (extra_setting(event, &extra_keys)
+                    && setting_key(event).is_some_and(|key| key_counts[key] == 1))
             {
                 allowed = true;
             } else if automation_final
@@ -192,6 +266,24 @@ mod tests {
     }
     fn observed(name: &str, v: Value) -> Observed {
         Observed::new(name.into(), v)
+    }
+    fn compare(
+        expected: &[Event],
+        actual: &[Observed],
+        step: &Step,
+        status: Option<u16>,
+        automation_final: bool,
+        remove_event: bool,
+    ) -> (Vec<Mismatch>, bool) {
+        compare_reconciled(
+            expected,
+            actual,
+            step,
+            status,
+            automation_final,
+            remove_event,
+            Reconcile::default(),
+        )
     }
     fn write(path: &str, body: Value) -> Step {
         serde_json::from_value(json!({
@@ -457,6 +549,162 @@ mod tests {
         ] {
             assert!(!compare_write(&[], &actual, false, false).0.is_empty());
             assert!(!compare_write(&expected, &actual, false, false).0.is_empty());
+        }
+    }
+
+    fn reconciled_with(
+        expected: &[Event],
+        actual: &[Observed],
+        rec: Reconcile,
+    ) -> (Vec<Mismatch>, bool) {
+        compare_reconciled(
+            expected,
+            actual,
+            &write("/api/translate/file", json!({})),
+            Some(200),
+            false,
+            false,
+            rec,
+        )
+    }
+    fn progress(id: i64, status: &str, progress: i64) -> Observed {
+        observed(
+            "RequestProgress",
+            json!({"id":id,"progress":progress,"status":status}),
+        )
+    }
+    const PIPELINE: Reconcile = Reconcile {
+        null_fields: false,
+        pipeline: true,
+        webhook_events: false,
+    };
+
+    /// Q46: the initial Pending and InProgress progress=0 events are extra, once each.
+    #[test]
+    fn q46_allows_each_initial_progress_event_once_per_request() {
+        let line = json!({"id":1,"position":1,"service":"s","source":"a","target":"b"});
+        let e = vec![recorded(
+            "TranslationRequests",
+            "LineTranslated",
+            line.clone(),
+        )];
+        let a = vec![
+            progress(1, "Pending", 0),
+            progress(1, "InProgress", 0),
+            progress(2, "InProgress", 0),
+            observed("LineTranslated", line.clone()),
+        ];
+        assert_eq!(reconciled_with(&e, &a, PIPELINE), (vec![], true));
+        assert!(!reconciled_with(&e, &a, Reconcile::default()).0.is_empty());
+        for extra in [
+            progress(1, "Pending", 0),
+            progress(1, "InProgress", 10),
+            progress(1, "Completed", 0),
+            progress(1, "Failed", 0),
+            observed(
+                "RequestProgress",
+                json!({"id":1,"progress":0,"status":"InProgress","errorMessage":"x"}),
+            ),
+        ] {
+            let mut a = a.clone();
+            a.insert(1, extra);
+            assert!(!reconciled_with(&e, &a, PIPELINE).0.is_empty());
+        }
+    }
+
+    /// Q46 and decision 16: recorded nulls may be missing, completion time and
+    /// error text on a failed request may differ; nothing else may.
+    #[test]
+    fn recorded_nulls_and_failure_details_reconcile_only_when_named() {
+        let recorded_payload = json!({"completedAt":null,"errorMessage":"Could not find file 'x'.","id":5,"jobId":"<id>","progress":0,"stackTrace":null,"status":"Failed"});
+        let e = vec![recorded(
+            "TranslationRequests",
+            "RequestProgress",
+            recorded_payload,
+        )];
+        let failed = observed(
+            "RequestProgress",
+            json!({"completedAt":"<timestamp>","errorMessage":"I/O error","id":5,"jobId":"<uuid>","progress":0,"status":"Failed"}),
+        );
+        let both = Reconcile {
+            null_fields: true,
+            pipeline: true,
+            webhook_events: false,
+        };
+        assert_eq!(
+            reconciled_with(&e, std::slice::from_ref(&failed), both),
+            (vec![], true)
+        );
+        assert!(
+            !reconciled_with(&e, std::slice::from_ref(&failed), PIPELINE)
+                .0
+                .is_empty()
+        );
+        for (field, value) in [
+            ("status", json!("Completed")),
+            ("errorMessage", json!("")),
+            ("progress", json!(7)),
+            ("id", json!(6)),
+        ] {
+            let mut other = failed.clone();
+            other.payload[field] = value;
+            assert!(!reconciled_with(&e, &[other], both).0.is_empty(), "{field}");
+        }
+        let mut non_failed = failed;
+        non_failed.payload["status"] = json!("Completed");
+        let e = vec![recorded(
+            "TranslationRequests",
+            "RequestProgress",
+            json!({"completedAt":null,"id":5,"progress":0,"status":"Completed"}),
+        )];
+        assert!(!reconciled_with(&e, &[non_failed], both).0.is_empty());
+    }
+
+    /// Q40: one extra Processing and one extra final WebhookJob state.
+    #[test]
+    fn q40_allows_one_processing_and_one_final_webhook_state() {
+        let state = |job: &str, state: &str| {
+            observed("JobStateUpdated", json!({"jobId":job,"state":state}))
+        };
+        let e = vec![recorded(
+            "JobProgress",
+            "JobStateUpdated",
+            json!({"jobId":"TranslationJob","state":"Processing"}),
+        )];
+        let webhook = Reconcile {
+            null_fields: false,
+            pipeline: false,
+            webhook_events: true,
+        };
+        let translation = state("TranslationJob", "Processing");
+        let good = vec![
+            state("WebhookJob", "Processing"),
+            state("WebhookJob", "Succeeded"),
+            translation.clone(),
+        ];
+        assert_eq!(reconciled_with(&e, &good, webhook), (vec![], true));
+        assert!(
+            !reconciled_with(&e, &good, Reconcile::default())
+                .0
+                .is_empty()
+        );
+        for bad in [
+            vec![state("WebhookJob", "Succeeded"), translation.clone()],
+            vec![
+                state("WebhookJob", "Processing"),
+                state("WebhookJob", "Processing"),
+                translation.clone(),
+            ],
+            vec![
+                state("WebhookJob", "Processing"),
+                state("WebhookJob", "Succeeded"),
+                state("WebhookJob", "Failed"),
+                translation.clone(),
+            ],
+            vec![state("OtherJob", "Processing"), translation.clone()],
+            vec![state("WebhookJob", "Enqueued"), translation.clone()],
+        ] {
+            assert!(!reconciled_with(&e, &bad, webhook).0.is_empty());
         }
     }
 

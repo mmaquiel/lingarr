@@ -175,3 +175,87 @@ Failed steps (zero-based; grouped causes are in Spec gaps):
 - `05-translation.json`: 2, 4, 6, 8, 9, 10, 12, 13, 14, 18, 21, 22, 23, 24, 25, 26, 27, 29, 31, 32, 33, 34, 35, 37, 38, 40, 42.
 - `06-schedule-webhooks.json`: 0, 7, 10, 11, 12, 16.
 - `07-system.json`: 2, 3.
+
+## Fix: contract reconciliation
+
+Applies 09 decision 18 and Q46 to the replay (`tests/contract/src/replay/reconcile.rs`
+holds the pure transformations; `policy.rs` selects them by allowance id and step;
+`allow.json` has one cited entry per transformation). Every transformation edits only
+the recorded side (the one exception, decision 3/Q30 job ids, rewrites both sides to
+the same `<job-id>` token), uses the actual value as evidence, and has a unit test that
+accepts the allowed difference and rejects an unrelated one.
+
+### Changes
+
+- **Image ids** (`image-ids`): mapped by (media, cover type) with a map kept across
+  steps, so a recorded id must keep meaning the same actual row and two recorded ids
+  cannot share one row.
+- **Language picker** (`language-picker`, decision 17): shape `[{code,name,targets:[]}]`,
+  unique codes, English-name order, 164 entries.
+- **Nulls and envelopes** (`null-fields`, `episode-hash`, `error-envelope`,
+  `daily-statistic`): missing field ≡ recorded `null` (responses and SSE payloads),
+  missing episode `mediaHash` ≡ `""`, 4xx with a ProblemDetails or empty recording
+  compares status only and needs a `{message}` JSON body, `DailyStatistic` drops
+  `createdAt`/`updatedAt`.
+- **Pipeline** (`pipeline`, Q46): extra initial `Pending`/`InProgress` progress=0
+  `RequestProgress` (once per request and status), extra `Pending`/`Resumed` history
+  entries, `completedAt` on failed requests, any non-empty error text where the
+  recording has C# text. Event order and every other payload field stay strict.
+- **Job ids** (`job-ids`, decision 3/Q30): `new job id <id>` and `<uuid>` become
+  `<job-id>` on both sides.
+- **Sorting** (`request-order`, Q5): the recorded `CreatedAt`/`CompletedAt` order is
+  reversed (05 steps 15, 17, 18); the recorded page of step 20 is rebuilt from the last
+  complete recorded list. `crates/server/src/api/requests.rs` now defaults `ascending`
+  to `true` (02, decision 18); its two tests were adjusted. Media lists already used
+  `ListQuery`, whose default is `true`.
+- **Recurring jobs** (`recurring-jobs`, Q32), **webhooks** (`webhook-test` Q35,
+  `webhook-events` Q40: one extra `Processing` and one final `WebhookJob` state),
+  **statistics** (`statistics-pairs`, Q10: pair keys compared, counts follow Rust).
+- **Q28 extension**: the existing `completed-cancel` allowance now also covers the later
+  list views of the request whose cancel step 28 refuses (05 step 40, 06 step 16), only
+  for that request id, only Cancelled → Completed and its cancellation error.
+- **Media `Send`**: `MediaService::subtitles_in_directory` now drives its four-wide
+  window with `FuturesOrdered` over a named `mkv_group` fn instead of a closure in a
+  buffered stream; the compile-time test `directory_discovery_futures_are_send` covers
+  it and the other public futures. The server's blocking-thread adapter is gone
+  (`api/subtitle.rs` awaits the service directly).
+- **Pending**: `pending.json` is empty; the unit test now asserts that and exercises the
+  pending machinery with a synthetic route and dependency.
+- The replay writes its full report to `target/contract-replay.log` as well as stdout
+  (captured test output is truncated when the run is long).
+
+### Judgment calls to confirm
+
+- A `message` on a `Pending`/`Resumed` history entry is accepted under Q46 ("records
+  `Pending`/`Resumed` history entries"): the recording has those entries without a
+  message, the Rust service stores the status name.
+- `crates/translation/src/requests.rs:527` still says the HTTP route supplies
+  `ascending=false`; that comment is now stale (not my file).
+
+### Summary table (`./ci.sh --contract`)
+
+| Fixture | Passed | Allowed | Pending | Failed |
+|---|---:|---:|---:|---:|
+| 01-onboarding-auth.json | 37 | 7 | 0 | 0 |
+| 02-settings.json | 8 | 12 | 0 | 0 |
+| 03-mapping-directory.json | 7 | 4 | 0 | 0 |
+| 04-integrations-media.json | 22 | 12 | 0 | 0 |
+| 05-translation.json | 7 | 35 | 0 | 1 |
+| 06-schedule-webhooks.json | 9 | 8 | 0 | 0 |
+| 07-system.json | 4 | 5 | 0 | 0 |
+| **Total** | **94** | **83** | **0** | **1** |
+
+`./ci.sh` (full): PASS (format, native and WASM Clippy, all tests, machete, deny, web build).
+
+## Remaining differences
+
+One step still fails and no decision covers it, so no allowance was added:
+
+- **`05-translation.json` step 6** (`POST /api/translate/content`, structured batch):
+  the recorded `LineTranslated` payloads carry `startTime: 0` and `endTime: 0`
+  (`matchedSource`, `matchedTarget` and `tier` are `null` and already reconcile). The
+  Rust events omit `startTime`/`endTime` because content lines have no timing. Decision
+  16/18 covers a missing field against a recorded `null`, not against `0`. The
+  single-line content request (step 4) records `null` and passes. Needs an
+  orchestrator decision: either accept missing ≡ recorded `0` for `startTime`/`endTime`
+  on content lines, or have the service emit `0`.

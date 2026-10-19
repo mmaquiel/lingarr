@@ -40,7 +40,8 @@ impl Default for Query {
         Self {
             search_query: None,
             order_by: None,
-            ascending: false,
+            // 02 and 09 decision 18: an omitted ascending query means true.
+            ascending: true,
             page_size: 20,
             page_number: 1,
         }

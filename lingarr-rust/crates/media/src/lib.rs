@@ -17,7 +17,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use futures::{StreamExt, stream};
+use futures::{StreamExt, stream::FuturesOrdered};
 use lingarr_core::{LingarrError, Result, languages::LanguageCatalog};
 use lingarr_types::media::Subtitle;
 use tokio::{fs, sync::Mutex, time::Instant};
@@ -278,6 +278,17 @@ impl MediaService {
         Ok(embedded)
     }
 
+    /// Embedded tracks of one MKV, keyed by its lowercase base name.
+    async fn mkv_group(&self, path: &Path) -> (String, Vec<Subtitle>) {
+        let name = path
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        let subtitles = self.extract_subtitles(path, &name).await;
+        (name.to_ascii_lowercase(), subtitles)
+    }
+
     /// Recursive directory view for `POST /subtitle/all` (05 §3.3; 02 §Subtitle).
     /// Up to four MKVs are processed in parallel, preserving traversal order.
     /// Caption sidecars are retained; other sidecars are suppressed only when
@@ -285,21 +296,25 @@ impl MediaService {
     /// A missing directory or file path yields an empty list.
     pub async fn subtitles_in_directory(&self, dir: impl AsRef<Path>) -> Result<Vec<Subtitle>> {
         let paths = discovery::files(dir.as_ref()).await?;
-        let mkvs = paths
+        // An explicit sliding window of named-fn futures: a closure inside a
+        // buffered stream makes this future non-Send ("FnOnce is not general enough").
+        let mut mkvs = paths
             .iter()
             .filter(|path| discovery::extension(path) == "mkv");
-        let groups: Vec<_> = stream::iter(mkvs.map(|path| async move {
-            let name = path
-                .file_stem()
-                .unwrap_or_default()
-                .to_string_lossy()
-                .into_owned();
-            let subtitles = self.extract_subtitles(path, &name).await;
-            (name.to_ascii_lowercase(), subtitles)
-        }))
-        .buffered(4)
-        .collect()
-        .await;
+        let mut running = FuturesOrdered::new();
+        let mut groups = Vec::new();
+        loop {
+            while running.len() < 4 {
+                match mkvs.next() {
+                    Some(path) => running.push_back(self.mkv_group(path)),
+                    None => break,
+                }
+            }
+            match running.next().await {
+                Some(group) => groups.push(group),
+                None => break,
+            }
+        }
         let sidecars = discovery::sidecars(&paths, self.catalog.as_ref());
         let mut result: Vec<_> = groups
             .iter()

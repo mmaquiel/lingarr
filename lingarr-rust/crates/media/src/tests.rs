@@ -680,6 +680,18 @@ async fn directory_superseded_rule() {
     );
 }
 
+// 05 §3.3 / W2-api: handlers await the service's futures on the multi-thread runtime.
+#[test]
+fn directory_discovery_futures_are_send() {
+    fn assert_send<T: Send>(_: T) {}
+    let temp = TempDir::new().unwrap();
+    let media = service(&temp, Arc::new(FakeRunner::default()));
+    assert_send(media.subtitles_in_directory(temp.path()));
+    assert_send(media.subtitles_for_media(temp.path(), "Movie"));
+    assert_send(media.extract_subtitles(temp.path().join("Movie.mkv"), "Movie"));
+    assert_send(media.prune_cache());
+}
+
 // 05 §3.3: four concurrent MKVs maximum; completion order cannot reorder the view.
 #[tokio::test]
 async fn parallel_directory_listing_preserves_traversal_order() {

@@ -2721,6 +2721,25 @@ dependencies = [
 [[package]]
 name = "lingarr-translation"
 version = "0.1.0"
+dependencies = [
+ "chrono",
+ "futures",
+ "lingarr-core",
+ "lingarr-db",
+ "lingarr-jobs",
+ "lingarr-languages",
+ "lingarr-media",
+ "lingarr-providers",
+ "lingarr-subtitles",
+ "lingarr-types",
+ "sea-orm",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "wiremock",
+]
 
 [[package]]
 name = "lingarr-types"

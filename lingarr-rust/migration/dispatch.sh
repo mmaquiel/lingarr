@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Orchestrator helper: start an implementer or reviewer agent for a task, in its own Herdr workspace.
-# Usage: [TIER=light|heavy] migration/dispatch.sh <task-id> <codex|claude> <impl|review|fix> [claude-settings-file]
-# TIER (user decision 2026-10-19): light (default) = GPT-6 Luna / Sonnet 5.5; heavy (complex tasks only) = GPT-6.1-Sol / Opus 5.5.
+# Usage: [TIER=light|medium|heavy] migration/dispatch.sh <task-id> <codex|claude|opencode> <impl|review|fix> [claude-settings-file]
+# TIER (user decisions 2026-10-19): light (default) = GPT-6 Luna / Sonnet 5.5 / OpenCode deepseek-v4.1-flash-free (200k ctx);
+# medium = OpenCode opencode-go/deepseek-v4.1-flash (1M ctx), Codex/Claude as light; heavy (complex tasks only) = GPT-6.1-Sol / Opus 5.5.
+# OpenCode permissions come from migration/opencode-agent.jsonc, copied into <worktree>/lingarr-rust/.opencode/ (untracked).
 # review/fix start a second agent in the existing worktree of rm/<task-id> (named <task>-rev / <task>-fix).
 # Prints JSON: {"name","workspace","pane","worktree"}. Flags follow docs/specs/10-execution-plan.md §4 "Agent permissions".
 set -euo pipefail
@@ -12,8 +14,9 @@ role="${3:-impl}"
 settings="${4:-agent-settings.json}"
 tier="${TIER:-light}"
 case "$tier" in
-  light) codex_model=(-m gpt-6-luna); claude_model=(--model claude-sonnet-5-5) ;;
-  heavy) codex_model=(); claude_model=(--model claude-opus-5-5) ;;
+  light) codex_model=(-m gpt-6-luna); claude_model=(--model claude-sonnet-5-5); opencode_model=opencode/deepseek-v4.1-flash-free ;;
+  medium) codex_model=(-m gpt-6-luna); claude_model=(--model claude-sonnet-5-5); opencode_model=opencode-go/deepseek-v4.1-flash ;;
+  heavy) codex_model=(); claude_model=(--model claude-opus-5-5); opencode_model= ;;
   *) echo "unknown TIER $tier" >&2; exit 1 ;;
 esac
 REPO=/Users/mmaquiel/Developer/lingarr
@@ -60,6 +63,11 @@ case "$kind" in
       "${claude_model[@]}" --permission-mode dontAsk \
       --add-dir "$REPO/.git" \
       --settings "$REPO/lingarr-rust/migration/$settings" >/dev/null ;;
+  opencode)
+    [ -n "$opencode_model" ] || { echo "opencode has no heavy tier" >&2; exit 1; }
+    mkdir -p "$wt/lingarr-rust/.opencode"
+    sed "s|@MODEL@|$opencode_model|" "$REPO/lingarr-rust/migration/opencode-agent.jsonc" > "$wt/lingarr-rust/.opencode/opencode.jsonc"
+    herdr agent start "$name" --kind opencode --pane "$pane" --timeout 90000 >/dev/null ;;
   *) echo "unknown kind $kind" >&2; exit 1 ;;
 esac
 

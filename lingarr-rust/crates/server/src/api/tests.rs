@@ -115,6 +115,34 @@ async fn body(response: Response, status: u16) -> Value {
     assert_eq!(response.status().as_u16(), status);
     response.json().await.unwrap()
 }
+fn signed_session(state: &AppState, id: i32, username: &str, issued_at: i64) -> String {
+    use axum::response::IntoResponse;
+    use axum_extra::extract::cookie::{Cookie, SignedCookieJar};
+    let response = SignedCookieJar::new(state.cookie_key.clone())
+        .add(Cookie::new(
+            "Lingarr.Auth",
+            serde_json::to_string(&(id, username, issued_at + 7 * 24 * 60 * 60)).unwrap(),
+        ))
+        .into_response();
+    response.headers()["set-cookie"]
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_owned()
+}
+fn session_principal(state: &AppState, set_cookie: &str) -> (i32, String, i64) {
+    use axum::http::{HeaderMap, header::COOKIE};
+    use axum_extra::extract::cookie::SignedCookieJar;
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        COOKIE,
+        set_cookie.split(';').next().unwrap().parse().unwrap(),
+    );
+    let cookies = SignedCookieJar::from_headers(&headers, state.cookie_key.clone());
+    serde_json::from_str(cookies.get("Lingarr.Auth").unwrap().value()).unwrap()
+}
 async fn chunk_until(response: &mut Response, needle: &str) -> String {
     tokio::time::timeout(Duration::from_secs(3), async {
         let mut output = String::new();
@@ -127,6 +155,209 @@ async fn chunk_until(response: &mut Response, needle: &str) -> String {
     })
     .await
     .unwrap()
+}
+
+// 02 Cookie: protected routes and the anonymous session probe share sliding renewal.
+#[tokio::test]
+async fn cookie_renewal_only_after_half_lifetime() {
+    let upstream = MockServer::start().await;
+    for db in test_databases().await.unwrap() {
+        let server = Server::start(&db, "1.0.0", &upstream.uri()).await;
+        let signup = server
+            .post(
+                "/api/auth/signup",
+                json!({"username":"user", "password":"abcd"}),
+            )
+            .await;
+        assert_eq!(signup.status(), 200);
+        let initial = signup.headers()["set-cookie"].to_str().unwrap();
+        let (id, username, _) = session_principal(&server.state, initial);
+        server
+            .state
+            .settings
+            .set_many(
+                &[
+                    ("onboarding_completed".into(), "true".into()),
+                    ("auth_enabled".into(), "true".into()),
+                ]
+                .into(),
+            )
+            .await
+            .unwrap();
+        let requests = client();
+        for (route, status) in [
+            ("/api/setting/theme", 200),
+            ("/api/auth/authenticated", 200),
+            ("/api/setting/no_such_key", 400),
+        ] {
+            let fresh = server.get(route).await;
+            assert_eq!(fresh.status(), status);
+            assert!(!fresh.headers().contains_key("set-cookie"), "{route}");
+            for age_days in [3, 4] {
+                let before = chrono::Utc::now().timestamp();
+                let old = signed_session(&server.state, id, &username, before - age_days * 86400);
+                let response = requests
+                    .get(format!("{}{route}", server.url))
+                    .header("Cookie", &old)
+                    .header("X-Forwarded-Proto", "https")
+                    .send()
+                    .await
+                    .unwrap();
+                assert_eq!(response.status(), status);
+                if age_days == 3 {
+                    assert!(!response.headers().contains_key("set-cookie"), "{route}");
+                    continue;
+                }
+                assert_eq!(response.headers().get_all("set-cookie").iter().count(), 1);
+                let renewed = response.headers()["set-cookie"].to_str().unwrap();
+                for attribute in [
+                    "HttpOnly",
+                    "SameSite=Lax",
+                    "Secure",
+                    "Path=/",
+                    "Max-Age=604800",
+                ] {
+                    assert!(renewed.contains(attribute), "{renewed}");
+                }
+                let (renewed_id, renewed_name, expiry) = session_principal(&server.state, renewed);
+                assert_eq!((renewed_id, renewed_name), (id, username.clone()));
+                assert!(expiry >= before + 604800);
+                assert!(expiry <= chrono::Utc::now().timestamp() + 604800);
+                // The renewed signed value starts another seven-day window.
+                let next = requests
+                    .get(format!("{}{route}", server.url))
+                    .header("Cookie", renewed.split(';').next().unwrap())
+                    .send()
+                    .await
+                    .unwrap();
+                assert_eq!(next.status(), status);
+                assert!(!next.headers().contains_key("set-cookie"));
+            }
+        }
+        // Sign-in always sets a cookie even when the request already has a fresh one.
+        let login = server
+            .post(
+                "/api/auth/login",
+                json!({"username":"user", "password":"abcd"}),
+            )
+            .await;
+        assert_eq!(login.status(), 200);
+        assert!(login.headers().contains_key("set-cookie"));
+        // Logout's deletion wins for both fresh and renewal-eligible cookies.
+        for age_days in [0, 4] {
+            let cookie = signed_session(
+                &server.state,
+                id,
+                &username,
+                chrono::Utc::now().timestamp() - age_days * 86400,
+            );
+            let logout = requests
+                .post(format!("{}/api/auth/logout", server.url))
+                .header("Cookie", cookie)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(logout.status(), 200);
+            assert_eq!(logout.headers().get_all("set-cookie").iter().count(), 1);
+            assert!(
+                logout.headers()["set-cookie"]
+                    .to_str()
+                    .unwrap()
+                    .contains("Max-Age=0")
+            );
+        }
+        server.stop().await;
+        db.close().await.unwrap();
+    }
+}
+
+// 09 Q45: deleting a user revokes its signed cookie and clears it on every auth 401.
+#[tokio::test]
+async fn deleted_user_cookie_is_rejected_and_cleared() {
+    let upstream = MockServer::start().await;
+    for db in test_databases().await.unwrap() {
+        let server = Server::start(&db, "1.0.0", &upstream.uri()).await;
+        let signup = server
+            .post(
+                "/api/auth/signup",
+                json!({"username":"deleted", "password":"abcd"}),
+            )
+            .await;
+        assert_eq!(signup.status(), 200);
+        let (id, username, _) = session_principal(
+            &server.state,
+            signup.headers()["set-cookie"].to_str().unwrap(),
+        );
+        assert_eq!(
+            server
+                .post(
+                    "/api/auth/signup",
+                    json!({"username":"remaining", "password":"abcd"}),
+                )
+                .await
+                .status(),
+            200
+        );
+        server
+            .state
+            .settings
+            .set_many(
+                &[
+                    ("onboarding_completed".into(), "true".into()),
+                    ("auth_enabled".into(), "true".into()),
+                ]
+                .into(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            server
+                .request(
+                    &server.client,
+                    Method::DELETE,
+                    &format!("/api/auth/users/{id}"),
+                    json!(null),
+                )
+                .await
+                .status(),
+            200
+        );
+        let requests = client();
+        for age_days in [0, 4] {
+            let cookie = signed_session(
+                &server.state,
+                id,
+                &username,
+                chrono::Utc::now().timestamp() - age_days * 86400,
+            );
+            for (method, route) in [
+                (Method::GET, "/api/setting/theme"),
+                (Method::GET, "/api/auth/authenticated"),
+                (Method::POST, "/api/auth/logout"),
+            ] {
+                let response = requests
+                    .request(method, format!("{}{route}", server.url))
+                    .header("Cookie", &cookie)
+                    .send()
+                    .await
+                    .unwrap();
+                assert_eq!(response.status(), 401, "{route}");
+                assert_eq!(response.headers().get_all("set-cookie").iter().count(), 1);
+                let cleared = response.headers()["set-cookie"].to_str().unwrap();
+                assert!(cleared.starts_with("Lingarr.Auth="), "{cleared}");
+                assert!(cleared.contains("Max-Age=0"), "{cleared}");
+                assert!(cleared.contains("Path=/"), "{cleared}");
+                let expected = if route == "/api/auth/authenticated" {
+                    json!({"authenticated":false,"requiresOnboarding":false})
+                } else {
+                    json!({"message":"Authentication required","authenticated":false})
+                };
+                assert_eq!(body(response, 401).await, expected);
+            }
+        }
+        server.stop().await;
+        db.close().await.unwrap();
+    }
 }
 
 // 08 §Authentication: the missing-user dummy hash is well-formed, so login runs
@@ -480,6 +711,7 @@ async fn authorization_and_all_auth_routes() {
             )
             .await;
         assert_eq!(login.status(), 200);
+        assert!(login.headers().contains_key("set-cookie"));
         assert_eq!(server.get("/api/setting/theme").await.status(), 200);
         // Cross-site cookie requests that change state are rejected.
         for (headers, status) in [
@@ -611,13 +843,10 @@ async fn authorization_and_all_auth_routes() {
                 .status(),
             401
         );
-        let renewed = server.get("/api/setting/theme").await;
-        assert!(
-            renewed.headers()["set-cookie"]
-                .to_str()
-                .unwrap()
-                .contains("Max-Age=604800")
-        );
+        // 02 Cookie: a fresh session is not renewed on every protected request.
+        let fresh = server.get("/api/setting/theme").await;
+        assert_eq!(fresh.status(), 200);
+        assert!(!fresh.headers().contains_key("set-cookie"));
         // A fresh AppState derived from the same key accepts the existing jar.
         let restarted = AppState::new(
             (*server.state.config).clone(),

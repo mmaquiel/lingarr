@@ -2,7 +2,7 @@
 
 Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; docs/specs/10-execution-plan.md §4). Tally so far (rows 1–26): Codex 14, Claude 12 (incl. row 26).
 
-| # | Task | Role | Kind | Workspace | Outcome |
+| # | Task | Role | Kind (tier) | Workspace | Outcome |
 |---|---|---|---|---|---|
 | 1 | f1-types | impl | codex | wC | merged (review: changes-required on case-insensitive names → resolved by 09 Q44) |
 | 2 | f5-ci | impl | codex | wD | merged (+ follow-up: MySQL dropped) |
@@ -47,13 +47,17 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 41 | w2-media | review | claude | wS | changes-required (extraction timeout, prune on dangling symlink, 1 nit) |
 | 42 | w2-media | fix | codex | wS | done, merged |
 | 43 | w2-web-translations | review | codex | wV | changes-required (1 blocking, 2 should-fix) |
-| 44 | w2-pipeline | impl | codex | — | running (planned Claude; Claude 5h quota at 64 %) |
+| 44 | w2-pipeline | impl | codex | wX | done (planned Claude; Claude 5h quota at 64 %) |
 | 45 | w2-web-media | review | codex | wT | changes-required (3 should-fix) |
-| 46 | w2-web-settings | impl | codex | — | running (planned Claude; Claude quota reserved for orchestration) |
+| 46 | w2-web-settings | impl | codex | wY | done (planned Claude; Claude quota reserved for orchestration) |
 | 47 | c2-replay | impl (follow-up) | codex | wW | done: 27 pass, 6 allowed, 96 pending, 49 fail (all renewal) |
 | 48 | w1-cookie | impl | codex | wZ | done, merged |
 | 49 | w2-web-translations | fix | codex | wV | done, merged |
 | 50 | w2-web-media | fix | codex | wT | done, merged |
 | — | (pause) | — | codex | — | Codex 5h limit hit at ~02:05; 6 Codex agents paused mid-task (c2-replay, w1-cookie, w2-web-media-fix, w2-web-translations-fix, w2-web-settings, w2-pipeline); resume after 06:14 |
 | 51 | c2-replay | review | claude | wW | changes-required (Q45 allowance inverted; extra SettingUpdate too broad; 2 nits) |
-| 52 | c2-replay | fix | codex | wW | running |
+| 52 | c2-replay | fix | codex | wW | done, merged; replay then found 3 message-text differences, fixed by the orchestrator |
+| 53 | w2-pipeline | review | claude | wX | changes-required (content run dropped mid-flight, engine-dependent search, 1 nit) |
+| 54 | w2-web-settings | review | claude | wY | changes-required (1 blocking: per-keystroke saves; 2 should-fix; 2 nits) |
+| 55 | w2-pipeline | fix | codex (heavy) | wX | running |
+| 56 | w2-web-settings | fix | claude (light: Sonnet 5.5) | wY | running |

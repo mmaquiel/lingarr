@@ -125,6 +125,7 @@ Each crate has **one owning agent per wave**. Shared files (`Cargo.toml`, `Cargo
 
 **User decision (2026-10-19): spread the work evenly between Codex and Claude when possible and when quotas allow it.** This replaces the original ~75 % Codex target.
 
+- **Model tier (user decision 2026-10-19): use the lighter models as much as possible.** `TIER=light` (default in `migration/dispatch.sh`): GPT-6 Luna for Codex, Sonnet 5.5 for Claude. `TIER=heavy` only for complex tasks: GPT-6.1-Sol (high effort) for Codex, Opus 5.5 for Claude. Heavy from here on: W2-automation, W2-api and their reviews, W2-pipeline's fix, W3-e2e. Everything else (fixes of small findings, web fixes, reviews of small diffs, W3-container, W3-todo-sweep, W3-docs) is light. The ledger records the tier.
 - The task tables in §5 name the planned kind per task; the orchestrator may swap a task to the other kind to keep the running tally near 50/50 or to work around an exhausted quota.
 - Every task still gets a **cross-kind review** where possible (a Claude implementation gets a Codex review and vice versa). When the other kind has no quota, a fresh agent of the same kind reviews, and the ledger notes it.
 - Fix loops reuse the reviewed worktree; a fixer counts as a dispatch of its kind.

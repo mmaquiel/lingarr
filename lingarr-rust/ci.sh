@@ -3,12 +3,13 @@ set -euo pipefail
 
 usage() {
     cat <<'EOF'
-Usage: ./ci.sh [--keep-going] [--quick -p PACKAGE [-p PACKAGE ...]]
+Usage: ./ci.sh [--keep-going] [--quick -p PACKAGE [-p PACKAGE ...]] [--contract]
 
 Full runs check formatting, native and WASM Clippy, native tests, unused
 dependencies, dependency policy, and the release web build (when present).
 --quick       Run only formatting, Clippy, and tests for the selected packages.
               lingarr-web uses WASM Clippy and has no native tests.
+--contract    Run the opt-in real-server contract replay (alone, or after --quick).
 --keep-going  Run all applicable steps even after a failure.
 -p PACKAGE    Select a package for --quick; may be repeated.
 -h, --help    Show this help.
@@ -20,6 +21,7 @@ EOF
 }
 
 quick=false
+contract=false
 keep_going=false
 packages=()
 native_packages=()
@@ -27,6 +29,7 @@ check_web=false
 while (($#)); do
     case "$1" in
         --quick) quick=true; shift ;;
+        --contract) contract=true; shift ;;
         --keep-going) keep_going=true; shift ;;
         -p)
             if (($# < 2)) || [[ -z "$2" || "$2" == -* ]]; then
@@ -104,7 +107,7 @@ if [[ "$quick" == true ]]; then
     if ((${#native_packages[@]})); then
         run_step 'Tests (selected native packages)' cargo test "${native_packages[@]}"
     fi
-else
+elif [[ "$contract" == false ]]; then
     run_step 'Formatting (workspace)' cargo fmt --all --check
     run_step 'Clippy (native workspace)' cargo clippy --workspace --all-targets --exclude lingarr-web -- -D warnings
     run_step 'Clippy (WASM web)' cargo clippy -p lingarr-web --target wasm32-unknown-unknown -- -D warnings
@@ -117,6 +120,10 @@ else
         printf '\n=== Web release build ===\nskipped: crates/web/index.html does not exist.\n'
         results+=('SKIP: Web release build (no crates/web/index.html)')
     fi
+fi
+
+if [[ "$contract" == true ]]; then
+    run_step 'Contract replay (real Rust server)' cargo test -p lingarr-contract --test replay -- --ignored --nocapture
 fi
 
 summary

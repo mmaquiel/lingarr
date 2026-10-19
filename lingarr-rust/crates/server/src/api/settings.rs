@@ -1,6 +1,6 @@
 //! 02 §Settings; 04 §Setting reactions; 09 Q9, Q13, Q34, Q37.
 use super::ApiPath as Path;
-use super::{ApiJson, Result, invalid};
+use super::{ApiError, ApiJson, Result, invalid};
 use crate::app::AppState;
 use axum::{
     Json, Router,
@@ -61,19 +61,37 @@ pub(crate) async fn set(
     State(state): State<AppState>,
     ApiJson(input): ApiJson<SettingRequest>,
 ) -> Result<()> {
-    write(&state, [(input.key, input.value)].into(), false).await
+    write(&state, [(input.key, input.value)].into(), false)
+        .await
+        .map_err(|e| unknown_as(e, SINGLE_NOT_FOUND))
 }
 async fn encrypted(
     State(state): State<AppState>,
     ApiJson(input): ApiJson<EncryptedSettingRequest>,
 ) -> Result<()> {
-    write(&state, [(input.key, input.value)].into(), true).await
+    write(&state, [(input.key, input.value)].into(), true)
+        .await
+        .map_err(|e| unknown_as(e, SINGLE_NOT_FOUND))
 }
 async fn set_many(
     State(state): State<AppState>,
     ApiJson(input): ApiJson<MultipleSetRequest>,
 ) -> Result<()> {
-    write(&state, input, false).await
+    write(&state, input, false)
+        .await
+        .map_err(|e| unknown_as(e, MULTIPLE_NOT_FOUND))
+}
+
+// 02 §Settings: the write routes answer an unknown key with the original's messages (C2 replay, `02` steps 6, 8, 12).
+const SINGLE_NOT_FOUND: &str = "Setting not found or could not be updated.";
+const MULTIPLE_NOT_FOUND: &str = "Some settings were not found or could not be updated.";
+
+fn unknown_as(error: ApiError, message: &str) -> ApiError {
+    if matches!(error.0, LingarrError::UnknownSetting(_)) {
+        invalid(message)
+    } else {
+        error
+    }
 }
 
 pub async fn write(state: &AppState, mut values: SettingsMap, encrypted: bool) -> Result<()> {

@@ -49,3 +49,4 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 43 | w2-web-translations | review | codex | wV | running |
 | 44 | w2-pipeline | impl | codex | — | running (planned Claude; Claude 5h quota at 64 %) |
 | 45 | w2-web-media | review | codex | wT | running |
+| 46 | w2-web-settings | impl | codex | — | running (planned Claude; Claude quota reserved for orchestration) |

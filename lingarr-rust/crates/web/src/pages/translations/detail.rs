@@ -2,6 +2,7 @@
 
 use super::common::{
     LanguageBadge, ProgressBar, StatusBadge, clamp_progress, format_date_time, format_time,
+    is_final,
 };
 use crate::api::translations;
 use crate::base::href;
@@ -24,9 +25,10 @@ pub enum DetailState {
 }
 
 /// 01 T4 / 03: a `RequestProgress` for this request sets status and progress; completion
-/// time, error text and stack trace only when the event has them (as the original).
+/// time, error text and stack trace only when the event has them. A final status ignores
+/// late non-final progress, including buffered events replayed over a snapshot.
 pub fn apply_progress(detail: &mut TranslationRequestDetail, p: &RequestProgress) -> bool {
-    if p.id != detail.id {
+    if p.id != detail.id || (is_final(detail.status) && !is_final(p.status)) {
         return false;
     }
     detail.status = p.status;
@@ -85,28 +87,73 @@ pub fn display_progress(status: TranslationStatus, progress: i32) -> Option<i32>
 /// The detail page's state and flows.
 #[derive(Debug, Clone, Copy)]
 pub struct RequestDetail {
-    id: Option<i32>,
+    id: StoredValue<Option<i32>>,
     pub state: RwSignal<DetailState>,
+    seq: StoredValue<u64>,
+    pending: StoredValue<Option<Vec<Event>>>,
 }
 
 impl RequestDetail {
     /// `id` is the route parameter; one that isn't a number is "Not Found".
     pub fn new(id: Option<i32>) -> Self {
         Self {
-            id,
+            id: StoredValue::new(id),
             state: RwSignal::new(DetailState::Loading),
+            seq: StoredValue::new(0),
+            pending: StoredValue::new(None),
         }
+    }
+
+    /// Client-side navigation can retain this component while changing `:id`.
+    pub fn set_id(&self, id: Option<i32>) {
+        if self.id.try_get_value() == Some(id) {
+            return;
+        }
+        self.id.set_value(id);
+        self.seq.update_value(|seq| *seq += 1);
+        self.pending.set_value(None);
+        self.state.set(DetailState::Loading);
     }
 
     /// `GET /api/translationRequest/{id}`; 404 → "Not Found". A reload (reconnect) keeps
     /// the shown detail if it fails.
     pub async fn load(self) {
-        let Some(id) = self.id else {
+        let Some(seq) = self.seq.try_get_value().map(|seq| seq + 1) else {
+            return;
+        };
+        self.seq.set_value(seq);
+        let Some(id) = self.id.get_value() else {
             self.state.set(DetailState::NotFound);
             return;
         };
-        let state = match translations::get(id).await {
-            Ok(detail) => DetailState::Loaded(Box::new(detail)),
+        self.pending.update_value(|events| {
+            events.get_or_insert_default();
+        });
+        let result = translations::get(id).await;
+        // Reject responses after disposal, a parameter change or a newer load.
+        if self.seq.try_get_value() != Some(seq) {
+            return;
+        }
+        let pending = self.pending.write_value().take().unwrap_or_default();
+        let state = match result {
+            Ok(mut detail) => {
+                self.state.with_untracked(|state| {
+                    if let DetailState::Loaded(previous) = state
+                        && is_final(previous.status)
+                        && !is_final(detail.status)
+                    {
+                        detail.status = previous.status;
+                        detail.progress = previous.progress;
+                        detail.completed_at = previous.completed_at;
+                        detail.error_message.clone_from(&previous.error_message);
+                        detail.stack_trace.clone_from(&previous.stack_trace);
+                    }
+                });
+                for event in &pending {
+                    apply_detail_event(&mut detail, event);
+                }
+                DetailState::Loaded(Box::new(detail))
+            }
             Err(e) if e.is_not_found() => DetailState::NotFound,
             Err(e) => {
                 if matches!(self.state.get_untracked(), DetailState::Loaded(_)) {
@@ -120,38 +167,53 @@ impl RequestDetail {
 
     /// The page's event subscriber: progress and lines of this request only (03).
     pub fn apply_event(&self, event: &Event) {
-        let changed = self.state.with_untracked(|s| match (s, event) {
-            (DetailState::Loaded(d), Event::RequestProgress(p)) => p.id == d.id,
-            (DetailState::Loaded(d), Event::LineTranslated(l)) => l.id == d.id,
+        let Some(id) = self.id.try_get_value() else {
+            return;
+        };
+        let changed = match event {
+            Event::RequestProgress(p) => Some(p.id) == id,
+            Event::LineTranslated(l) => Some(l.id) == id,
             _ => false,
-        });
+        };
         if !changed {
             return;
         }
-        self.state.update(|s| {
-            if let DetailState::Loaded(d) = s {
-                match event {
-                    Event::RequestProgress(p) => {
-                        apply_progress(d, p);
-                    }
-                    Event::LineTranslated(l) => {
-                        apply_line(d, l);
-                    }
-                    _ => {}
-                }
+        self.pending.update_value(|events| {
+            if let Some(events) = events {
+                events.push(event.clone());
             }
         });
+        self.state.update(|s| {
+            if let DetailState::Loaded(d) = s {
+                apply_detail_event(d, event);
+            }
+        });
+    }
+}
+
+fn apply_detail_event(detail: &mut TranslationRequestDetail, event: &Event) {
+    match event {
+        Event::RequestProgress(p) => {
+            apply_progress(detail, p);
+        }
+        Event::LineTranslated(line) => {
+            apply_line(detail, line);
+        }
+        _ => {}
     }
 }
 
 #[component]
 pub fn TranslationDetailPage() -> impl IntoView {
     let params = use_params_map();
-    let id = params.with_untracked(|p| p.get("id").and_then(|v| v.parse::<i32>().ok()));
-    let page = RequestDetail::new(id);
+    let page = RequestDetail::new(None);
     let events = use_events();
 
-    spawn_local(page.load());
+    Effect::new(move |_| {
+        let id = params.with(|p| p.get("id").and_then(|v| v.parse::<i32>().ok()));
+        page.set_id(id);
+        spawn_local(page.load());
+    });
     events.subscribe(&[Topic::TranslationRequests], move |e| page.apply_event(e));
     // 01 G3 / 03 §Reconnect: no replay, so reload on every open.
     events.on_reconnect(move || spawn_local(page.load()));
@@ -291,8 +353,10 @@ fn DetailView(detail: TranslationRequestDetail) -> impl IntoView {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::translations::test_support::{assert_pending, hold_response};
     use crate::api::transport::fake;
     use crate::events::decode;
+    use std::pin::pin;
 
     /// The detail of request 3 from the contract fixture (05-translation), timestamps filled in.
     const DETAIL: &str = r#"{"createdAt":"2024-01-01T08:00:00Z","events":[{"createdAt":"2024-01-01T08:00:00Z","id":5,"status":"Pending"}],"id":3,"jobId":"j3","lines":[
@@ -434,5 +498,146 @@ mod tests {
         );
         fake::block_on(page.load());
         assert_eq!(detail(&page).status, TranslationStatus::Completed);
+    }
+
+    // 01 T4 / 09 decision 13: a GET resolving after component cleanup touches no state.
+    #[test]
+    fn t4_disposal_during_load() {
+        for status in [200, 404, 500] {
+            let owner = Owner::new();
+            let page = owner.with(|| RequestDetail::new(Some(3)));
+            fake::respond("GET api/translationRequest/3", status, DETAIL);
+            let ready = hold_response();
+            let mut load = pin!(page.load());
+            assert_pending(load.as_mut());
+            owner.cleanup();
+            assert!(page.state.is_disposed());
+            ready.set(true);
+            fake::block_on(load);
+            let count = fake::lines().len();
+            fake::block_on(page.load());
+            assert_eq!(fake::lines().len(), count);
+        }
+    }
+
+    // 01 T4: changing :id resets the view, re-filters events and reloads the new id.
+    // Late successes and errors for the old id must not replace the new detail.
+    #[test]
+    fn t4_parameter_change_during_load() {
+        for status in [200, 404, 500] {
+            let page = loaded();
+            fake::respond("GET api/translationRequest/3", status, DETAIL);
+            let ready = hold_response();
+            let mut older = pin!(page.load());
+            assert_pending(older.as_mut());
+            page.apply_event(&line(3, 99));
+            page.set_id(Some(4));
+            assert_eq!(page.state.get_untracked(), DetailState::Loading);
+            fake::respond(
+                "GET api/translationRequest/4",
+                200,
+                &DETAIL.replace(r#""id":3"#, r#""id":4"#),
+            );
+            let new_ready = hold_response();
+            let mut newer = pin!(page.load());
+            assert_pending(newer.as_mut());
+            page.apply_event(&line(3, 98));
+            page.apply_event(&line(4, 2));
+            new_ready.set(true);
+            fake::block_on(newer);
+            let d = detail(&page);
+            assert_eq!(d.id, 4);
+            assert_eq!(
+                d.lines.iter().map(|l| l.position).collect::<Vec<_>>(),
+                [1, 2]
+            );
+            ready.set(true);
+            fake::block_on(older);
+            assert_eq!(detail(&page), d);
+
+            // Reconnect/retry uses the current id, and invalid ids send no GET.
+            fake::respond(
+                "GET api/translationRequest/4",
+                200,
+                &DETAIL.replace(r#""id":3"#, r#""id":4"#),
+            );
+            fake::block_on(page.load());
+            assert_eq!(
+                fake::lines().last().unwrap(),
+                "GET api/translationRequest/4"
+            );
+            page.set_id(None);
+            let count = fake::lines().len();
+            fake::block_on(page.load());
+            assert_eq!(page.state.get_untracked(), DetailState::NotFound);
+            assert_eq!(fake::lines().len(), count);
+        }
+    }
+
+    // 01 T4 / 03 reconnect: initial and reconnect snapshots retain interleaved lines,
+    // replacing duplicate positions, and cannot overwrite completion with old progress.
+    #[test]
+    fn t4_events_during_load() {
+        for initial in [true, false] {
+            let page = if initial {
+                RequestDetail::new(Some(3))
+            } else {
+                loaded()
+            };
+            fake::respond("GET api/translationRequest/3", 200, DETAIL);
+            let ready = hold_response();
+            let mut load = pin!(page.load());
+            assert_pending(load.as_mut());
+            page.apply_event(&line(4, 99));
+            page.apply_event(&line(3, 2));
+            page.apply_event(&line(3, 1));
+            page.apply_event(&decode("RequestProgress", r#"{"id":3,"status":"Completed","progress":100,"completedAt":"2024-01-01T08:05:00Z"}"#).unwrap());
+            page.apply_event(
+                &decode(
+                    "RequestProgress",
+                    r#"{"id":3,"status":"InProgress","progress":20}"#,
+                )
+                .unwrap(),
+            );
+            ready.set(true);
+            fake::block_on(load);
+            let d = detail(&page);
+            assert_eq!(d.status, TranslationStatus::Completed);
+            assert_eq!(d.progress, 100);
+            assert!(d.completed_at.is_some());
+            assert_eq!(
+                d.lines.iter().map(|l| l.position).collect::<Vec<_>>(),
+                [2, 1]
+            );
+            assert_eq!(d.lines[1].target, "t1");
+            assert_eq!(
+                display_lines(&d.lines)
+                    .iter()
+                    .map(|(l, h)| (l.position, *h))
+                    .collect::<Vec<_>>(),
+                [(1, 2), (2, 1)]
+            );
+            fake::respond("GET api/translationRequest/3", 200, DETAIL);
+            fake::block_on(page.load());
+            assert_eq!(detail(&page).status, TranslationStatus::Completed);
+        }
+    }
+
+    // 01 T4: overlapping loads share the event buffer, but only the newest GET commits.
+    #[test]
+    fn t4_overlapping_loads() {
+        let page = RequestDetail::new(Some(3));
+        fake::respond("GET api/translationRequest/3", 200, DETAIL);
+        let ready = hold_response();
+        let mut older = pin!(page.load());
+        assert_pending(older.as_mut());
+        page.apply_event(&line(3, 2));
+        fake::respond("GET api/translationRequest/3", 200, DETAIL);
+        fake::block_on(page.load());
+        let before = detail(&page);
+        assert_eq!(before.lines.len(), 2);
+        ready.set(true);
+        fake::block_on(older);
+        assert_eq!(detail(&page), before);
     }
 }

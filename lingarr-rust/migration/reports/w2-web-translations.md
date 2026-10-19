@@ -87,3 +87,22 @@ All tests are native and use the fake transport. Each one cites its spec id.
 - **Pure helpers** (`common.rs`): `final_statuses`, `actions_per_status` (T2), `time_format` (`hh:mm:ss.mmm`, `-`, more than 99 hours, negative values), `date_time_format`, `progress_clamped`, `status_labels`.
 
 Test payloads come from `tests/contract/fixtures/05-translation.json`, with real timestamps put in place of the fixture's placeholders.
+
+## Review fixes
+
+These address all findings in `w2-web-translations.review.md` according to the fix brief. This section supersedes the earlier notes about immutable detail ids and the detail page accepting non-final statuses after completion. Changes remain within the owned translation page and API files; no shared code or dependencies changed.
+
+1. **Continuations after disposal (blocking).** Both pages use fallible `StoredValue` reads before starting asynchronous work and after loads complete. Row actions and bulk deletion also check disposal after each awaited POST and reload; the component callbacks drop results before touching loading signals or notifications. Disposed bulk deletion stops before issuing another POST. Tests dispose real Leptos owners during successful/failed GETs, during row and bulk POSTs, and during their follow-up reloads, then release the pending responses and check that no further requests occur. Loads first polled after cleanup are harmless too.
+2. **Route parameter changes.** A tracked effect watches `:id`. Changing it resets detail state and the event buffer, invalidates outstanding responses, and loads the new request. Events and reconnect/retry loads use the current id. Tests navigate from 3 to 4 while a GET is pending, reject old-id events and late success/404/error responses, retain new-id events during loading, verify subsequent loads fetch 4, and check that an invalid id shows Not Found without a GET.
+3. **Snapshots versus live events.** Each page buffers relevant events while loading and replays them over the latest GET snapshot. Overlapping loads retain the buffer and only the latest response commits. List and detail snapshots cannot replace an already-final status with a non-final one; buffered progress obeys the same rule. Detail lines merge by position with the newest event replacing the snapshot value and retaining arrival order for highlighting. Tests interleave events with initial and reconnect GETs on both pages, including completion followed by late progress, duplicate line positions, and overlapping GETs completing out of order.
+
+The owned `api/translations.rs` includes test-only response gates over the existing fake transport, allowing these tests to pause actual page flows after requests are recorded without modifying the shared transport or production network behavior.
+
+Validation:
+
+- `cargo test -p lingarr-web`: **85 passed**, including eight new regression tests.
+- `./ci.sh --quick -p lingarr-web`: **passed** (formatting and WASM Clippy).
+- `cargo clippy -p lingarr-web --all-targets -- -D warnings`: **passed**.
+- `./ci.sh --keep-going`: **all steps passed**, including native workspace tests, dependency checks and the web release build.
+
+No server or container was started; browser verification was not performed.

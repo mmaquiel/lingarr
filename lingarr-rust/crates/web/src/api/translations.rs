@@ -48,14 +48,20 @@ pub fn requests_path(q: &RequestsQuery) -> String {
 
 /// `GET /api/translationRequest/requests`: one page of request rows.
 pub async fn requests(q: &RequestsQuery) -> ApiResult<PagedResult<TranslationRequest>> {
-    Client::new().get(&requests_path(q)).await
+    let result = Client::new().get(&requests_path(q)).await;
+    #[cfg(test)]
+    test_support::deliver_response().await;
+    result
 }
 
 /// `GET /api/translationRequest/{id}`: the detail with events and lines (404 if absent).
 pub async fn get(id: i32) -> ApiResult<TranslationRequestDetail> {
-    Client::new()
+    let result = Client::new()
         .get(&format!("api/translationRequest/{id}"))
-        .await
+        .await;
+    #[cfg(test)]
+    test_support::deliver_response().await;
+    result
 }
 
 /// A row action (01 T2).
@@ -82,5 +88,52 @@ impl Action {
 /// object, as the original sends it (the server only uses `id`). Returns the server's
 /// plain-text message.
 pub async fn perform(action: Action, request: &TranslationRequest) -> ApiResult<String> {
-    Client::new().post_text(action.path(), request).await
+    let result = Client::new().post_text(action.path(), request).await;
+    #[cfg(test)]
+    test_support::deliver_response().await;
+    result
+}
+
+/// The shared fake answers synchronously. These gates delay delivery of its scripted
+/// responses so page tests can interleave real flow continuations, cleanup and SSE.
+#[cfg(test)]
+pub(crate) mod test_support {
+    use std::cell::{Cell, RefCell};
+    use std::collections::VecDeque;
+    use std::future::{Future, poll_fn};
+    use std::pin::Pin;
+    use std::rc::Rc;
+    use std::task::{Context, Poll, Waker};
+
+    thread_local! {
+        static GATES: RefCell<VecDeque<Rc<Cell<bool>>>> = const { RefCell::new(VecDeque::new()) };
+    }
+
+    pub fn hold_response() -> Rc<Cell<bool>> {
+        let ready = Rc::new(Cell::new(false));
+        GATES.with_borrow_mut(|gates| gates.push_back(ready.clone()));
+        ready
+    }
+
+    pub async fn deliver_response() {
+        if let Some(ready) = GATES.with_borrow_mut(VecDeque::pop_front) {
+            poll_fn(|_| {
+                if ready.get() {
+                    Poll::Ready(())
+                } else {
+                    Poll::Pending
+                }
+            })
+            .await;
+        }
+    }
+
+    /// Tests manually poll again after releasing the gate; no executor is needed.
+    pub fn assert_pending(future: Pin<&mut impl Future>) {
+        assert!(
+            future
+                .poll(&mut Context::from_waker(Waker::noop()))
+                .is_pending()
+        );
+    }
 }

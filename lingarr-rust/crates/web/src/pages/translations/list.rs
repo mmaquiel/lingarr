@@ -100,6 +100,8 @@ pub struct RequestList {
     pub busy: RwSignal<Vec<i32>>,
     /// Bumped by every load; an older response is dropped.
     seq: StoredValue<u64>,
+    /// Events awaiting reconciliation with the latest snapshot.
+    pending: StoredValue<Option<Vec<RequestProgress>>>,
 }
 
 impl RequestList {
@@ -115,6 +117,7 @@ impl RequestList {
             selected: RwSignal::new(Vec::new()),
             busy: RwSignal::new(Vec::new()),
             seq: StoredValue::new(0),
+            pending: StoredValue::new(None),
         }
     }
 
@@ -131,21 +134,48 @@ impl RequestList {
 
     /// 01 T1: `GET /api/translationRequest/requests` for the current query.
     pub async fn reload(self) {
+        if self.is_disposed() {
+            return;
+        }
         let query = self.query_untracked();
         let seq = self.seq.with_value(|s| s + 1);
         self.seq.set_value(seq);
+        self.pending.update_value(|events| {
+            events.get_or_insert_default();
+        });
         let result = translations::requests(&query).await;
-        if self.seq.get_value() != seq {
+        // spawn_local outlives its component. Check without reading disposed state.
+        if self.seq.try_get_value() != Some(seq) {
             return;
         }
+        let pending = self.pending.write_value().take().unwrap_or_default();
         match result {
             Ok(page) => {
-                self.page.set(page.into());
+                let mut page = ListPage::from(page);
+                self.page.with_untracked(|previous| {
+                    for row in &mut page.items {
+                        if let Some(old) = previous.items.iter().find(|old| {
+                            old.request.id == row.request.id
+                                && is_final(old.request.status)
+                                && !is_final(row.request.status)
+                        }) {
+                            *row = old.clone();
+                        }
+                    }
+                });
+                for event in pending {
+                    apply_progress(&mut page.items, &event);
+                }
+                self.page.set(page);
                 self.error.set(String::new());
             }
             Err(e) => self.error.set(e.message().to_owned()),
         }
         self.loaded.set(true);
+    }
+
+    fn is_disposed(&self) -> bool {
+        self.seq.try_get_value().is_none()
     }
 
     fn query_untracked(&self) -> RequestsQuery {
@@ -154,7 +184,15 @@ impl RequestList {
 
     /// The page's event subscriber: live `RequestProgress` (01 T1).
     pub fn apply_event(&self, event: &Event) {
+        if self.is_disposed() {
+            return;
+        }
         if let Event::RequestProgress(p) = event {
+            self.pending.update_value(|events| {
+                if let Some(events) = events {
+                    events.push(p.clone());
+                }
+            });
             self.page.update(|page| {
                 apply_progress(&mut page.items, p);
             });
@@ -172,10 +210,19 @@ impl RequestList {
     /// 01 T2: runs one action with the row's whole request object, then reloads the page
     /// (statuses change server-side; Retry adds a new row, Remove drops one).
     pub async fn act(self, action: Action, request: TranslationRequest) -> Result<(), String> {
+        if self.is_disposed() {
+            return Ok(());
+        }
         let id = request.id;
         self.busy.update(|b| b.push(id));
         let result = translations::perform(action, &request).await;
+        if self.is_disposed() {
+            return Ok(());
+        }
         self.reload().await;
+        if self.is_disposed() {
+            return Ok(());
+        }
         self.busy.update(|b| b.retain(|i| *i != id));
         result.map(|_| ()).map_err(|e| e.message().to_owned())
     }
@@ -183,15 +230,25 @@ impl RequestList {
     /// 01 T3: `remove` for every selected row (Pending/InProgress ones included, 09 Q27),
     /// one after the other, then clears the selection and reloads. Returns the errors.
     pub async fn delete_selected(self) -> Vec<String> {
+        if self.is_disposed() {
+            return Vec::new();
+        }
         let selected = self.selected.get_untracked();
         let mut errors = Vec::new();
         for request in &selected {
-            if let Err(e) = translations::perform(Action::Remove, request).await {
+            let result = translations::perform(Action::Remove, request).await;
+            if self.is_disposed() {
+                return Vec::new();
+            }
+            if let Err(e) = result {
                 errors.push(format!("{}: {}", request.title, e.message()));
             }
         }
         self.clear_selection();
         self.reload().await;
+        if self.is_disposed() {
+            return Vec::new();
+        }
         errors
     }
 
@@ -259,6 +316,9 @@ pub fn TranslationsPage() -> impl IntoView {
         deleting.set(true);
         spawn_local(async move {
             let errors = list.delete_selected().await;
+            if list.is_disposed() {
+                return;
+            }
             if !errors.is_empty() {
                 notifications.error(errors.join("; "));
             }
@@ -369,7 +429,11 @@ fn RequestTable(list: RequestList, select_mode: RwSignal<bool>) -> impl IntoView
     let notifications = use_notifications();
     let run = move |action: Action, request: TranslationRequest| {
         spawn_local(async move {
-            if let Err(message) = list.act(action, request).await {
+            let result = list.act(action, request).await;
+            if list.is_disposed() {
+                return;
+            }
+            if let Err(message) = result {
                 notifications.error(message);
             }
         });
@@ -491,9 +555,11 @@ fn RequestTable(list: RequestList, select_mode: RwSignal<bool>) -> impl IntoView
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::translations::test_support::{assert_pending, hold_response};
     use crate::api::transport::fake;
     use crate::events::decode;
     use serde_json::json;
+    use std::pin::pin;
 
     /// A page of four rows from the contract fixture (05-translation), timestamps filled in.
     const PAGE: &str = r#"{"items":[
@@ -719,5 +785,119 @@ mod tests {
         assert_eq!(list.selected.with_untracked(Vec::len), 4);
         list.toggle_select_all();
         assert!(list.selected.get_untracked().is_empty());
+    }
+
+    // 01 T1 / 09 decision 13: slow GET continuations are harmless after navigation,
+    // including failures and futures that were spawned but not polled before cleanup.
+    #[test]
+    fn t1_disposal_during_load() {
+        for status in [200, 500] {
+            let owner = Owner::new();
+            let list = owner.with(RequestList::new);
+            fake::respond(DEFAULT_PATH, status, PAGE);
+            let ready = hold_response();
+            let mut load = pin!(list.reload());
+            assert_pending(load.as_mut());
+            owner.cleanup();
+            assert!(list.page.is_disposed());
+            ready.set(true);
+            fake::block_on(load);
+            let count = fake::lines().len();
+            fake::block_on(list.reload());
+            assert_eq!(fake::lines().len(), count);
+        }
+    }
+
+    // 01 T2/T3 / 09 decision 13: disposal during either the POST or its reload must
+    // stop all later page access (and any remaining bulk-delete POSTs).
+    #[test]
+    fn t2_t3_disposal_during_actions() {
+        for bulk in [false, true] {
+            for during_reload in [false, true] {
+                let owner = Owner::new();
+                let list = owner.with(loaded);
+                let request = list.page.with_untracked(|p| p.items[1].request.clone());
+                let path = if bulk {
+                    list.toggle_select_all();
+                    "POST api/translationRequest/remove"
+                } else {
+                    "POST api/translationRequest/cancel"
+                };
+                // A gate for each POST lets the reload case pass the POSTs immediately.
+                let post_count = if bulk && during_reload { 4 } else { 1 };
+                for _ in 0..post_count {
+                    fake::respond(path, 200, "ok");
+                    if during_reload {
+                        hold_response().set(true);
+                    }
+                }
+                if during_reload {
+                    fake::respond(DEFAULT_PATH, 200, PAGE);
+                }
+                let ready = hold_response();
+                let before = fake::lines().len();
+                let mut action = pin!(async move {
+                    if bulk {
+                        assert!(list.delete_selected().await.is_empty());
+                    } else {
+                        list.act(Action::Cancel, request).await.unwrap();
+                    }
+                });
+                assert_pending(action.as_mut());
+                let expected = if during_reload { post_count + 1 } else { 1 };
+                assert_eq!(fake::lines().len(), before + expected);
+                owner.cleanup();
+                assert!(list.busy.is_disposed());
+                ready.set(true);
+                fake::block_on(action);
+                assert_eq!(fake::lines().len(), before + expected);
+            }
+        }
+    }
+
+    // 01 T1 / 03 reconnect: events during initial/reconnect GETs survive stale snapshots;
+    // a late non-final event and a later stale GET cannot undo completion.
+    #[test]
+    fn t1_events_during_load() {
+        for initial in [true, false] {
+            let list = if initial {
+                RequestList::new()
+            } else {
+                loaded()
+            };
+            fake::respond(DEFAULT_PATH, 200, PAGE);
+            let ready = hold_response();
+            let mut load = pin!(list.reload());
+            assert_pending(load.as_mut());
+            list.apply_event(&progress(r#"{"id":3,"progress":100,"status":"Completed","completedAt":"2024-01-01T08:05:00Z"}"#));
+            list.apply_event(&progress(r#"{"id":3,"progress":10,"status":"InProgress"}"#));
+            ready.set(true);
+            fake::block_on(load);
+            assert_eq!(status_of(&list, 3), TranslationStatus::Completed);
+            let row = list.page.with_untracked(|p| p.items[1].clone());
+            assert_eq!(row.progress, 100);
+            assert!(row.request.completed_at.is_some());
+            fake::respond(DEFAULT_PATH, 200, PAGE);
+            fake::block_on(list.reload());
+            assert_eq!(status_of(&list, 3), TranslationStatus::Completed);
+        }
+    }
+
+    // 01 T1: only the latest GET wins; events from an overlapping load are retained.
+    #[test]
+    fn t1_overlapping_loads() {
+        let list = RequestList::new();
+        fake::respond(DEFAULT_PATH, 200, PAGE);
+        let ready = hold_response();
+        let mut older = pin!(list.reload());
+        assert_pending(older.as_mut());
+        list.apply_event(&progress(r#"{"id":3,"progress":100,"status":"Completed"}"#));
+        fake::respond(DEFAULT_PATH, 200, PAGE);
+        fake::block_on(list.reload());
+        assert_eq!(status_of(&list, 3), TranslationStatus::Completed);
+        let before = list.page.get_untracked();
+        ready.set(true);
+        fake::block_on(older);
+        assert_eq!(list.page.get_untracked(), before);
     }
 }

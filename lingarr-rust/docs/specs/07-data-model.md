@@ -2,7 +2,7 @@
 
 Engines: **SQLite (default) and PostgreSQL**, chosen by `DB_CONNECTION` (`sqlite|postgres|postgresql`). *(MySQL/MariaDB, supported by the original, is dropped: 09 decision 15.)* Names are `snake_case`. All DB access must work on both engines. Timestamps are stored as UTC datetimes (on Postgres always normalise to UTC). Every “BaseEntity” table has `id` (auto-increment int PK), `created_at`, `updated_at`; both are maintained by the persistence layer on insert/update (`created_at` set on insert, `updated_at` on every save). Long strings are `TEXT`.
 
-**Decided (09 decision 12): the original migration history is ignored.** The Rust port starts with its own migration history whose **first migration (version 1) creates the current data model** described in this document (the result of all original migrations) and seeds the settings catalogue below. Later Rust migrations are numbered 2, 3, … and tracked in the Rust migrator’s own table.
+**Decided (09 decision 12): the original migration history is ignored.** The Rust port starts with its own migration history whose **first migration (version 1) creates the current data model** described in this document (the result of all original migrations) and seeds the settings catalogue below. Later Rust migrations are numbered 2, 3, … and tracked in the Rust migrator’s own table (`crates/db/src/migration/m0001_baseline.rs` builds every table, index and seed).
 
 Not required: recognising databases created by the original app, its `version_info` table, the legacy-ORM detection (`__EFMigrationsHistory`), or running the original migrations. Table and column names stay as documented here, so the schema looks the same, but adopting an existing database in place is not a goal.
 
@@ -65,19 +65,20 @@ The Rust baseline migration seeds only the keys in the catalogue below: none of 
 `id, translation_request_id FK CASCADE idx, position INT, source TEXT, target TEXT, service VARCHAR(50) null, matched_source VARCHAR(50) null, matched_target VARCHAR(50) null, tier INT null (MatchTier ordinal: Exact=0, AliasEquivalent=1, ScriptEquivalent=2, NeutralEquivalent=3), start_time INT null (ms), end_time INT null (ms), created_at, updated_at`. Written during translation; used for resume and the detail page. Fallback columns are only filled when the tier is not Exact.
 
 ### statistics (singleton) / daily_statistics
-`statistics`: `total_lines_translated, total_files_translated, total_characters_translated BIGINT default 0; total_movies, total_episodes, total_subtitles INT default 0; translations_by_media_type_json, translations_by_service_json, subtitles_by_language_json, translations_by_model_json TEXT (JSON objects name→int); created_at, updated_at`, plus new `language_pairs_json TEXT` (`"src:tgt"`→count, 09 Q10). (`translations_by_model_json` optional now.)
+`statistics`: `total_lines_translated, total_files_translated, total_characters_translated BIGINT default 0; total_movies, total_episodes, total_subtitles INT default 0; translations_by_media_type_json, translations_by_service_json, subtitles_by_language_json, translations_by_model_json TEXT (JSON objects name→int); created_at, updated_at`, plus new `language_pairs_json TEXT` (`"src:tgt"`→count, 09 Q10). `translations_by_model_json` exists in the baseline but is not read or written (optional).
+`daily_statistics`: `date DATETIME (UTC midnight), translation_count INT default 0, created_at, updated_at`.
 `daily_statistics`: `date DATETIME (UTC midnight), translation_count INT default 0, created_at, updated_at`.
 
 ### users
-`id, username TEXT (≤100 logical), password_hash TEXT, created_at, last_login_at null`. No `updated_at`. Hash format: `base64(salt16):base64(PBKDF2-HMAC-SHA256(password, salt, 100000 iterations, 32 bytes))`. See quirk about the update-user path using bcrypt.
+`id, username TEXT (≤100 logical), password_hash TEXT, created_at, last_login_at null`. No `updated_at`. Hash format: `base64(salt16):base64(PBKDF2-HMAC-SHA256(password, salt, 100000 iterations, 32 bytes))`. A password edited through `PUT /api/auth/users/{id}` uses the same format (09 Q1 FIX; the original wrote a bcrypt hash and the user could no longer log in).
 
 ### Job tables (new; 09 decision 3)
 The original used a library-owned store. The Rust port adds these tables to the app schema in the baseline migration (behaviour in 04 §Execution model):
-- `jobs`: `id` (TEXT PK, e.g. UUID — stored as `translation_requests.job_id`), `job_type` TEXT, `queue` TEXT, `args` TEXT (JSON; ids only), `state` INT (`Enqueued=0, Processing=1, Succeeded=2, Failed=3, Cancelled=4`), `attempt` INT, `max_attempts` INT, `run_at` DATETIME, `started_at`/`finished_at`/`heartbeat_at` DATETIME null, `error` TEXT null, `recurring_job_id` TEXT null, `created_at`, `updated_at`. Index `(state, queue, run_at)`.
+- `jobs`: `id` (TEXT PK, UUID — stored as `translation_requests.job_id`), `job_type` TEXT, `queue` TEXT, `args` TEXT (JSON; ids only, plus the versioned policy envelope described in 04 §Execution model), `state` INT (`Enqueued=0, Processing=1, Succeeded=2, Failed=3, Cancelled=4`), `attempt` INT, `max_attempts` INT, `run_at` DATETIME, `started_at`/`finished_at`/`heartbeat_at` DATETIME null, `error` TEXT null, `recurring_job_id` TEXT null, `created_at`, `updated_at`. Index `(state, queue, run_at)`. There is no `unique_key` column: pending-job coalescing works by scanning pending rows inside a producer transaction (09 Q34).
 - `recurring_jobs`: `id` TEXT PK (= job type name, e.g. `SyncMovieJob`), `cron` TEXT, `queue` TEXT, `job_type` TEXT, `args` TEXT null, `time_zone` TEXT default `UTC`, `next_run_at`, `last_run_at` null, `last_job_id` null, `created_at`, `updated_at`.
 - `job_locks`: `name` TEXT PK, `owner` TEXT, `locked_until` DATETIME.
 
-`GET /api/schedule/jobs` is built from `recurring_jobs` joined with each row’s `last_job_id` job state (fixes 09 Q32).
+`GET /api/schedule/jobs` is built from `recurring_jobs` joined with each row’s `last_job_id` job state (fixes 09 Q32 FIX). All job times are UTC (09 Q13).
 
 ## Settings catalogue
 
@@ -103,7 +104,7 @@ The original used a library-owned store. The Rust port adds these tables to the 
 
 **Removed**: `telemetry_enabled`, `telemetry_last_submission`, `telemetry_last_reported_*`, `max_concurrent_requests` (already deleted by migration 14).
 
-The SPA requests this exact list on load (`ts/setting.ts` `SETTINGS` and `ENCRYPTED_SETTINGS`); missing keys come back absent. Remove the dropped keys from the SPA lists, otherwise the UI shows undefined values. `source_languages`/`target_languages` are `JSON.parse`d by the SPA and must therefore always hold valid JSON.
+The SPA requests this exact list on load (the Leptos `crates/web/src/state/keys.rs` mirrors it); missing keys come back absent. Remove the dropped keys from the list, otherwise the UI shows undefined values. `source_languages`/`target_languages` are parsed as JSON by the UI and must therefore always hold valid JSON.
 
 ## Behaviours attached to storage
 

@@ -221,7 +221,7 @@ impl Policy {
                 }
                 "removed-provider-key" if index == 11 && actual.status == 400 => {
                     message_error(&mut expected, 400);
-                    expected.body = json!({"message":"Setting not found"});
+                    expected.body = json!({"message":"Setting could not be updated."});
                 }
                 "removed-provider-key" if index == 13 => {
                     if let Some(body) = expected.body.as_object_mut() {
@@ -553,7 +553,7 @@ mod tests {
         let mut actual = fixture.steps[11].response.clone();
         actual.status = 400;
         actual.content_type = Some("application/json".into());
-        actual.body = json!({"message":"Setting not found"});
+        actual.body = json!({"message":"Setting could not be updated."});
         let (expected, used) = p.expected("02-settings.json", 11, &fixture, &actual);
         assert_eq!(used.len(), 1);
         assert_eq!(expected, actual);

@@ -71,7 +71,7 @@ async fn encrypted(
 ) -> Result<()> {
     write(&state, [(input.key, input.value)].into(), true)
         .await
-        .map_err(|e| unknown_as(e, SINGLE_NOT_FOUND))
+        .map_err(|e| unknown_as(e, ENCRYPTED_NOT_FOUND))
 }
 async fn set_many(
     State(state): State<AppState>,
@@ -84,6 +84,7 @@ async fn set_many(
 
 // 02 §Settings: the write routes answer an unknown key with the original's messages (C2 replay, `02` steps 6, 8, 12).
 const SINGLE_NOT_FOUND: &str = "Setting not found or could not be updated.";
+const ENCRYPTED_NOT_FOUND: &str = "Setting could not be updated.";
 const MULTIPLE_NOT_FOUND: &str = "Some settings were not found or could not be updated.";
 
 fn unknown_as(error: ApiError, message: &str) -> ApiError {

@@ -2,6 +2,7 @@
 mod app;
 mod events;
 mod policy;
+mod reconcile;
 mod session;
 mod sse;
 
@@ -25,8 +26,23 @@ struct Summary {
     failed: usize,
 }
 
+/// Print a report line and keep the full text in `target/contract-replay.log`
+/// (captured test output is truncated by long runs).
+fn say(line: String) {
+    use std::io::Write;
+    println!("{line}");
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(app::workspace().join("target/contract-replay.log"))
+    {
+        let _ = writeln!(file, "{line}");
+    }
+}
+
 /// Build, boot, replay in filename order, and reap the server even on error.
 pub async fn run() -> Result<()> {
+    let _ = std::fs::remove_file(app::workspace().join("target/contract-replay.log"));
     let media = MediaTree::build()?;
     let radarr = mocks::start_radarr().await?;
     let sonarr = mocks::start_sonarr().await?;
@@ -102,7 +118,7 @@ async fn replay(session: &mut Session, policy: &Policy) -> Result<()> {
                 // stream-health errors remain infrastructure failures.
                 if mismatches.is_empty() {
                     summary.pending += 1;
-                    println!("PENDING {label}: {reason}");
+                    say(format!("PENDING {label}: {reason}"));
                 }
             } else {
                 if let Some(response) = &response {
@@ -133,7 +149,7 @@ async fn replay(session: &mut Session, policy: &Policy) -> Result<()> {
                     })
                     .cloned()
                     .collect();
-                let (event_diff, event_allowed) = events::compare(
+                let (event_diff, event_allowed) = events::compare_reconciled(
                     &expected_events,
                     &actual_events,
                     step,
@@ -143,6 +159,7 @@ async fn replay(session: &mut Session, policy: &Policy) -> Result<()> {
                         .map(|r| r.status),
                     policy.applies("automation-final", &file, index, step),
                     policy.applies("remove-event", &file, index, step),
+                    policy.event_reconciliation(&file, index, step),
                 );
                 mismatches.extend(event_diff);
                 if event_allowed {
@@ -151,29 +168,29 @@ async fn replay(session: &mut Session, policy: &Policy) -> Result<()> {
                 if mismatches.is_empty() {
                     if allowed.is_empty() {
                         summary.passed += 1;
-                        println!("PASS {label}");
+                        say(format!("PASS {label}"));
                     } else {
                         summary.allowed += 1;
-                        println!("ALLOWED {label}: {}", allowed.join(", "));
+                        say(format!("ALLOWED {label}: {}", allowed.join(", ")));
                     }
                 }
             }
             if !mismatches.is_empty() {
                 summary.failed += 1;
-                println!(
+                say(format!(
                     "FAILED {label}{}\n{}",
                     step.note
                         .as_ref()
                         .map(|n| format!(" ({n})"))
                         .unwrap_or_default(),
                     Diff { mismatches }
-                );
+                ));
             }
         }
-        println!(
+        say(format!(
             "SUMMARY {file}: passed={} allowed={} pending={} failed={}",
             summary.passed, summary.allowed, summary.pending, summary.failed
-        );
+        ));
         total_failed += summary.failed;
     }
     session::ensure_no_failures(total_failed)
@@ -187,11 +204,13 @@ fn compare_response(
     mismatches: &mut Vec<Mismatch>,
     allowed: &mut Vec<String>,
 ) -> Result<()> {
-    let recorded = response_value(&fixture.steps[index].response);
+    let actual = &policy.actual(file, index, &fixture.steps[index], actual);
     let actual_value = response_value(actual);
-    // set-cookie placeholders have different semantics, even though both are string
-    // placeholders to shape_eq. Compare the normalised marker literally as well.
-    let (expected, used) = if shape_eq(&recorded, &actual_value).is_ok() {
+    let recorded = response_value(&fixture.steps[index].response);
+    // Run narrow identity reconciliation before any raw-match shortcut. In
+    // particular, image mappings must be learned even when ids happen to match.
+    let images_match = policy.image_identity_matches(file, index, fixture, actual);
+    let (expected, used) = if images_match && shape_eq(&recorded, &actual_value).is_ok() {
         (fixture.steps[index].response.clone(), vec![])
     } else {
         policy.expected(file, index, fixture, actual)

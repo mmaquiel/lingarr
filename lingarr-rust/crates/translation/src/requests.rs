@@ -524,7 +524,7 @@ impl TranslationRequestService {
     }
     /// Search titles and page by Title/CreatedAt/CompletedAt (02).
     /// Ascending means ascending for all columns (Q5); nulls always sort last
-    /// (Q38). The HTTP route supplies ascending=false for its newest-first default.
+    /// (Q38). The HTTP route defaults an omitted ascending to true (02, decision 18).
     pub async fn list(&self, query: ListQuery) -> Result<PagedResult<TranslationRequest>> {
         let mut select = requests::Entity::find();
         if let Some(search) = query.search_query.filter(|s| !s.is_empty()) {

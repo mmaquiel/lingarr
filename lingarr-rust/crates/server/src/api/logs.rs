@@ -19,15 +19,18 @@ async fn logs(
 ) -> Sse<impl Stream<Item = std::result::Result<Event, Infallible>>> {
     let (recent, receiver) = state.logs.subscribe();
     let stream = stream::unfold(
-        (recent, receiver),
-        |(mut recent, mut receiver)| async move {
+        (recent, receiver, state.shutdown),
+        |(mut recent, mut receiver, shutdown)| async move {
             let entry = match recent.pop_front() {
                 Some(entry) => entry,
-                None => receiver.recv().await.ok()?,
+                None => tokio::select! { biased;
+                    () = shutdown.cancelled() => return None,
+                    entry = receiver.recv() => entry.ok()?,
+                },
             };
             Some((
                 Ok(Event::default().json_data(entry).expect("log payload")),
-                (recent, receiver),
+                (recent, receiver, shutdown),
             ))
         },
     );

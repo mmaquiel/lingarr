@@ -25,16 +25,19 @@ async fn events(
     let filter = TopicFilter::parse(query.get("topics").map(String::as_str));
     let receiver = state.events.subscribe();
     let stream = stream::unfold(
-        (receiver, filter, true),
-        |(mut receiver, filter, first)| async move {
+        (receiver, filter, true, state.shutdown),
+        |(mut receiver, filter, first, shutdown)| async move {
             if first {
                 return Some((
                     Ok(Event::default().retry(Duration::from_secs(5))),
-                    (receiver, filter, false),
+                    (receiver, filter, false, shutdown),
                 ));
             }
             loop {
-                let event = receiver.recv().await.ok()?; // Lagged or Closed ends this connection.
+                let event = tokio::select! { biased;
+                    () = shutdown.cancelled() => return None,
+                    event = receiver.recv() => event.ok()?,
+                }; // Lagged or Closed ends this connection.
                 if filter.matches(&event) {
                     let payload = match &event {
                         DomainEvent::RequestProgress(v) => serde_json::to_string(v),
@@ -46,7 +49,7 @@ async fn events(
                     .expect("event payload");
                     return Some((
                         Ok(Event::default().event(event.event_name()).data(payload)),
-                        (receiver, filter, false),
+                        (receiver, filter, false, shutdown),
                     ));
                 }
             }

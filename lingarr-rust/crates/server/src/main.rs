@@ -1,6 +1,6 @@
 use anyhow::{Context, Result};
 use lingarr_server::logs::{LogBuffer, LogLayer};
-use lingarr_server::{app, config::Config, startup};
+use lingarr_server::{config::Config, startup};
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 #[tokio::main]
@@ -23,28 +23,11 @@ async fn main() -> Result<()> {
 async fn run(logs: LogBuffer) -> Result<()> {
     let mut state = startup::initialize(Config::from_env()?).await?;
     state.logs = logs;
-    state.jobs = job_queue(state.db.as_ref().clone());
     let listener = tokio::net::TcpListener::bind(&state.config.listen_addr)
         .await
         .context("Unable to bind LISTEN_ADDR")?;
-    let shutdown = shutdown_signal()?;
     tracing::info!(address = %listener.local_addr()?, version = state.config.version, "Server listening");
-    let router = app::router(state.clone());
-    let server = tokio::spawn(async move {
-        axum::serve(listener, router)
-            .with_graceful_shutdown(shutdown)
-            .await
-    });
-    // Start the serve future first: the recovery hook belongs to startup step 3,
-    // while the listener is alive, rather than after shutdown has completed.
-    if let Err(error) = startup::after_serve(&state).await {
-        server.abort();
-        return Err(error).context("After-serve startup failed");
-    }
-    server
-        .await
-        .context("Server task failed")?
-        .context("HTTP server failed")
+    startup::serve(state, listener, shutdown_signal()?).await
 }
 
 fn shutdown_signal() -> Result<impl Future<Output = ()> + Send> {
@@ -69,10 +52,4 @@ fn shutdown_signal() -> Result<impl Future<Output = ()> + Send> {
         }
         tracing::info!("Shutdown requested; draining HTTP connections");
     })
-}
-
-fn job_queue(
-    db: lingarr_server::app::DatabaseConnection,
-) -> std::sync::Arc<dyn lingarr_core::jobs::JobQueue> {
-    std::sync::Arc::new(lingarr_jobs::DbJobQueue::new(db))
 }

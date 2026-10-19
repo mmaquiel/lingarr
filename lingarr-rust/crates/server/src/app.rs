@@ -23,9 +23,17 @@ pub struct AppState {
     pub settings: Arc<dyn SettingsStore>,
     pub events: EventBus,
     pub jobs: Arc<dyn JobQueue>,
+    pub queue: Arc<lingarr_jobs::DbJobQueue>,
+    pub registry: lingarr_jobs::HandlerRegistry,
+    pub requests: lingarr_translation::TranslationRequestService,
+    pub media: Arc<lingarr_media::MediaService>,
+    pub languages: Arc<dyn lingarr_core::languages::LanguageCatalog>,
+    pub factory: Arc<dyn lingarr_core::translation::TranslationServiceFactory>,
+    pub integrations: lingarr_integrations::IntegrationClient,
     pub logs: LogBuffer,
     pub heartbeat: Duration,
     pub version_check: Arc<api::version::VersionCheck>,
+    pub(crate) shutdown: tokio_util::sync::CancellationToken,
     pub(crate) cookie_key: Key,
     pub(crate) settings_lock: Arc<Mutex<()>>,
     pub(crate) users_lock: Arc<Mutex<()>>,
@@ -41,16 +49,58 @@ impl AppState {
     ) -> Result<Self> {
         let cookie_key = api::auth::cookie_key(&config.encryption_keys).await?;
         let jobs = Arc::new(lingarr_jobs::DbJobQueue::new(db.clone()));
+        let events = EventBus::default();
+        let languages: Arc<dyn lingarr_core::languages::LanguageCatalog> =
+            Arc::new(lingarr_languages::IcuLanguageCatalog);
+        let media = Arc::new(lingarr_media::MediaService::new(
+            languages.clone(),
+            Arc::new(lingarr_media::ProcessFfmpegRunner::default()),
+            config.subtitle_cache_root.clone(),
+        ));
+        let factory: Arc<dyn lingarr_core::translation::TranslationServiceFactory> = Arc::new(
+            lingarr_providers::ProviderFactory::new(settings.clone(), languages.clone()),
+        );
+        let http = lingarr_integrations::IntegrationClient::http_client()?;
+        let integrations =
+            lingarr_integrations::IntegrationClient::new(settings.clone(), http.clone());
+        let sync = Arc::new(lingarr_integrations::ArrMediaSync::new(
+            db.clone(),
+            settings.clone(),
+            http,
+        ));
+        let requests = lingarr_translation::TranslationRequestService::new(
+            lingarr_translation::PipelineDependencies {
+                db: db.clone(),
+                queue: jobs.clone(),
+                settings: settings.clone(),
+                events: events.clone(),
+                factory: factory.clone(),
+                languages: languages.clone(),
+                media: media.clone(),
+                media_sync: sync.clone(),
+                cache_root: config.subtitle_cache_root.clone(),
+            },
+        );
+        let registry = lingarr_jobs::HandlerRegistry::new();
+        lingarr_translation::wire_jobs(requests.clone(), jobs.clone(), sync, &registry);
         let web = WebAssets::load(config.web_root.clone(), config.base_path.as_deref()).await;
         Ok(Self {
             config: Arc::new(config),
             db: Arc::new(db),
             settings,
-            events: EventBus::default(),
+            events,
+            queue: jobs.clone(),
             jobs,
+            registry,
+            requests,
+            media,
+            languages,
+            factory,
+            integrations,
             logs: LogBuffer::default(),
             heartbeat: Duration::from_secs(20),
             version_check: Arc::new(api::version::VersionCheck::default()),
+            shutdown: tokio_util::sync::CancellationToken::new(),
             cookie_key,
             settings_lock: Arc::new(Mutex::new(())),
             users_lock: Arc::new(Mutex::new(())),
@@ -92,6 +142,14 @@ pub fn api_routes() -> Router<AppState> {
         .nest("/version", api::version::routes())
         .merge(api::events::routes())
         .nest("/logs", api::logs::routes())
+        .nest("/media", api::media::routes())
+        .nest("/subtitle", api::subtitle::routes())
+        .nest("/translate", api::translate::routes())
+        .nest("/translationRequest", api::requests::routes())
+        .nest("/schedule", api::schedule::routes())
+        .nest("/webhook", api::webhook::routes())
+        .nest("/image", api::image::routes())
+        .nest("/statistics", api::statistics::routes())
         .fallback(api_not_found)
 }
 

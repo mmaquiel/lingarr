@@ -1,4 +1,4 @@
-//! Before-serve startup (04 §Startup sequence steps 1–2).
+//! Migrations, settings, service recovery and the server/worker lifecycle (04).
 
 pub(crate) mod db;
 pub mod overrides;
@@ -75,11 +75,62 @@ pub async fn initialize_settings(
     Ok(())
 }
 
-/// Hook for schedule registration, orphaned jobs and request recovery, once the
-/// server is accepting requests. Currently intentionally a no-op.
-pub async fn after_serve(_state: &AppState) -> Result<()> {
-    // TODO(W2-api): 04 §Startup sequence step 3
+/// Register schedules, remove orphaned runs, then recover requests before workers.
+/// 04 §Startup sequence; the listener must not accept translation traffic yet.
+pub async fn prepare_jobs(state: &AppState) -> Result<()> {
+    use lingarr_core::jobs::JobQueue;
+    lingarr_translation::automation::recurring::register_recurring(
+        state.settings.as_ref(),
+        state.queue.as_ref(),
+    )
+    .await;
+    state.queue.delete_orphaned_processing().await?;
+    state.requests.recover().await?;
     Ok(())
+}
+
+pub fn start_jobs(
+    state: &AppState,
+    shutdown: tokio_util::sync::CancellationToken,
+) -> tokio::task::JoinHandle<()> {
+    lingarr_jobs::JobRunner::new(
+        state.db.as_ref().clone(),
+        state.queue.clone(),
+        state.registry.clone(),
+        state.events.clone(),
+        state.config.max_concurrent_jobs,
+    )
+    .start(shutdown)
+}
+
+/// 04 §Startup sequence: recovery completes before HTTP traffic or worker claims.
+/// Shutdown interrupts workers and bounds draining, including long-lived SSE clients.
+pub async fn serve(
+    state: AppState,
+    listener: tokio::net::TcpListener,
+    shutdown: impl Future<Output = ()> + Send,
+) -> Result<()> {
+    prepare_jobs(&state).await?;
+    let stop = state.shutdown.clone();
+    let _cancel_on_drop = stop.clone().drop_guard();
+    let runner = start_jobs(&state, stop.clone());
+    let server = axum::serve(listener, crate::app::router(state))
+        .with_graceful_shutdown(stop.clone().cancelled_owned())
+        .into_future();
+    tokio::pin!(server);
+    let result = tokio::select! {
+        result = &mut server => result.context("HTTP server failed"),
+        () = shutdown => {
+            stop.cancel();
+            match tokio::time::timeout(std::time::Duration::from_secs(35), &mut server).await {
+                Ok(result) => result.context("HTTP server failed"),
+                Err(_) => { tracing::warn!("HTTP shutdown drain timed out"); Ok(()) }
+            }
+        }
+    };
+    stop.cancel();
+    runner.await.context("Job runner task failed")?;
+    result
 }
 
 #[cfg(test)]

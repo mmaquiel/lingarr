@@ -2,11 +2,19 @@
 pub mod auth;
 pub mod directory;
 pub mod events;
+pub mod image;
 pub mod logs;
 pub mod mapping;
+pub mod media;
+pub mod requests;
+pub mod schedule;
 pub mod settings;
+pub mod statistics;
+pub mod subtitle;
 pub mod templates;
+pub mod translate;
 pub mod version;
+pub mod webhook;
 
 use axum::{
     Json,
@@ -87,3 +95,6 @@ impl<S: Send + Sync, T: DeserializeOwned + Send> axum::extract::FromRequestParts
             .map_err(|error| invalid(error.body_text()))
     }
 }
+
+#[cfg(test)]
+mod runtime_tests;

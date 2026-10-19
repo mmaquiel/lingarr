@@ -1,0 +1,17 @@
+# w3-container review
+Verdict: changes-required
+CI: pass (`bash -n ci.sh` and `./ci.sh --quick -p lingarr-server`: 31 tests, fmt and clippy clean; the orchestrator's amd64/arm64 builds and smoke runs pass)
+
+## Findings
+
+- [should-fix] dev/compose.example.yml:16 — the example hardcodes `user: "1000:1000"` while its own comment says to keep your own uid for rootless podman. Under rootless podman the container uid 1000 maps to a subuid, not to the host user who owns `./config/lingarr` and the media bind mounts, so the server cannot create the SQLite DB or write subtitles. Fix: drop `user` and set `userns_mode: keep-id` (or use `${UID}:${GID}` / document `--user $(id -u):$(id -g)`). Spec: 08 §Deployment & filesystem assumptions (writable media and config); brief item 3. Failure scenario: `podman-compose up` as host uid 501 → `/app/config` is not writable → startup aborts opening `local.db`.
+
+- [should-fix] dev/compose.example.yml:41 — `DB_PASSWORD_FILE` is not read by the server: `Config::from_lookup` reads `DB_PASSWORD` directly (`crates/server/src/config.rs:103`) and the `<NAME>_FILE` rule in 08 covers only setting overrides, not `DB_*`. The commented Postgres block therefore cannot work as written. Fix: use `DB_PASSWORD`, or drop the `_FILE` suggestion for it (secrets files would need server support, which this task may not add). Spec: 08 §Environment variables (`DB_*` and the `_FILE` rule). Failure scenario: uncomment the Postgres service and `DB_PASSWORD_FILE` → startup fails with "DB_PASSWORD is required for PostgreSQL".
+
+- [should-fix] docs/container.md:43 — the run example combines `--userns=keep-id` with `--user 1000:1000`; keep-id already runs the container as the host user, and the explicit `--user` overrides it to a uid that maps to a subuid when the host uid is not 1000, so the bind mounts are not writable. Fix: omit `--user` with keep-id, or document `--user $(id -u):$(id -g)`. Spec: 08 §Deployment; brief item 4. Failure scenario: host uid 501 runs the documented command → `/app/config` and `/movies` not writable → DB open/subtitle write fails.
+
+- [should-fix] Containerfile:167-169 — the `HEALTHCHECK` reads only `LISTEN_ADDR` and ignores the `ASPNETCORE_URLS` alias that 08 requires the server to accept (`crates/server/src/config.rs:33`). A deployment migrating from the original image that sets `ASPNETCORE_URLS=http://+:8080` listens on 8080, but the probe still calls 9876 and the container stays unhealthy forever. Fix: derive the port from `LISTEN_ADDR`, else `ASPNETCORE_URLS`, else 9876. Spec: 08 §Environment variables (`LISTEN_ADDR` row), §Deployment (`/api/health` for healthchecks). Failure scenario: `podman run -e ASPNETCORE_URLS=http://+:8080` → server serves, `HEALTHCHECK` fails every interval.
+
+- [nit] docs/container.md:4 — "docker accepts the same ones" is wrong for the commands shown: `--format docker` and `--manifest` are podman flags (docker/buildx rejects them). Spec: brief item 4 (podman build documentation). Failure scenario: a docker user copies the multi-arch command → `unknown flag: --format`.
+
+- [nit] migration/reports/w3-container.md:7,13 — the report is stale and contradicts the committed files: it says the binary is at `/app/lingarr-server` (Containerfile copies `/app/lingarr`, matching `[[bin]] name = "lingarr"`) and that the Trunk checksums are not filled in, although they are pinned and both builds pass. Spec: brief "Report" section. Failure scenario: a later reader looks for `/app/lingarr-server` or re-supplies checksums unnecessarily.

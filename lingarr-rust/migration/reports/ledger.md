@@ -67,10 +67,11 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 60 | w3-container | review | opencode (light: deepseek-v4.1-flash-free) | w11 | changes-required (4 should-fix, 2 nits; nudged to write after slow exploration). Restarted earlier: the first run made ~25 public GET requests via the code-execution tool (config allowed unlisted tools); config now deny-by-default + --standalone, verified |
 | 61 | w2-automation | fix | codex (light: GPT-6 Luna) | w0 | done, merged |
 | 62 | w2-api | impl | codex (heavy: GPT-6.1-Sol) | w12 | done: routes + startup; replay 0 pending, 44 failed |
-| 63 | w2-api | fix | claude (light: Sonnet 5.5) | w12 | replay 94 pass / 83 allowed / 0 pending / 1 failed (untimed content lines → decision 18 extended); follow-up running |
+| 63 | w2-api | fix | claude (light: Sonnet 5.5) | w12 | done: replay 94 pass / 84 allowed / 0 pending / 0 failed (follow-up for untimed content lines, decision 18 extended) |
 | 64 | w3-docs | impl | opencode (medium: deepseek-v4.1-flash, Go) | w13 | aborted: OpenCode Go API key expired (user must renew) |
 | 65 | w3-docs | impl | opencode (light: deepseek-v4.1-flash-free) | w13 | stopped at 30% context before any edit, to move back to Go |
 | 66 | w3-docs | impl | opencode (medium: deepseek-v4.1-flash, Go) | w13 | aborted: key-expired error again (in --standalone mode) |
 | 67 | w3-docs | impl | opencode (light: deepseek-v4.1-flash-free) | w13 | running, one spec per commit |
 | 68 | w3-docs | impl | opencode (medium: deepseek-v4.1-flash, Go) | w13 | running (user re-logged in; Go key works) |
 | 69 | w3-container | fix | opencode (light: deepseek-v4.1-flash-free) | w11 | done; orchestrator corrected keep-id to keep-id:uid=1000,gid=1000 (tested), merged, CI pass |
+| 70 | w2-api | review | codex (heavy: GPT-6.1-Sol) | w12 | running (Codex quota reset early) |

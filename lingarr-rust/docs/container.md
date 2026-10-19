@@ -1,7 +1,8 @@
 # Container image
 
 Multi-arch (`linux/amd64`, `linux/arm64`) image built from the `Containerfile` at the project
-root. Commands use podman; docker accepts the same ones.
+root. The commands below are for podman; with docker, use `docker buildx build --platform …`
+instead of `--manifest` and drop the `--format docker` flag.
 
 ## Build
 
@@ -40,7 +41,7 @@ Notes:
 ## Run
 
 ```sh
-podman run -d --name lingarr --userns=keep-id --user 1000:1000 \
+podman run -d --name lingarr --userns=keep-id \
   -p 9876:9876 -e TZ=Europe/Amsterdam \
   -v ./config:/app/config -v /path/to/movies:/movies -v /path/to/tv:/tv \
   localhost/lingarr:dev
@@ -59,13 +60,14 @@ has an optional PostgreSQL service. Environment variables are listed in
 | `/app/subtitle-cache` | Extracted embedded subtitles (optional volume). |
 
 The process runs as the fixed non-root user `lingarr` (uid/gid 1000). There is no
-`PUID`/`PGID` support (08 does not define it); use `--user`, or `--userns=keep-id` with rootless
-podman, so the mounted directories are writable.
+`PUID`/`PGID` support (08 does not define it); use `--userns=keep-id` with rootless podman so the
+mounted directories are writable. With rootful podman or docker, pass `--user <uid>:<gid>` of the
+owner of the config and media folders.
 
 ## Health
 
 `GET <BASE_PATH>/api/health` returns `200 {"status":"ok"}`. The image `HEALTHCHECK` calls it with
-`busybox wget` on the port of `LISTEN_ADDR` (it does not read the `ASPNETCORE_URLS` alias).
+`busybox wget` on the port of `LISTEN_ADDR`, else `ASPNETCORE_URLS`, else 9876.
 
 ## Upgrading
 

@@ -1,4 +1,5 @@
-# Example for podman-compose (also works with docker compose).
+# Example for podman-compose. With docker compose, drop `userns_mode: keep-id` and set
+# `user: "<uid>:<gid>"` of the owner of the config and media folders instead.
 #
 #   podman-compose -f dev/compose.example.yml up -d
 #
@@ -13,7 +14,7 @@ services:
     restart: unless-stopped
     # The image runs as uid/gid 1000. With rootless podman keep your own uid so the
     # bind mounts below are writable (subtitles are written beside the media files).
-    user: "1000:1000"
+    userns_mode: keep-id
     environment:
       TZ: Europe/Amsterdam
       # LISTEN_ADDR: 0.0.0.0:9876
@@ -38,7 +39,7 @@ services:
       # DB_PORT: "5432"
       # DB_DATABASE: lingarr
       # DB_USERNAME: lingarr
-      # DB_PASSWORD_FILE: /run/secrets/db_password # or DB_PASSWORD
+      # DB_PASSWORD: change-me # keep in sync with POSTGRES_PASSWORD below
     volumes:
       - ./config/lingarr:/app/config
       # Media paths must match what Radarr/Sonarr report (or use path mappings).

@@ -161,11 +161,13 @@ ENV VERSION=${VERSION}
 VOLUME /app/config
 EXPOSE 9876
 
-# GET <BASE_PATH>/api/health (08). The shell form expands LISTEN_ADDR's port and BASE_PATH at
-# check time. ASPNETCORE_URLS (the LISTEN_ADDR alias) is not consulted: set LISTEN_ADDR to
-# change the port. Podman only honours HEALTHCHECK with `--format docker` builds.
+# GET <BASE_PATH>/api/health (08). The shell form expands the port and BASE_PATH at check
+# time. The port comes from LISTEN_ADDR, else the ASPNETCORE_URLS alias (http://+:8080,
+# http://*:8080 and http://0.0.0.0:8080/ forms), else 9876. Podman only honours
+# HEALTHCHECK with `--format docker` builds.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD addr="${LISTEN_ADDR:-0.0.0.0:9876}"; base="${BASE_PATH:-}"; \
-        busybox wget -q -O /dev/null "http://127.0.0.1:${addr##*:}${base%/}/api/health"
+    CMD addr="${LISTEN_ADDR:-${ASPNETCORE_URLS:-0.0.0.0:9876}}"; port="${addr##*:}"; port="${port%/}"; \
+        base="${BASE_PATH:-}"; \
+        busybox wget -q -O /dev/null "http://127.0.0.1:${port}${base%/}/api/health"
 
 ENTRYPOINT ["tini", "--", "/app/lingarr"]

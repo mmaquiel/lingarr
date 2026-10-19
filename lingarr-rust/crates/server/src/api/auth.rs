@@ -67,7 +67,47 @@ fn session_cookie(state: &AppState, id: i32, username: &str, secure: bool) -> Co
         )
         .build()
 }
-async fn principal(state: &AppState, jar: &SignedCookieJar) -> Result<Option<(i32, String)>> {
+struct Principal {
+    id: i32,
+    username: String,
+    expires_at: i64,
+}
+impl Principal {
+    fn should_renew(&self, now: i64) -> bool {
+        // 02 Cookie: the signed expiry implies issuance seven days earlier;
+        // renew only after strictly more than half of that lifetime has passed.
+        self.expires_at < now + LIFETIME / 2
+    }
+}
+fn renew_cookie(
+    state: &AppState,
+    cookies: SignedCookieJar,
+    principal: Principal,
+    secure: bool,
+) -> SignedCookieJar {
+    if principal.should_renew(Utc::now().timestamp()) {
+        cookies.add(session_cookie(
+            state,
+            principal.id,
+            &principal.username,
+            secure,
+        ))
+    } else {
+        cookies
+    }
+}
+fn clear_cookie(state: &AppState, cookies: SignedCookieJar) -> SignedCookieJar {
+    cookies.remove(Cookie::build(COOKIE).path(cookie_path(state)).build())
+}
+fn reject_cookie(state: &AppState, cookies: SignedCookieJar, response: Response) -> Response {
+    // 09 Q45: a signed cookie without a valid, existing user is cleared on 401.
+    if cookies.get(COOKIE).is_some() {
+        (clear_cookie(state, cookies), response).into_response()
+    } else {
+        response
+    }
+}
+async fn principal(state: &AppState, jar: &SignedCookieJar) -> Result<Option<Principal>> {
     let Some(cookie) = jar.get(COOKIE) else {
         return Ok(None);
     };
@@ -80,7 +120,11 @@ async fn principal(state: &AppState, jar: &SignedCookieJar) -> Result<Option<(i3
     Ok(users::Entity::find_by_id(id)
         .one(state.db.as_ref())
         .await?
-        .map(|user| (user.id, user.username)))
+        .map(|user| Principal {
+            id: user.id,
+            username: user.username,
+            expires_at: expiry,
+        }))
 }
 fn unauthorized() -> Response {
     (
@@ -171,7 +215,7 @@ async fn check(
     }
     let cookies = jar(state, &headers);
     let mut cross_site = false;
-    if let Some((id, name)) = principal(state, &cookies)
+    if let Some(principal) = principal(state, &cookies)
         .await
         .map_err(IntoResponse::into_response)?
     {
@@ -181,7 +225,7 @@ async fn check(
         } else {
             // Logout's deletion must win over sliding renewal.
             return Ok((path != "/auth/logout")
-                .then(|| cookies.add(session_cookie(state, id, &name, secure(&headers, &uri)))));
+                .then(|| renew_cookie(state, cookies, principal, secure(&headers, &uri))));
         }
     }
     if let Some(provided) = headers.get("x-api-key") {
@@ -202,7 +246,7 @@ async fn check(
         )
             .into_response());
     }
-    Err(unauthorized())
+    Err(reject_cookie(state, cookies, unauthorized()))
 }
 fn is_unsafe(method: &Method) -> bool {
     !matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS)
@@ -385,20 +429,24 @@ async fn authenticated(
         return Ok(Json(response).into_response());
     }
     let cookies = jar(&state, &headers);
-    if let Some((id, name)) = principal(&state, &cookies).await? {
+    if let Some(principal) = principal(&state, &cookies).await? {
         response.authenticated = true;
         response.auth_type = Some("Cookie".into());
         return Ok((
-            cookies.add(session_cookie(&state, id, &name, secure(&headers, &uri))),
+            renew_cookie(&state, cookies, principal, secure(&headers, &uri)),
             Json(response),
         )
             .into_response());
     }
-    Ok((StatusCode::UNAUTHORIZED, Json(response)).into_response())
+    Ok(reject_cookie(
+        &state,
+        cookies,
+        (StatusCode::UNAUTHORIZED, Json(response)).into_response(),
+    ))
 }
 async fn logout(State(state): State<AppState>, headers: HeaderMap) -> impl IntoResponse {
     (
-        jar(&state, &headers).remove(Cookie::build(COOKIE).path(cookie_path(&state)).build()),
+        clear_cookie(&state, jar(&state, &headers)),
         message("Logged out successfully"),
     )
 }
@@ -488,4 +536,24 @@ async fn delete(State(state): State<AppState>, Path(id): Path<i32>) -> Result<im
         .exec(state.db.as_ref())
         .await?;
     Ok(message("User deleted successfully"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // 02 Cookie: exactly half the lifetime is not enough to trigger renewal.
+    #[test]
+    fn sliding_renewal_threshold() {
+        let issued_at = 1_700_000_000;
+        let principal = Principal {
+            id: 1,
+            username: "user".into(),
+            expires_at: issued_at + LIFETIME,
+        };
+        assert!(!principal.should_renew(issued_at));
+        assert!(!principal.should_renew(issued_at + LIFETIME / 2 - 1));
+        assert!(!principal.should_renew(issued_at + LIFETIME / 2));
+        assert!(principal.should_renew(issued_at + LIFETIME / 2 + 1));
+    }
 }

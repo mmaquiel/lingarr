@@ -11,7 +11,7 @@ Order of checks per request:
 4. Allow if the session cookie is valid **or** header `X-Api-Key` equals the stored API key (decrypted; non-empty).
 5. Else **401** `{message:"Authentication required", authenticated:false}`.
 
-Cookie `Lingarr.Auth`: HttpOnly, SameSite=Lax, secure policy “same as request”, 7 days sliding expiry, persistent. Login redirects must be 401 (never a 302).
+Cookie `Lingarr.Auth`: HttpOnly, SameSite=Lax, secure policy “same as request”, 7 days sliding expiry (renewed, like ASP.NET, only on a request made after more than half of the lifetime has passed), persistent; a cookie whose user no longer exists is rejected (09 Q45). Login redirects must be 401 (never a 302).
 
 Note: webhook endpoints are protected like everything else (Radarr/Sonarr must be configured with the API key header if auth is on).
 

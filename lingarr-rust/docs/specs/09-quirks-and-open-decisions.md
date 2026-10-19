@@ -50,6 +50,7 @@ Each item is behaviour of the current system. Mark every one as **PRESERVE** (ne
 | Q42 | `POST /api/translate/file` accepts `subtitleFormat` but ignores it. | harmless; keep accepting it. |
 | Q43 | The .NET culture data accepts only ISO 639-2/**T** 3-letter codes (`deu`, `fra`, `zho`), so bibliographic codes common in subtitle file names and MKV track tags (`ger`, `fre`, `dut`, `chi`, `cze`, `gre`, …) are probably rejected: such sidecars get no language and such embedded tracks are skipped (not verified against a real file). | FIX: accept them via CLDR alias data (decision 4); normalised to the 2-letter code (`ger` → `de`). |
 | Q44 | ASP.NET binds JSON and query names case-insensitively (`USERNAME`, `pagesize` both work). The only clients are the SPA and Radarr/Sonarr webhooks, which send camelCase. | FIX: accept camelCase plus PascalCase aliases only; other spellings are unknown fields. |
+| Q45 | A signed session cookie stays valid after its user is deleted: ASP.NET only checks the ticket's signature and expiry, so a deleted user keeps access until the cookie expires (C2 replay, `01` steps 29–31). | FIX: every cookie-authenticated request checks that the user still exists; otherwise 401 and the cookie is cleared. |
 
 ## Decision log
 
@@ -75,7 +76,7 @@ Status as of 2026-10-19. **Decided** items are binding for implementers; **Open*
 | 16 | Gate 0: frozen interfaces | Decided | User approved (2026-10-19) `types`, `core` and the `db` API as merged, including: setting writes return the changed keys and reactions run only for real changes (Q34); callers choose job ids and persist the request first (Q30); Postgres database/username/password have no defaults (08); request names camelCase plus PascalCase aliases (Q44). Later changes go through the orchestrator (10 §8). |
 | 17 | Gate 1: language data | Decided | User accepted the W1-languages parity report (2026-10-19): ICU4X/CLDR data as is, language picker of 164 entries (modern/moderate coverage, language-only, plus the allow-list) instead of the original 393; codes outside the picker stay valid for matching. |
 
-### Resolution of the quirks (Q1–Q43)
+### Resolution of the quirks (Q1–Q45)
 
 Unless listed here, each quirk takes the **Suggested** column of the table above. Where that column left a choice open:
 
@@ -97,5 +98,6 @@ Unless listed here, each quirk takes the **Suggested** column of the table above
 | Q23 | Encrypt env-var secrets on write. |
 | Q37 | Allow `remove_language_tag` only when exactly one target language is configured (reject the setting write with 400 otherwise, and show the reason in the SPA). |
 | Q44 | Request names: camelCase, plus PascalCase aliases; no general case-insensitive matching (orchestrator decision during F1 review). |
+| Q45 | FIX as suggested (orchestrator decision on the C2 replay). |
 
 Anything deliberately postponed is marked in code as `TODO(Qnn)` so it can be found and traced back to this table.

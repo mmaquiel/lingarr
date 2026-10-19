@@ -23,13 +23,14 @@ impl ActiveTranslations {
     /// `GET /api/translationRequest/active`; a failure keeps the previous list.
     pub async fn load(&self) {
         if let Ok(items) = api::translations::active().await {
-            self.items.set(items);
+            self.items.try_set(items);
         }
     }
 
-    /// Replaces the list (an `ActiveTranslations` event).
+    /// Replaces the list (an `ActiveTranslations` event or a page action refresh).
+    /// A late response after app disposal is ignored.
     pub fn set(&self, items: Vec<ActiveTranslation>) {
-        self.items.set(items);
+        self.items.try_set(items);
     }
 
     /// The list. Tracked.

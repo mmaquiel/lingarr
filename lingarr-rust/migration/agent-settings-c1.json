@@ -26,6 +26,9 @@
       "Bash(curl:*)",
       "Bash(pkill -f Lingarr.Server:*)",
       "Bash(bash -n:*)",
+      "Bash(sh -n:*)",
+      "Bash(/bin/sh -n:*)",
+      "Bash(shellcheck:*)",
       "Bash(git rm:*)",
       "Bash(git mv:*)"
     ],

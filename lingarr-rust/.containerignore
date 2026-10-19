@@ -1,0 +1,11 @@
+.git
+.gitignore
+.gitattributes
+.github
+
+target/
+crates/web/dist/
+migration/
+tests/contract/fixtures/
+
+.DS_Store

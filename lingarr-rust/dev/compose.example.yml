@@ -1,0 +1,69 @@
+# Example for podman-compose. With docker compose, drop `userns_mode` and set
+# `user: "<uid>:<gid>"` of the owner of the config and media folders instead.
+#
+#   podman-compose -f dev/compose.example.yml up -d
+#
+# SQLite is the default. For PostgreSQL, uncomment the `postgres` service, the
+# DB_* variables and `depends_on` below (DB_DATABASE, DB_USERNAME and DB_PASSWORD
+# have no defaults, 08).
+
+services:
+  lingarr:
+    image: localhost/lingarr:dev # build it first, see docs/container.md
+    container_name: lingarr
+    restart: unless-stopped
+    # The image runs as uid/gid 1000. With rootless podman, map your own user to it so the
+    # bind mounts below are writable (subtitles are written beside the media files).
+    userns_mode: "keep-id:uid=1000,gid=1000"
+    environment:
+      TZ: Europe/Amsterdam
+      # LISTEN_ADDR: 0.0.0.0:9876
+      # BASE_PATH: /lingarr
+      # MAX_CONCURRENT_JOBS: "1"
+      DB_CONNECTION: sqlite
+      # SQLITE_DB_PATH: local.db # relative -> /app/config/local.db
+      # ENCRYPTION_KEYS: /app/config/keys # keep it stable across restarts
+      # SubtitleCache__RootPath: /app/subtitle-cache
+      # Optional setting overrides (each also accepts <NAME>_FILE for secrets):
+      # RADARR_URL: http://radarr:7878
+      # RADARR_API_KEY_FILE: /run/secrets/radarr_api_key
+      # SONARR_URL: http://sonarr:8989
+      # SONARR_API_KEY_FILE: /run/secrets/sonarr_api_key
+      # SOURCE_LANGUAGES: '[{"name":"English","code":"en"}]'
+      # TARGET_LANGUAGES: '[{"name":"Dutch","code":"nl"}]'
+      # SERVICE_TYPE: openai
+      # AUTH_ENABLED: "true"
+      # --- PostgreSQL instead of SQLite ---
+      # DB_CONNECTION: postgres
+      # DB_HOST: postgres
+      # DB_PORT: "5432"
+      # DB_DATABASE: lingarr
+      # DB_USERNAME: lingarr
+      # DB_PASSWORD: change-me # keep in sync with POSTGRES_PASSWORD below
+    volumes:
+      - ./config/lingarr:/app/config
+      # Media paths must match what Radarr/Sonarr report (or use path mappings).
+      - /path/to/movies:/movies
+      - /path/to/tv:/tv
+    ports:
+      - "9876:9876"
+    # depends_on:
+    #   postgres:
+    #     condition: service_healthy
+
+  # postgres:
+  #   image: docker.io/library/postgres:17
+  #   container_name: lingarr-postgres
+  #   restart: unless-stopped
+  #   environment:
+  #     TZ: Europe/Amsterdam
+  #     POSTGRES_DB: lingarr
+  #     POSTGRES_USER: lingarr
+  #     POSTGRES_PASSWORD: change-me # keep in sync with DB_PASSWORD above
+  #   volumes:
+  #     - ./config/postgres:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U lingarr -d lingarr"]
+  #     interval: 5s
+  #     timeout: 5s
+  #     retries: 10

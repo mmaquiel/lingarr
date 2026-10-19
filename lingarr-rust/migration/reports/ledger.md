@@ -59,5 +59,6 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 52 | c2-replay | fix | codex | wW | done, merged; replay then found 3 message-text differences, fixed by the orchestrator |
 | 53 | w2-pipeline | review | claude | wX | changes-required (content run dropped mid-flight, engine-dependent search, 1 nit) |
 | 54 | w2-web-settings | review | claude | wY | changes-required (1 blocking: per-keystroke saves; 2 should-fix; 2 nits) |
-| 55 | w2-pipeline | fix | codex (heavy) | wX | running |
+| 55 | w2-pipeline | fix | codex (heavy) | wX | done, merged |
 | 56 | w2-web-settings | fix | claude (light: Sonnet 5.5) | wY | running |
+| 57 | w2-automation | impl | codex (heavy) | — | running |

@@ -43,10 +43,13 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 37 | w2-media | impl | codex | wS | done |
 | 38 | w2-web-media | impl | claude | wT | done (planned Codex; swapped for the even split) |
 | 39 | w2-web-translations | impl | claude | wV | done (planned Codex; swapped for the even split) |
-| 40 | c2-replay | impl | codex | wW | running |
+| 40 | c2-replay | impl | codex | wW | done: 27 pass, 3 allowed, 96 pending (W2), 52 fail (cookie renewal; deleted-user cookie → Q45) |
 | 41 | w2-media | review | claude | wS | changes-required (extraction timeout, prune on dangling symlink, 1 nit) |
 | 42 | w2-media | fix | codex | wS | done, merged |
-| 43 | w2-web-translations | review | codex | wV | running |
+| 43 | w2-web-translations | review | codex | wV | changes-required (1 blocking, 2 should-fix) |
 | 44 | w2-pipeline | impl | codex | — | running (planned Claude; Claude 5h quota at 64 %) |
 | 45 | w2-web-media | review | codex | wT | running |
 | 46 | w2-web-settings | impl | codex | — | running (planned Claude; Claude quota reserved for orchestration) |
+| 47 | c2-replay | impl (follow-up) | codex | wW | add Q45 allow-list entry, rerun |
+| 48 | w1-cookie | impl | codex | — | running (C2 finding: renewal at half lifetime) |
+| 49 | w2-web-translations | fix | codex | wV | running (blocking: continuations after disposal; 2 should-fix) |

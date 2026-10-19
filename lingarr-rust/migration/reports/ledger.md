@@ -63,4 +63,6 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 56 | w2-web-settings | fix | claude (light: Sonnet 5.5) | wY | done, merged (all web pages done) |
 | 57 | w2-automation | impl | codex (heavy) | w0 | done |
 | 58 | w3-container | impl | claude (light: Sonnet 5.5) | w11 | files written; Bash denied, so the orchestrator committed, pinned trunk checksums, fixed binary name; podman VM raised to 6 GB (user OK) |
-| 59 | w2-automation | review | claude (heavy: Opus 5.5) | w0 | running |
+| 59 | w2-automation | review | claude (heavy: Opus 5.5) | w0 | changes-required (1 blocking: recurring registration aborts on first failure; 1 should-fix; 3 nits) |
+| 60 | w3-container | review | opencode (light: deepseek-v4.1-flash-free) | w11 | running (first OpenCode agent) |
+| 61 | w2-automation | fix | codex (light: GPT-6 Luna) | w0 | running |

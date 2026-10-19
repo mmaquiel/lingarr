@@ -148,7 +148,7 @@ impl TranslationRequestService {
         let _guard = self.inner.gate.lock().await;
         self.create_locked(input).await
     }
-    async fn create_locked(&self, input: FileTranslationRequest) -> Result<i32> {
+    pub(crate) async fn create_locked(&self, input: FileTranslationRequest) -> Result<i32> {
         let title = self.title(input.media_id, input.media_type).await?;
         if let Some(row) = requests::Entity::find()
             .filter(requests::Column::SubtitleToTranslate.eq(&input.subtitle_path))

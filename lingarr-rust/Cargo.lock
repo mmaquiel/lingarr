@@ -2726,6 +2726,7 @@ dependencies = [
  "futures",
  "lingarr-core",
  "lingarr-db",
+ "lingarr-integrations",
  "lingarr-jobs",
  "lingarr-languages",
  "lingarr-media",

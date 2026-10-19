@@ -74,4 +74,5 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 67 | w3-docs | impl | opencode (light: deepseek-v4.1-flash-free) | w13 | running, one spec per commit |
 | 68 | w3-docs | impl | opencode (medium: deepseek-v4.1-flash, Go) | w13 | done (user re-logged in); orchestrator spot-checked upgrade note, decided Q47/Q48, merged |
 | 69 | w3-container | fix | opencode (light: deepseek-v4.1-flash-free) | w11 | done; orchestrator corrected keep-id to keep-id:uid=1000,gid=1000 (tested), merged, CI pass |
-| 70 | w2-api | review | codex (heavy: GPT-6.1-Sol) | w12 | running (Codex quota reset early) |
+| 70 | w2-api | review | codex (heavy: GPT-6.1-Sol) | w12 | changes-required (2 blocking, 4 should-fix; all in replay strictness) |
+| 71 | w2-api | fix | codex (light: GPT-6 Luna) | w12 | running (w2-api-fix2) |

@@ -1,0 +1,166 @@
+# syntax=docker/dockerfile:1
+#
+# Lingarr (Rust) multi-arch image (linux/amd64, linux/arm64). See docs/container.md.
+#
+#   podman build -t lingarr:dev .
+#   podman build --platform linux/amd64,linux/arm64 --manifest lingarr:dev .
+#
+# Both build stages always run on the build host ($BUILDPLATFORM). Only the server binary
+# depends on the target; it is cross-compiled with the Debian cross gcc as linker (and as C
+# compiler for bundled C code such as SQLite). That is the simplest option that needs no extra
+# tool: the rust image is Debian bookworm, so cross gcc comes from apt, and the glibc of the
+# build (bookworm) matches the runtime image (bookworm-slim). The WASM bundle is
+# platform-independent and is built once.
+
+ARG RUST_VERSION=1.94.0
+ARG DEBIAN_RELEASE=bookworm
+
+# ---------------------------------------------------------------------------------------------
+# Web: Leptos CSR bundle built by Trunk (wasm32, identical for every target platform)
+# ---------------------------------------------------------------------------------------------
+FROM --platform=$BUILDPLATFORM docker.io/library/rust:${RUST_VERSION}-${DEBIAN_RELEASE} AS web
+
+ARG RUST_VERSION
+ARG BUILDARCH
+# Pinned Trunk release. The build fails closed unless the matching checksum is set (see the
+# "trunk-checksums" note in docs/container.md for how to obtain it).
+ARG TRUNK_VERSION=0.21.14
+ARG TRUNK_SHA256_AMD64=f2b4680cd239693a646a2795e4633c625328d7b2a044fbe749fa3a2fe9e7036b
+ARG TRUNK_SHA256_ARM64=b1d8e60e454f7fc182d9a4d95d1506ffbae947d8ba90f8f6f02da93b60f980f9
+
+# Use the toolchain baked into the image (rust-toolchain.toml would make rustup fetch
+# components such as clippy and rust-analyzer that a build does not need).
+ENV RUSTUP_TOOLCHAIN=${RUST_VERSION} \
+    CARGO_TERM_COLOR=never
+RUN rustup target add wasm32-unknown-unknown
+
+RUN set -eux; \
+    case "$BUILDARCH" in \
+        amd64) triple=x86_64-unknown-linux-gnu; sha="$TRUNK_SHA256_AMD64" ;; \
+        arm64) triple=aarch64-unknown-linux-gnu; sha="$TRUNK_SHA256_ARM64" ;; \
+        *) echo "unsupported build architecture: $BUILDARCH" >&2; exit 1 ;; \
+    esac; \
+    [ -n "$sha" ] || { echo "set --build-arg TRUNK_SHA256_AMD64/ARM64 to the sha256 of trunk-${triple}.tar.gz ${TRUNK_VERSION}" >&2; exit 1; }; \
+    curl -fsSL -o /tmp/trunk.tar.gz \
+        "https://github.com/trunk-rs/trunk/releases/download/v${TRUNK_VERSION}/trunk-${triple}.tar.gz"; \
+    echo "${sha}  /tmp/trunk.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/trunk.tar.gz -C /usr/local/bin trunk; \
+    rm /tmp/trunk.tar.gz; \
+    trunk --version
+
+WORKDIR /build
+COPY . .
+
+# Cache mounts keep the crate registry and the build directory between builds, so only changed
+# crates are recompiled. Trunk's own tool downloads (wasm-bindgen, wasm-opt, tailwind) are
+# cached too. Nothing in the target mount survives into the image, hence the copy to /out.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/root/.cache/trunk \
+    --mount=type=cache,target=/build/target,id=lingarr-web-target \
+    set -eux; \
+    cd crates/web; \
+    env -u NO_COLOR trunk build --release; \
+    mkdir -p /out; \
+    cp -r dist /out/web
+
+# ---------------------------------------------------------------------------------------------
+# Server: native binary, cross-compiled for $TARGETPLATFORM
+# ---------------------------------------------------------------------------------------------
+FROM --platform=$BUILDPLATFORM docker.io/library/rust:${RUST_VERSION}-${DEBIAN_RELEASE} AS server
+
+ARG RUST_VERSION
+ARG BUILDARCH
+ARG TARGETARCH
+
+ENV RUSTUP_TOOLCHAIN=${RUST_VERSION} \
+    CARGO_TERM_COLOR=never
+
+# Map the OCI architecture to the Rust target, the Debian cross toolchain and cargo's
+# per-target environment variable names. Native builds use the image's gcc; cross builds add
+# the cross gcc and cross libc headers. cmake is for aws-lc-sys (rustls) if it is in the graph.
+RUN set -eux; \
+    case "$TARGETARCH" in \
+        amd64) triple=x86_64-unknown-linux-gnu; gcc_pkg=gcc-x86-64-linux-gnu; libc_pkg=libc6-dev-amd64-cross; cc=x86_64-linux-gnu-gcc ;; \
+        arm64) triple=aarch64-unknown-linux-gnu; gcc_pkg=gcc-aarch64-linux-gnu; libc_pkg=libc6-dev-arm64-cross; cc=aarch64-linux-gnu-gcc ;; \
+        *) echo "unsupported target architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends cmake; \
+    if [ "$BUILDARCH" != "$TARGETARCH" ]; then \
+        apt-get install -y --no-install-recommends "$gcc_pkg" "$libc_pkg"; \
+        printf '%s\n' "$cc" > /etc/lingarr-cc; \
+    else \
+        printf '%s\n' gcc > /etc/lingarr-cc; \
+    fi; \
+    rm -rf /var/lib/apt/lists/*; \
+    printf '%s\n' "$triple" > /etc/lingarr-triple; \
+    rustup target add "$triple"
+
+WORKDIR /build
+COPY . .
+
+# The version is read at runtime from VERSION (08); the build only needs the binary.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/build/target,id=lingarr-server-target \
+    set -eux; \
+    triple="$(cat /etc/lingarr-triple)"; \
+    cc="$(cat /etc/lingarr-cc)"; \
+    upper="$(echo "$triple" | tr 'a-z-' 'A-Z_')"; \
+    lower="$(echo "$triple" | tr '-' '_')"; \
+    export "CARGO_TARGET_${upper}_LINKER=$cc" "CC_${lower}=$cc"; \
+    cargo build --release --locked -p lingarr-server --target "$triple"; \
+    mkdir -p /out; \
+    cp "target/${triple}/release/lingarr" /out/lingarr
+
+# ---------------------------------------------------------------------------------------------
+# Runtime
+# ---------------------------------------------------------------------------------------------
+FROM docker.io/library/debian:${DEBIAN_RELEASE}-slim
+
+ARG VERSION=0.0.0-dev
+ARG REVISION=unknown
+ARG CREATED=unknown
+
+LABEL org.opencontainers.image.title="Lingarr" \
+      org.opencontainers.image.description="Subtitle translation for Radarr/Sonarr libraries" \
+      org.opencontainers.image.url="https://github.com/lingarr-translate/lingarr" \
+      org.opencontainers.image.source="https://github.com/lingarr-translate/lingarr" \
+      org.opencontainers.image.licenses="GPL-3.0-only" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.created="${CREATED}"
+
+# ffmpeg provides ffprobe; busybox provides the wget applet used by the healthcheck (curl is
+# not installed); tini is PID 1 so signals and zombie ffmpeg processes are handled.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg ca-certificates tini busybox \
+    && rm -rf /var/lib/apt/lists/*
+
+# 08 defines no PUID/PGID, so the user is fixed (uid/gid 1000). Run with `--user` (or
+# `--userns=keep-id` with rootless podman) to match the owner of the mounted directories.
+RUN groupadd --gid 1000 lingarr \
+    && useradd --uid 1000 --gid 1000 --no-create-home --home-dir /app --shell /usr/sbin/nologin lingarr \
+    && mkdir -p /app/config /app/subtitle-cache \
+    && chown -R lingarr:lingarr /app
+
+COPY --from=server /out/lingarr /app/lingarr
+COPY --from=web /out/web /app/web
+
+WORKDIR /app
+USER lingarr:lingarr
+
+# Only values the binary does not already default to (08): LISTEN_ADDR, WEB_ROOT,
+# SQLITE_DB_PATH, ENCRYPTION_KEYS and SubtitleCache__RootPath default to the paths above.
+ENV VERSION=${VERSION}
+
+VOLUME /app/config
+EXPOSE 9876
+
+# GET <BASE_PATH>/api/health (08). The shell form expands LISTEN_ADDR's port and BASE_PATH at
+# check time. ASPNETCORE_URLS (the LISTEN_ADDR alias) is not consulted: set LISTEN_ADDR to
+# change the port. Podman only honours HEALTHCHECK with `--format docker` builds.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD addr="${LISTEN_ADDR:-0.0.0.0:9876}"; base="${BASE_PATH:-}"; \
+        busybox wget -q -O /dev/null "http://127.0.0.1:${addr##*:}${base%/}/api/health"
+
+ENTRYPOINT ["tini", "--", "/app/lingarr"]

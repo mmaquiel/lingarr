@@ -3,13 +3,16 @@ set -euo pipefail
 
 usage() {
     cat <<'EOF'
-Usage: ./ci.sh [--keep-going] [--quick -p PACKAGE [-p PACKAGE ...]] [--contract]
+Usage: ./ci.sh [--keep-going] [--quick -p PACKAGE [-p PACKAGE ...]] [--contract] [--container]
 
 Full runs check formatting, native and WASM Clippy, native tests, unused
 dependencies, dependency policy, and the release web build (when present).
 --quick       Run only formatting, Clippy, and tests for the selected packages.
               lingarr-web uses WASM Clippy and has no native tests.
 --contract    Run the opt-in real-server contract replay (alone, or after --quick).
+--container   Run the opt-in podman build (host platform) and smoke run: wait for
+              /api/health, check GET / serves the SPA with the injected base href.
+              TRUNK_SHA256_AMD64 / TRUNK_SHA256_ARM64 override the pinned checksums.
 --keep-going  Run all applicable steps even after a failure.
 -p PACKAGE    Select a package for --quick; may be repeated.
 -h, --help    Show this help.
@@ -22,6 +25,7 @@ EOF
 
 quick=false
 contract=false
+container=false
 keep_going=false
 packages=()
 native_packages=()
@@ -30,6 +34,7 @@ while (($#)); do
     case "$1" in
         --quick) quick=true; shift ;;
         --contract) contract=true; shift ;;
+        --container) container=true; shift ;;
         --keep-going) keep_going=true; shift ;;
         -p)
             if (($# < 2)) || [[ -z "$2" || "$2" == -* ]]; then
@@ -96,6 +101,36 @@ build_web() {
     (cd crates/web && env -u NO_COLOR trunk build --release)
 }
 
+container_smoke() {
+    local image=localhost/lingarr:ci name=lingarr-ci-smoke port=19876 base=/lingarr
+    local url="http://127.0.0.1:$port" i status=1 page
+    local build_args=()
+    [[ -n "${TRUNK_SHA256_AMD64-}" ]] && build_args+=(--build-arg "TRUNK_SHA256_AMD64=$TRUNK_SHA256_AMD64")
+    [[ -n "${TRUNK_SHA256_ARM64-}" ]] && build_args+=(--build-arg "TRUNK_SHA256_ARM64=$TRUNK_SHA256_ARM64")
+    podman build --format docker ${build_args[@]+"${build_args[@]}"} -t "$image" . || return
+    podman rm -f "$name" >/dev/null 2>&1 || true
+    podman run -d --name "$name" -p "127.0.0.1:$port:9876" -e "BASE_PATH=$base" "$image" >/dev/null || return
+    for ((i = 0; i < 60; i++)); do
+        if curl -fsS "$url$base/api/health" >/dev/null 2>&1; then
+            status=0
+            break
+        fi
+        sleep 1
+    done
+    if ((status == 0)); then
+        page=$(curl -fsS "$url$base/") || status=1
+        if ((status == 0)) && [[ "$page" != *"<base href=\"$base/\""* ]]; then
+            printf 'FAIL: GET %s/ did not contain <base href="%s/">.\n' "$base" "$base" >&2
+            status=1
+        fi
+    else
+        printf 'FAIL: %s/api/health did not answer within 60 s.\n' "$base" >&2
+    fi
+    ((status == 0)) || podman logs "$name" >&2 || true
+    podman rm -f "$name" >/dev/null 2>&1 || true
+    return "$status"
+}
+
 if [[ "$quick" == true ]]; then
     run_step 'Formatting (selected packages)' cargo fmt "${packages[@]}" --check
     if ((${#native_packages[@]})); then
@@ -107,7 +142,7 @@ if [[ "$quick" == true ]]; then
     if ((${#native_packages[@]})); then
         run_step 'Tests (selected native packages)' cargo test "${native_packages[@]}"
     fi
-elif [[ "$contract" == false ]]; then
+elif [[ "$contract" == false && "$container" == false ]]; then
     run_step 'Formatting (workspace)' cargo fmt --all --check
     run_step 'Clippy (native workspace)' cargo clippy --workspace --all-targets --exclude lingarr-web -- -D warnings
     run_step 'Clippy (WASM web)' cargo clippy -p lingarr-web --target wasm32-unknown-unknown -- -D warnings
@@ -124,6 +159,10 @@ fi
 
 if [[ "$contract" == true ]]; then
     run_step 'Contract replay (real Rust server)' cargo test -p lingarr-contract --test replay -- --ignored --nocapture
+fi
+
+if [[ "$container" == true ]]; then
+    run_step 'Container build and smoke run (host platform)' container_smoke
 fi
 
 summary

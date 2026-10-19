@@ -1,4 +1,4 @@
-# Example for podman-compose. With docker compose, drop `userns_mode: keep-id` and set
+# Example for podman-compose. With docker compose, drop `userns_mode` and set
 # `user: "<uid>:<gid>"` of the owner of the config and media folders instead.
 #
 #   podman-compose -f dev/compose.example.yml up -d
@@ -12,9 +12,9 @@ services:
     image: localhost/lingarr:dev # build it first, see docs/container.md
     container_name: lingarr
     restart: unless-stopped
-    # The image runs as uid/gid 1000. With rootless podman keep your own uid so the
+    # The image runs as uid/gid 1000. With rootless podman, map your own user to it so the
     # bind mounts below are writable (subtitles are written beside the media files).
-    userns_mode: keep-id
+    userns_mode: "keep-id:uid=1000,gid=1000"
     environment:
       TZ: Europe/Amsterdam
       # LISTEN_ADDR: 0.0.0.0:9876

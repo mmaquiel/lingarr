@@ -41,7 +41,7 @@ Notes:
 ## Run
 
 ```sh
-podman run -d --name lingarr --userns=keep-id \
+podman run -d --name lingarr --userns=keep-id:uid=1000,gid=1000 \
   -p 9876:9876 -e TZ=Europe/Amsterdam \
   -v ./config:/app/config -v /path/to/movies:/movies -v /path/to/tv:/tv \
   localhost/lingarr:dev
@@ -60,7 +60,8 @@ has an optional PostgreSQL service. Environment variables are listed in
 | `/app/subtitle-cache` | Extracted embedded subtitles (optional volume). |
 
 The process runs as the fixed non-root user `lingarr` (uid/gid 1000). There is no
-`PUID`/`PGID` support (08 does not define it); use `--userns=keep-id` with rootless podman so the
+`PUID`/`PGID` support (08 does not define it); use `--userns=keep-id:uid=1000,gid=1000` with rootless podman (4.3+; it maps your user to the
+image's uid 1000, plain `keep-id` would not) so the
 mounted directories are writable. With rootful podman or docker, pass `--user <uid>:<gid>` of the
 owner of the config and media folders.
 

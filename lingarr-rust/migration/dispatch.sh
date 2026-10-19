@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Orchestrator helper: start an implementer or reviewer agent for a task, in its own Herdr workspace.
-# Usage: [TIER=light|medium|heavy] migration/dispatch.sh <task-id> <codex|claude|opencode> <impl|review|fix> [claude-settings-file]
+# Usage: [TIER=light|medium|heavy] [MCP=e2e-mcp.json] migration/dispatch.sh <task-id> <codex|claude|opencode> <impl|review|fix> [claude-settings-file]
 # TIER (user decisions 2026-10-19): light (default) = GPT-6 Luna / Sonnet 5.5 / OpenCode deepseek-v4.1-flash-free (200k ctx);
 # medium = OpenCode opencode-go/deepseek-v4.1-flash (1M ctx), Codex/Claude as light; heavy (complex tasks only) = GPT-6.1-Sol / Opus 5.5.
 # OpenCode permissions come from migration/opencode-agent.jsonc, copied into <worktree>/lingarr-rust/.opencode/ (untracked).
@@ -59,8 +59,11 @@ case "$kind" in
       -c "projects.\"$wt/lingarr-rust\".trust_level=\"trusted\"" \
       --add-dir "$REPO/.git" --add-dir "$HOME/.cargo" >/dev/null ;;
   claude)
+    # MCP=<file under migration/>: only that MCP config (W3-e2e's sandboxed browser); otherwise none.
+    mcp=(--strict-mcp-config)
+    [ -n "${MCP:-}" ] && mcp+=(--mcp-config "$REPO/lingarr-rust/migration/$MCP")
     herdr agent start "$name" --kind claude --pane "$pane" --timeout 90000 -- \
-      "${claude_model[@]}" --permission-mode dontAsk \
+      "${claude_model[@]}" "${mcp[@]}" --permission-mode dontAsk \
       --add-dir "$REPO/.git" \
       --settings "$REPO/lingarr-rust/migration/$settings" >/dev/null ;;
   opencode)

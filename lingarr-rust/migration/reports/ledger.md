@@ -48,8 +48,9 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 42 | w2-media | fix | codex | wS | done, merged |
 | 43 | w2-web-translations | review | codex | wV | changes-required (1 blocking, 2 should-fix) |
 | 44 | w2-pipeline | impl | codex | — | running (planned Claude; Claude 5h quota at 64 %) |
-| 45 | w2-web-media | review | codex | wT | running |
+| 45 | w2-web-media | review | codex | wT | changes-required (3 should-fix) |
 | 46 | w2-web-settings | impl | codex | — | running (planned Claude; Claude quota reserved for orchestration) |
 | 47 | c2-replay | impl (follow-up) | codex | wW | add Q45 allow-list entry, rerun |
 | 48 | w1-cookie | impl | codex | — | running (C2 finding: renewal at half lifetime) |
 | 49 | w2-web-translations | fix | codex | wV | running (blocking: continuations after disposal; 2 should-fix) |
+| 50 | w2-web-media | fix | codex | wT | running |

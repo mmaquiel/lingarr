@@ -77,4 +77,4 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 70 | w2-api | review | codex (heavy: GPT-6.1-Sol) | w12 | changes-required (2 blocking, 4 should-fix; all in replay strictness) |
 | 71 | w2-api | fix | codex (light: GPT-6 Luna) | w12 | done; merged (replay 0 failed/0 pending; one full-CI flake in integrations log capture, passed on rerun → w3-todo-sweep) |
 | 72 | w3-todo-sweep | impl | codex (light: GPT-6 Luna) | w14 | done: Q18/Q21 kept (deferred), web notes updated, log capture made deterministic (20/20 under load); orchestrator-reviewed, merged, CI pass |
-| 73 | w3-e2e | impl | claude (heavy: Opus 5.5) | w15 | running against localhost/lingarr:ci + offline mocks (e2e_env); sandboxed headless Chrome, localhost only |
+| 73 | w3-e2e | impl | claude (heavy: Opus 5.5) | w15 | partial: report + 10 screenshots committed (48c8776); flows 1–5 PASS, flow 6 incomplete, minor findings only. Claude quota reached at 11:56 Stockholm; auto-resume at 13:50, user choice pending: wait or replace with Codex. Takeover checks: clean rust-migration, e2e container healthy, all three mocks HTTP 200, full CI PASS |

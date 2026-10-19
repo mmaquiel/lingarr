@@ -1,6 +1,6 @@
 # w3-e2e: browser smoke report
 
-**Status:** continuation blocked by the configured MCP approval policy; report reconciliation in progress. Inherited flows 1–5 passed for the actions described below (Resume was not exercised); flow 6 remains partial. No new browser checks have completed.
+**Status:** continuation paused at the user's request for MCP approval configuration correction; browser task remains incomplete. Inherited flows 1–5 passed for the actions described below (Resume was not exercised); flow 6 remains partial. No new browser checks have completed.
 
 ## Evidence provenance and continuation blocker
 
@@ -9,6 +9,7 @@
 - The configured `chrome-devtools` MCP accepted `list_pages`, returning only page 1 at `about:blank`. `new_page` for `http://127.0.0.1:19877/` and then `navigate_page` of page 1 to that same URL both returned the tool error **`MCP tool call requires approval, but approval policy is never`**. Neither navigation executed. This is a tool permission blocker, not an application failure.
 - No replacement login, application requests, console/network inspection, screenshots, or setting changes were possible. No alternate browser, browser-control mechanism, direct HTTP smoke checks, or permission bypass was used. The disposable credentials remain untracked.
 - Orchestrator-provided validation: full CI **PASS**; contract replay **94 passed / 84 allowed / 0 pending / 0 failed**. These results are reported from the handoff, not rerun here. No rebuild was performed.
+- At 10:03 UTC the replacement recorded the blocker. The user subsequently confirmed that per-tool approval defaults need scoped configuration and requested a stop before resuming the same session. This is a progress report, not completion of W3-e2e.
 
 ## Environment
 - Image `localhost/lingarr:ci (rust-migration fac0557+)`, app at http://127.0.0.1:19877/ (fresh SQLite, no `BASE_PATH`), version endpoint `0.0.0-dev` (`isDevelopment: true`).
@@ -23,9 +24,9 @@
 - Console: only the expected 401s (the guard check after logout and the wrong-password login), a Chrome `integrity`/preload warning and a "password field not in a form" verbose note.
 - Evidence: `01-onboarding-step1.png`, `02-dashboard-after-onboarding.png`.
 
-## Flow 2 – Settings: PASS with one minor defect (S1, S2, S2a, G4, G7)
+## Flow 2 – Settings: inherited PASS with an intermittent observation pending re-check (S1, S2, S2a, G4, G7)
 - Integrations: entered the Radarr/Sonarr URLs and keys. The trailing `/` typed in the Radarr URL was removed after the save (G7). "Saved" notifications appeared; the key fields are `type=password` (masked, with a show/hide button). The webhook card shows `http://127.0.0.1:19877/api/webhook/radarr|sonarr` and the `X-Api-Key` note because auth is on (S1, Q36). There is no "test connection" button; the per-integration status line ("Connected") comes from `*_settings_completed`.
-- **Defect (minor, intermittent), S1/G4:** on the first configuration both status lines stayed "Complete the URL and API key to connect" for more than 10 s, although the server stored `radarr_settings_completed="true"` and `sonarr_settings_completed="true"` (checked with `POST /api/setting/multiple/get`). The server log shows both reactions at 09:40:33 ("Integration settings completed; scheduling sync"), and `publish()` runs on that path (`crates/server/src/api/settings.rs:213-214`). Both statuses flipped only at 09:41:17, when a later setting change produced another event on the stream. A second attempt (setting `radarr_settings_completed=false`, reloading, then changing the API key in the UI) flipped live as expected, so I could not reproduce it. My own `EventSource` opened from the page received `SettingUpdate` events promptly. The client handler simply stores the value (`crates/web/src/state/settings.rs:97`, `main_layout.rs:18`). Best guess: the tab's `/api/events` stream delivered (or flushed) the events late, so check frame flushing/buffering in `crates/server/src/api/events.rs` (I didn't get to inspect the response headers). The workaround is a reload.
+- **Inherited intermittent observation, S1/G4:** on the first configuration both status lines stayed "Complete the URL and API key to connect" for more than 10 s, although the server stored `radarr_settings_completed="true"` and `sonarr_settings_completed="true"` (checked with `POST /api/setting/multiple/get`). The original implementer recorded both reactions at 09:40:33 ("Integration settings completed; scheduling sync") and statuses flipping at 09:41:17 after another setting change. A second attempt (setting `radarr_settings_completed=false`, reloading, then changing the API key in the UI) flipped live as expected. A diagnostic `EventSource` received `SettingUpdate` promptly. Expected: 01 G4 applies received setting events to local state; 03 requires derived settings to be emitted. This discrepancy needs reproduction with the app stream and network evidence before assigning a cause. The original buffering/delivery hypothesis was unverified; response headers were not inspected. Candidate investigation paths from the inherited report are `crates/server/src/api/events.rs`, `crates/server/src/api/settings.rs`, and `crates/web/src/state/settings.rs`; none is established as faulty. Replacement re-check remains blocked.
 - Services: switched the primary to "OpenAI-compatible (Custom)". The credentials panel shows API key (optional, password), Address and Model (S2a). I set the address to `http://host.containers.internal:51967/v1/chat/completions` and the model to `e2e-model`. Source English; targets Dutch and German (searchable checkbox pickers, 164 entries). After a reload the server holds `service_type=["localai"]`, `source_languages=[{en}]`, `target_languages=[{nl},{de}]` and the endpoint/model, and the UI shows the same values.
 - Evidence: `03-settings-integrations.png`, `04-settings-services.png`.
 
@@ -56,21 +57,22 @@
 - Evidence: `09-translations-in-progress.png`, `10-translations-after-actions.png`.
 
 ## Flow 6 – Other pages (partial)
-- **Tasks (S7):** PASS. Cosmetic issues: "Last execution" prints raw RFC 3339 with nanoseconds (`2026-10-19T09:44:02.262616957+00:00`), and jobs that never ran show "Planned", while decision 18 says `currentState` is absent without `lastJobId`. That is probably a UI default (`crates/web/src/pages/settings/tasks.rs`). `AutomatedTranslationJob` is not listed (automation is off). StatisticsJob Run → Succeeded.
+- **Tasks (S7):** inherited PASS for Run → Succeeded. "Last execution" prints raw RFC 3339 with nanoseconds (`2026-10-19T09:44:02.262616957+00:00`): a cosmetic observation, since 01 S7 specifies no display format. Jobs that never ran show "Planned". Spec 02 requires the API to omit `currentState` without `lastJobId` (09 decision 18); 01 S7 does not prohibit a UI fallback label. The inherited label alone therefore establishes no API or UI violation. `AutomatedTranslationJob` is not listed (automation is off). Replacement browser re-check remains pending.
 - **Logs (S8):** PASS for viewing. It shows "Connected", the level filter, Auto-scroll, Export and Clear, plus history since startup; no warnings or errors were logged during flows 1–5.
 - **Webhook card (S1):** checked in flow 2.
-- **Accessibility nits (minor):** numeric inputs report `valuemin=0 valuemax=0` in the a11y tree (Services retry fields, Movies "hours"), and subtitle badges are not exposed as buttons (they are clickable but appear as plain text).
+- **Accessibility observations:** numeric inputs report `valuemin=0 valuemax=0` in the a11y tree (Services retry fields, Movies "hours"), and subtitle badges are not exposed as buttons (they are clickable but appear as plain text). These inherited observations do not establish a violated 01 requirement; keyboard behaviour and actual input bounds were not tested.
 
 ## Broken use cases
 
+No defects have been reproduced by the replacement. The inherited intermittent finding below remains pending browser re-check; cosmetic/accessibility observations are retained above and excluded from this table.
+
 | id | severity | summary |
 |---|---|---|
-| S1 / G4 | minor | Integrations "Connected" status did not flip live on first configuration although the server published `*_settings_completed` (intermittent; not reproduced on a second try; a reload fixes it) |
-| S7 | minor | Tasks page shows raw RFC 3339 timestamps with nanoseconds, and "Planned" for jobs without `lastJobId` |
-| — | minor | a11y: number inputs expose min/max 0; subtitle badges are not buttons |
+| S1 / G4 | minor (inherited, unconfirmed) | Initial integration status was delayed; 01 G4 requires received setting events to update local state and 03 requires derived settings events. Original second attempt passed. App-stream delivery, response headers and root cause remain unverified; replacement reproduction is blocked by MCP permissions. |
 
 ## Not tested
-- Flow 6 remainder: Mapping page (S6, directory picker), Automation (S5), Subtitle (S4), Authentication page (A4–A6: users, API key card), theme switch (G6), request template page (S3), Logs export/filter, dashboard reset (D2). The orchestrator stopped the run for quota; I'll test these next if time allows.
+- Flow 6 remainder: Mapping page (S6, directory picker), Automation (S5), Subtitle (S4), Authentication page (A4–A6: users, API key card), theme switch (G6), request template page (S3), Logs export/filter/clear (S8), dashboard reset (D2). Originally deferred for quota; replacement execution is pending MCP approval configuration correction.
 - Resume (T2), bulk translate (M9), include/exclude toggles and Include/Exclude all (M2, M3), age delay (M5), pagination beyond one page (the mock library has fewer than 20 items).
-- Webhooks (X1) and external API clients (X2): not reachable from the sandboxed browser.
+- Webhooks (X1) and external API clients (X2): outside browser scope; covered by the orchestrator's reported contract replay, not independently exercised here.
 - The SSE reconnect reload (G3): not forced.
+- Reproduction of inherited S1/G4 integration delay with network/SSE evidence; replacement console/network inspection on every remaining page. No new screenshots exist because application navigation was rejected before login.

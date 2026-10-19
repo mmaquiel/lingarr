@@ -1,4 +1,4 @@
-//! Server composition; business routes and authentication are added by later waves.
+//! HTTP API, authentication and shared background-service composition.
 
 pub mod app;
 pub mod config;

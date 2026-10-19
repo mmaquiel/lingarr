@@ -7,17 +7,11 @@ use axum::{
     extract::State,
     routing::{get, post},
 };
-use lingarr_core::{
-    error::LingarrError,
-    jobs::{JobKind, RecurringJobSpec},
-    settings::*,
-};
-use lingarr_db::entities::{episodes, movies};
+use lingarr_core::{error::LingarrError, jobs::JobKind, settings::*};
 use lingarr_types::{
     events::{Event, SettingUpdate},
     settings::*,
 };
-use sea_orm::{EntityTrait, Set};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -234,98 +228,25 @@ async fn reactions(
             }
         }
     }
-    const AUTOMATION: &[&str] = &[
-        AUTOMATION_ENABLED,
-        TRANSLATION_SCHEDULE,
-        MAX_TRANSLATIONS_PER_RUN,
-    ];
-    if changed(AUTOMATION) {
-        let result: lingarr_core::error::Result<()> = async {
-            if !complete(state, AUTOMATION).await? {
-                return Ok(());
-            }
-            if state.settings.get_bool(AUTOMATION_ENABLED).await? {
-                let cron = state
-                    .settings
-                    .get(TRANSLATION_SCHEDULE)
-                    .await?
-                    .unwrap_or_default();
-                state
-                    .jobs
-                    .add_or_update_recurring(RecurringJobSpec::for_kind(
-                        JobKind::AutomatedTranslation,
-                        cron,
-                    ))
-                    .await?;
-            } else {
-                state
-                    .jobs
-                    .remove_recurring(JobKind::AutomatedTranslation.name())
-                    .await?;
-            }
-            Ok(())
-        }
-        .await;
-        if let Err(error) = result {
-            tracing::error!(%error, "Automation reaction failed");
-        }
-    }
+    lingarr_translation::automation::recurring::recurring_settings_changed(
+        state.settings.as_ref(),
+        state.jobs.as_ref(),
+        changes,
+    )
+    .await;
     if changed(&[SOURCE_LANGUAGES]) {
         let result: lingarr_core::error::Result<()> = async {
-            use sea_orm::TransactionTrait;
             if !complete(state, &[SOURCE_LANGUAGES]).await? {
                 return Ok(());
             }
-            let tx = state.db.begin().await.map_err(LingarrError::database)?;
-            movies::Entity::update_many()
-                .col_expr(
-                    movies::Column::MediaHash,
-                    sea_orm::sea_query::Expr::value(Option::<String>::None),
-                )
-                .exec(&tx)
-                .await
-                .map_err(LingarrError::database)?;
-            episodes::Entity::update_many()
-                .set(episodes::ActiveModel {
-                    media_hash: Set(None),
-                    ..Default::default()
-                })
-                .exec(&tx)
-                .await
-                .map_err(LingarrError::database)?;
-            tx.commit().await.map_err(LingarrError::database)?;
+            lingarr_translation::processor::MediaSubtitleProcessor::new(state.requests.clone())
+                .reset_hashes()
+                .await?;
             Ok(())
         }
         .await;
         if let Err(error) = result {
             tracing::error!(%error, "Source language reaction failed");
-        }
-    }
-    const SCHEDULES: &[&str] = &[MOVIE_SCHEDULE, SHOW_SCHEDULE];
-    if changed(SCHEDULES) {
-        match complete(state, SCHEDULES).await {
-            Ok(false) => {}
-            Ok(true) => {
-                for (key, kind) in [
-                    (MOVIE_SCHEDULE, JobKind::SyncMovie),
-                    (SHOW_SCHEDULE, JobKind::SyncShow),
-                ] {
-                    let result: lingarr_core::error::Result<()> = async {
-                        state
-                            .jobs
-                            .add_or_update_recurring(RecurringJobSpec::for_kind(
-                                kind,
-                                state.settings.get(key).await?.unwrap_or_default(),
-                            ))
-                            .await
-                    }
-                    .await;
-                    if let Err(error) = result {
-                        tracing::error!(%error, "Sync schedule reaction failed");
-                    }
-                }
-            }
-            Err(error) => tracing::error!(%error, "Sync schedule reaction failed"),
         }
     }
     if let Some(change) = changes.iter().find(|c| c.key == SERVICE_TYPE)

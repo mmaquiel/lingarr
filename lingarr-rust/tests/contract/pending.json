@@ -1,15 +1,4 @@
 {
-  "routes": [
-    {"prefix":"/api/media","owner":"W2-api"},
-    {"prefix":"/api/subtitle","owner":"W2-api"},
-    {"prefix":"/api/translate","owner":"W2-api"},
-    {"prefix":"/api/translationRequest","owner":"W2-api"},
-    {"prefix":"/api/schedule","owner":"W2-api"},
-    {"prefix":"/api/webhook","owner":"W2-api"},
-    {"prefix":"/api/image","owner":"W2-api"},
-    {"prefix":"/api/statistics","owner":"W2-api"}
-  ],
-  "dependencies": [
-    {"file":"04-integrations-media.json","step":3,"prefix":"/api/schedule","reason":"waitFor SyncMovieJob and SyncShowJob Succeeded needs W2-api job wiring; send the setting write but skip the wait"}
-  ]
+  "routes": [],
+  "dependencies": []
 }

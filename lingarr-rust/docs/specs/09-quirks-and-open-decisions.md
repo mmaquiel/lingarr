@@ -52,6 +52,8 @@ Each item is behaviour of the current system. Mark every one as **PRESERVE** (ne
 | Q44 | ASP.NET binds JSON and query names case-insensitively (`USERNAME`, `pagesize` both work). The only clients are the SPA and Radarr/Sonarr webhooks, which send camelCase. | FIX: accept camelCase plus PascalCase aliases only; other spellings are unknown fields. |
 | Q45 | A signed session cookie stays valid after its user is deleted: ASP.NET only checks the ticket's signature and expiry, so a deleted user keeps access until the cookie expires (C2 replay, `01` steps 29–31). | FIX: every cookie-authenticated request checks that the user still exists; otherwise 401 and the cookie is cleared. |
 | Q46 | The Rust request service emits an initial `Pending` and an `InProgress` progress=0 event, records `Pending`/`Resumed` history entries, sets `completed_at` on failure, and reports native error text; the C# recording has none of these (W2-api replay). | ACCEPT: extra lifecycle events and history entries are additive, failed requests carry a completion time (sorting by CompletedAt, Q38), error text is free-form. |
+| Q47 | `POST /api/schedule/job/start` with an unknown `jobName` answered 200 (Hangfire ignored it silently); the Rust route answers 404 `Job not found` (W3-docs). | ACCEPT: the only client is the SPA, which sends known names; a 404 surfaces typos in scripts. |
+| Q48 | The original serialised local-kind timestamps (e.g. `dateAdded`) without an offset; `lingarr-types` emits RFC 3339 UTC with `Z` (W3-docs). | ACCEPT: matches the UTC ISO-8601 convention in 02; the SPA parses both. |
 
 ## Decision log
 
@@ -78,7 +80,7 @@ Status as of 2026-10-19. **Decided** items are binding for implementers; **Open*
 | 17 | Gate 1: language data | Decided | User accepted the W1-languages parity report (2026-10-19): ICU4X/CLDR data as is, language picker of 164 entries (modern/moderate coverage, language-only, plus the allow-list) instead of the original 393; codes outside the picker stay valid for matching. |
 | 18 | Contract replay reconciliation (W2-api) | Decided | Orchestrator (2026-10-19). The replay accepts these differences through narrow, cited transformations: image row ids are mapped by (media, cover type) instead of compared (integrations insert order is not the C# order); the language picker is checked by shape and count 164 (decision 17); a missing field equals a recorded `null`, and a missing episode `mediaHash` equals `""` (decision 16); 4xx bodies compare status only when the recording has a ProblemDetails or empty body (decision 16, `{message}` envelope); `DailyStatistic` drops `createdAt`/`updatedAt` (frozen DTO); job ids in messages normalise to one `<job-id>` token whether decimal or UUID (decision 3, Q30); Q5 reverses the recorded order for `CreatedAt`/`CompletedAt`; recurring jobs may differ in queue name, method name, `currentState` absent without `lastJobId`, and the cleanup cron is Sunday (04, Q32); webhook Test returns 200 (Q35) and webhook job events are extra (Q40); statistics pair counts follow Q10; Q46; `LineTranslated` from `/api/translate/content` (lines without timing) omits `startTime`/`endTime` where the original sent `0` (03: ms or null). **An omitted `ascending` query means `true` on every list endpoint** (02); the SPA sends it explicitly. |
 
-### Resolution of the quirks (Q1–Q46)
+### Resolution of the quirks (Q1–Q48)
 
 Unless listed here, each quirk takes the **Suggested** column of the table above. Where that column left a choice open:
 

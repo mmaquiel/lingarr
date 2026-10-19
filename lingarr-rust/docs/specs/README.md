@@ -2,6 +2,8 @@
 
 Purpose: a language-neutral description of everything Lingarr does, so an agent can re-implement it in Rust without reading the original source. Documents are ordered **top-down: UI → API → real-time → jobs → domain logic → providers → data**.
 
+**Status (2026-10-19):** specs **01–08 now describe the Rust implementation that was built** (`crates/`), each FIX/ACCEPT/removed item citing its 09 id. Sentences that still mention the original (C#/Vue) behaviour do so as reference; the original source is **not** the behavioural truth any more. 09–10 are the decision log and execution plan.
+
 ## Scope decisions (from the product owner)
 
 | In scope | Out of scope |
@@ -43,5 +45,5 @@ All decisions and their status are in [09 §Decision log](09-quirks-and-open-dec
 - JSON property names are **camelCase** in all REST/real-time payloads; nulls are omitted from REST responses; enums serialize as **strings** (`"InProgress"`). Requests accept camelCase names plus PascalCase aliases (the original matched any casing; 09 Q44).
 - Timestamps: UTC, ISO-8601.
 - “Setting” = a row in the key/value `settings` table; all values are strings (`"true"`/`"false"`, numbers as text, JSON as text).
-- Original source for cross-checking (behavioural truth): `Lingarr.Server/**`, `Lingarr.Core/**`, `Lingarr.Migrations/**`, `Lingarr.Client/src/**`, tests in `Lingarr.Server.Tests/**`.
-- Acceptance reference: the existing unit tests (subtitle parsing/writing, CreateFilePath, language codes, media-subtitle processor, MKV extraction, startup env mapping, include/threshold logic, LocalAI/Gemini providers) encode the intended behaviour; port them as Rust tests.
+- Original source for cross-checking during the migration only: `Lingarr.Server/**`, `Lingarr.Core/**`, `Lingarr.Migrations/**`, `Lingarr.Client/src/**`, tests in `Lingarr.Server.Tests/**`. After Wave 3 the Rust code and these specs are the source of truth.
+- Acceptance reference: the existing unit tests were ported as the Rust test suite (subtitle parsing/writing, CreateFilePath, language codes, media-subtitle processor, MKV extraction, startup env mapping, include/threshold logic, LocalAI/Gemini providers); tests cite the spec section or Q id they cover.

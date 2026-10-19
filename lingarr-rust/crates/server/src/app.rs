@@ -1,14 +1,18 @@
 //! Router composition and cheap, cloneable application state.
 
+use crate::{api, logs::LogBuffer};
 use crate::{
     config::Config,
     web::{self, WebAssets},
 };
 use anyhow::Result;
 use axum::{Json, Router, http::StatusCode, routing::get};
-use lingarr_core::{events::EventBus, settings::SettingsStore};
+use axum_extra::extract::cookie::Key;
+use lingarr_core::{events::EventBus, jobs::JobQueue, settings::SettingsStore};
 use serde_json::{Value, json};
 use std::sync::Arc;
+use std::time::Duration;
+use tokio::sync::Mutex;
 
 pub use crate::startup::db::DatabaseConnection;
 
@@ -18,6 +22,14 @@ pub struct AppState {
     pub db: Arc<DatabaseConnection>,
     pub settings: Arc<dyn SettingsStore>,
     pub events: EventBus,
+    pub jobs: Arc<dyn JobQueue>,
+    pub logs: LogBuffer,
+    pub heartbeat: Duration,
+    pub version_check: Arc<api::version::VersionCheck>,
+    pub(crate) cookie_key: Key,
+    pub(crate) settings_lock: Arc<Mutex<()>>,
+    pub(crate) users_lock: Arc<Mutex<()>>,
+    pub(crate) mappings_lock: Arc<Mutex<()>>,
     web: Arc<WebAssets>,
 }
 
@@ -27,12 +39,22 @@ impl AppState {
         db: DatabaseConnection,
         settings: Arc<dyn SettingsStore>,
     ) -> Result<Self> {
+        let cookie_key = api::auth::cookie_key(&config.encryption_keys).await?;
+        let jobs = Arc::new(lingarr_jobs::DbJobQueue::new(db.clone()));
         let web = WebAssets::load(config.web_root.clone(), config.base_path.as_deref()).await;
         Ok(Self {
             config: Arc::new(config),
             db: Arc::new(db),
             settings,
             events: EventBus::default(),
+            jobs,
+            logs: LogBuffer::default(),
+            heartbeat: Duration::from_secs(20),
+            version_check: Arc::new(api::version::VersionCheck::default()),
+            cookie_key,
+            settings_lock: Arc::new(Mutex::new(())),
+            users_lock: Arc::new(Mutex::new(())),
+            mappings_lock: Arc::new(Mutex::new(())),
             web: Arc::new(web),
         })
     }
@@ -42,7 +64,15 @@ pub fn router(state: AppState) -> Router {
     let app = Router::new()
         // Mount services so both /api and /api/ enter the API router, including
         // its JSON fallback. A flattened nested fallback omits the trailing slash.
-        .nest_service("/api", api_routes().with_state(state.clone()))
+        .nest_service(
+            "/api",
+            api_routes()
+                .layer(axum::middleware::from_fn_with_state(
+                    state.clone(),
+                    api::auth::authorize,
+                ))
+                .with_state(state.clone()),
+        )
         .fallback_service(web::router(state.web.clone()));
     match &state.config.base_path {
         Some(base) => Router::new().nest_service(base, app),
@@ -50,12 +80,18 @@ pub fn router(state: AppState) -> Router {
     }
 }
 
-/// Later HTTP/API tasks add business routes and the auth layer here. Health stays
-/// anonymous (08 §Deployment); mount the protected subrouter separately so its
-/// middleware can enforce 02 §Authorization model without affecting health/static.
+/// Business areas share the authorization layer at the API boundary.
 pub fn api_routes() -> Router<AppState> {
     Router::new()
         .route("/health", get(|| async { Json(json!({"status": "ok"})) }))
+        .nest("/auth", api::auth::routes())
+        .nest("/setting", api::settings::routes())
+        .nest("/mapping", api::mapping::routes())
+        .nest("/directory", api::directory::routes())
+        .nest("/requesttemplate", api::templates::routes())
+        .nest("/version", api::version::routes())
+        .merge(api::events::routes())
+        .nest("/logs", api::logs::routes())
         .fallback(api_not_found)
 }
 
@@ -95,6 +131,17 @@ mod tests {
             })
             .unwrap();
             let state = crate::startup::initialize(config).await.unwrap();
+            state
+                .settings
+                .set_many(
+                    &[
+                        ("onboarding_completed".into(), "true".into()),
+                        ("auth_enabled".into(), "false".into()),
+                    ]
+                    .into(),
+                )
+                .await
+                .unwrap();
             let db = state.db.as_ref().clone();
             let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
             let url = format!("http://{}", listener.local_addr().unwrap());
@@ -263,6 +310,31 @@ mod tests {
             assert_eq!(
                 response.text().await.unwrap(),
                 "<head><base href=\"/lingarr/\"></head>"
+            );
+        }
+        // A URL client normalizes dot segments before sending. Use the real
+        // listener directly to exercise the server with an unnormalized URI.
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        for path in ["/lingarr/./index.html", "/lingarr/%2e/index.html"] {
+            let mut socket =
+                tokio::net::TcpStream::connect(server.url.trim_start_matches("http://"))
+                    .await
+                    .unwrap();
+            socket
+                .write_all(
+                    format!("GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+                        .as_bytes(),
+                )
+                .await
+                .unwrap();
+            let mut bytes = Vec::new();
+            socket.read_to_end(&mut bytes).await.unwrap();
+            let response = String::from_utf8(bytes).unwrap();
+            assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+            assert!(response.contains("cache-control: no-cache"), "{response}");
+            assert!(
+                response.ends_with("<head><base href=\"/lingarr/\"></head>"),
+                "{response}"
             );
         }
         server.stop().await;

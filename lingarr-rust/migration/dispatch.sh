@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Orchestrator helper: start an implementer or reviewer agent for a task, in its own Herdr workspace.
-# Usage: migration/dispatch.sh <task-id> <codex|claude> <impl|review|fix> [claude-settings-file]
+# Usage: [TIER=light|heavy] migration/dispatch.sh <task-id> <codex|claude> <impl|review|fix> [claude-settings-file]
+# TIER (user decision 2026-10-19): light (default) = GPT-6 Luna / Sonnet 5.5; heavy (complex tasks only) = GPT-6.1-Sol / Opus 5.5.
 # review/fix start a second agent in the existing worktree of rm/<task-id> (named <task>-rev / <task>-fix).
 # Prints JSON: {"name","workspace","pane","worktree"}. Flags follow docs/specs/10-execution-plan.md §4 "Agent permissions".
 set -euo pipefail
@@ -9,6 +10,12 @@ task="$1"
 kind="$2"
 role="${3:-impl}"
 settings="${4:-agent-settings.json}"
+tier="${TIER:-light}"
+case "$tier" in
+  light) codex_model=(-m gpt-6-luna); claude_model=(--model claude-sonnet-5-5) ;;
+  heavy) codex_model=(); claude_model=(--model claude-opus-5-5) ;;
+  *) echo "unknown TIER $tier" >&2; exit 1 ;;
+esac
 REPO=/Users/mmaquiel/Developer/lingarr
 branch="rm/$task"
 
@@ -43,17 +50,17 @@ fi
 case "$kind" in
   codex)
     herdr agent start "$name" --kind codex --pane "$pane" --timeout 90000 -- \
-      -s workspace-write -a never \
+      ${codex_model[@]+"${codex_model[@]}"} -s workspace-write -a never \
       -c sandbox_workspace_write.network_access=true \
       -c 'model_reasoning_effort="high"' \
       -c "projects.\"$wt/lingarr-rust\".trust_level=\"trusted\"" \
       --add-dir "$REPO/.git" --add-dir "$HOME/.cargo" >/dev/null ;;
   claude)
     herdr agent start "$name" --kind claude --pane "$pane" --timeout 90000 -- \
-      --permission-mode dontAsk \
+      "${claude_model[@]}" --permission-mode dontAsk \
       --add-dir "$REPO/.git" \
       --settings "$REPO/lingarr-rust/migration/$settings" >/dev/null ;;
   *) echo "unknown kind $kind" >&2; exit 1 ;;
 esac
 
-printf '{"name":"%s","workspace":"%s","pane":"%s","worktree":"%s"}\n' "$name" "$ws" "$pane" "$wt"
+printf '{"name":"%s","workspace":"%s","pane":"%s","worktree":"%s","tier":"%s"}\n' "$name" "$ws" "$pane" "$wt" "$tier"

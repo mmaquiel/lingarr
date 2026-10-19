@@ -1,0 +1,483 @@
+use crate::{
+    fixture::{CHANNELS, Event, Step, sse_mapping},
+    normalize::{Mismatch, shape_eq},
+};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Debug, Clone)]
+pub struct Observed {
+    pub topic: String,
+    pub name: String,
+    pub payload: Value,
+}
+impl Observed {
+    pub fn new(name: String, payload: Value) -> Self {
+        let topic = CHANNELS
+            .iter()
+            .find_map(|channel| sse_mapping(channel, &name).map(|(topic, _)| topic))
+            .unwrap_or("unknown")
+            .into();
+        Self {
+            topic,
+            name,
+            payload,
+        }
+    }
+    pub fn value(&self) -> Value {
+        json!({"event": self.name, "payload": self.payload})
+    }
+}
+fn setting_key(event: &Observed) -> Option<&str> {
+    (event.topic == "setting-updates" && event.name == "SettingUpdate")
+        .then(|| event.payload.get("key").and_then(Value::as_str))
+        .flatten()
+}
+
+/// 03 and 04 setting reactions: only successful setting writes can add events.
+fn extra_setting_keys(step: &Step, status: Option<u16>) -> BTreeSet<&str> {
+    let request = &step.request;
+    if request.method != "POST" || !status.is_some_and(|s| (200..300).contains(&s)) {
+        return BTreeSet::new();
+    }
+    let Some(body) = &request.body else {
+        return BTreeSet::new();
+    };
+    let mut keys = BTreeSet::new();
+    match request.path.as_str() {
+        "/api/setting" | "/api/setting/encrypted" => {
+            if let Some(key) = body
+                .get("key")
+                .or_else(|| body.get("Key"))
+                .and_then(Value::as_str)
+            {
+                keys.insert(key);
+            }
+        }
+        "/api/setting/multiple/set" => {
+            if let Some(body) = body.as_object() {
+                keys.extend(body.keys().map(String::as_str));
+            }
+        }
+        _ => return keys,
+    }
+    if keys.contains("radarr_url") || keys.contains("radarr_api_key") {
+        keys.insert("radarr_settings_completed");
+    }
+    if keys.contains("sonarr_url") || keys.contains("sonarr_api_key") {
+        keys.insert("sonarr_settings_completed");
+    }
+    if keys.contains("use_batch_translation") {
+        keys.insert("ai_context_prompt_enabled");
+    }
+    // The service reaction sets batch to false, so it cannot trigger the
+    // batch=true reaction that disables the context prompt.
+    if keys.contains("service_type") {
+        keys.insert("use_batch_translation");
+    }
+    keys.retain(|key| *key != "api_key" && !key.ends_with("_api_key"));
+    keys
+}
+
+fn extra_setting(event: &Observed, keys: &BTreeSet<&str>) -> bool {
+    event.topic == "setting-updates"
+        && event.name == "SettingUpdate"
+        && event.payload.as_object().is_some_and(|o| o.len() == 2)
+        && event.payload.get("value").is_some_and(Value::is_string)
+        && event
+            .payload
+            .get("key")
+            .and_then(Value::as_str)
+            .is_some_and(|k| keys.contains(k))
+}
+/// Topic interleaving has no significance; each topic's sequence and duplicates do.
+/// Additive settings must be related to this successful write and unique by key,
+/// including events already matched to the recording (09 Q34 / decision 16).
+pub fn compare(
+    expected: &[Event],
+    actual: &[Observed],
+    step: &Step,
+    status: Option<u16>,
+    automation_final: bool,
+    remove_event: bool,
+) -> (Vec<Mismatch>, bool) {
+    let extra_keys = extra_setting_keys(step, status);
+    let mut key_counts = BTreeMap::new();
+    for key in actual.iter().filter_map(setting_key) {
+        *key_counts.entry(key).or_insert(0) += 1;
+    }
+    let mut want: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+    let mut got: BTreeMap<String, Vec<&Observed>> = BTreeMap::new();
+    for event in expected {
+        if let (Some(topic), Some(name)) = (&event.sse_topic, &event.sse_event) {
+            want.entry(topic.clone())
+                .or_default()
+                .push(json!({"event":name,"payload":event.payload}));
+        }
+    }
+    for event in actual {
+        got.entry(event.topic.clone()).or_default().push(event);
+    }
+    let topics: std::collections::BTreeSet<_> = want.keys().chain(got.keys()).cloned().collect();
+    let mut mismatches = Vec::new();
+    let mut allowed = false;
+    for topic in topics {
+        let expected = want.remove(&topic).unwrap_or_default();
+        let actual = got.remove(&topic).unwrap_or_default();
+        let mut position = 0;
+        let mut retained = Vec::new();
+        let mut final_count = 0;
+        let mut remove_count = 0;
+        for event in actual {
+            let value = event.value();
+            if expected
+                .get(position)
+                .is_some_and(|e| shape_eq(e, &value).is_ok())
+            {
+                retained.push(value);
+                position += 1;
+            } else if extra_setting(event, &extra_keys)
+                && setting_key(event).is_some_and(|key| key_counts[key] == 1)
+            {
+                allowed = true;
+            } else if automation_final
+                && topic == "job-progress"
+                && position == expected.len()
+                && expected
+                    .last()
+                    .is_some_and(|e| e["payload"]["state"] == "Processing")
+                && event.name == "JobStateUpdated"
+                && event.payload["jobId"] == "AutomatedTranslationJob"
+                && event.payload["state"]
+                    .as_str()
+                    .is_some_and(|s| ["Succeeded", "Failed", "Cancelled"].contains(&s))
+                && final_count == 0
+            {
+                final_count += 1;
+                allowed = true;
+            } else if remove_event
+                && event.name == "ActiveTranslations"
+                && event.payload.is_array()
+                && remove_count == 0
+            {
+                remove_count += 1;
+                allowed = true;
+            } else {
+                retained.push(value);
+            }
+        }
+        if automation_final && topic == "job-progress" && final_count != 1 {
+            mismatches.push(Mismatch {
+                path: format!("/events/{topic}/final"),
+                reason: "Q40 requires exactly one final state".into(),
+                expected: json!(1),
+                actual: json!(final_count),
+            });
+        }
+        if let Err(diff) = shape_eq(&json!(expected), &json!(retained)) {
+            mismatches.extend(diff.mismatches.into_iter().map(|mut m| {
+                m.path = format!("/events/{topic}{}", m.path);
+                m
+            }));
+        }
+    }
+    (mismatches, allowed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn recorded(channel: &str, name: &str, v: Value) -> Event {
+        Event::from_invocation(channel, name, vec![v], 0)
+    }
+    fn observed(name: &str, v: Value) -> Observed {
+        Observed::new(name.into(), v)
+    }
+    fn write(path: &str, body: Value) -> Step {
+        serde_json::from_value(json!({
+            "request":{"method":"POST", "path":path, "body":body},
+            "response":{"status":200, "body":null}
+        }))
+        .unwrap()
+    }
+    fn compare_write(
+        expected: &[Event],
+        actual: &[Observed],
+        automation_final: bool,
+        remove_event: bool,
+    ) -> (Vec<Mismatch>, bool) {
+        compare(
+            expected,
+            actual,
+            &write(
+                "/api/setting/multiple/set",
+                json!({"theme":"dark", "auth_enabled":"true"}),
+            ),
+            Some(200),
+            automation_final,
+            remove_event,
+        )
+    }
+    #[test]
+    fn topic_multiset_keeps_order_and_multiplicity_within_topics() {
+        let e = vec![
+            recorded("TranslationRequests", "LineTranslated", json!(1)),
+            recorded("TranslationRequests", "LineTranslated", json!(2)),
+            recorded(
+                "JobProgress",
+                "JobStateUpdated",
+                json!({"state":"Processing"}),
+            ),
+        ];
+        let mut a = vec![
+            observed("LineTranslated", json!(1)),
+            observed("JobStateUpdated", json!({"state":"Processing"})),
+            observed("LineTranslated", json!(2)),
+        ];
+        assert!(compare_write(&e, &a, false, false).0.is_empty());
+        a.swap(0, 2);
+        assert!(!compare_write(&e, &a, false, false).0.is_empty());
+        a.swap(0, 2);
+        a.push(a[0].clone());
+        assert!(!compare_write(&e, &a, false, false).0.is_empty());
+    }
+    #[test]
+    fn only_extra_nonsecret_settings_are_additive() {
+        let e = vec![recorded(
+            "SettingUpdates",
+            "SettingUpdate",
+            json!({"key":"theme","value":"dark"}),
+        )];
+        let extra = observed(
+            "SettingUpdate",
+            json!({"key":"auth_enabled","value":"true"}),
+        );
+        let a = vec![
+            extra,
+            observed("SettingUpdate", json!({"key":"theme","value":"dark"})),
+        ];
+        assert_eq!(compare_write(&e, &a, false, false), (vec![], true));
+        assert!(!compare_write(&e, &a[..1], false, false).0.is_empty());
+        for key in ["api_key", "radarr_api_key", "local_ai_api_key"] {
+            assert!(
+                !compare_write(
+                    &[],
+                    &[observed("SettingUpdate", json!({"key":key,"value":""}))],
+                    false,
+                    false
+                )
+                .0
+                .is_empty()
+            );
+        }
+        assert!(
+            !compare_write(&[], &[observed("Unknown", json!({}))], false, false)
+                .0
+                .is_empty()
+        );
+    }
+    #[test]
+    fn extras_require_successful_setting_set_routes() {
+        let settings: crate::fixture::Fixture =
+            serde_json::from_str(include_str!("../../fixtures/02-settings.json")).unwrap();
+        let theme = observed("SettingUpdate", json!({"key":"theme","value":"dark"}));
+        // GET and POST reads, unknown-key failures, atomic rejection and Q37 rejection.
+        for (index, status) in [(0, 200), (1, 200), (2, 200), (6, 400), (8, 400), (15, 400)] {
+            assert!(
+                !compare(
+                    &[],
+                    std::slice::from_ref(&theme),
+                    &settings.steps[index],
+                    Some(status),
+                    false,
+                    false
+                )
+                .0
+                .is_empty(),
+                "step {index}"
+            );
+        }
+        let mut step = write("/api/setting", json!({"key":"theme","value":"dark"}));
+        for status in [None, Some(199), Some(300), Some(401), Some(500)] {
+            assert!(
+                !compare(
+                    &[],
+                    std::slice::from_ref(&theme),
+                    &step,
+                    status,
+                    false,
+                    false
+                )
+                .0
+                .is_empty()
+            );
+        }
+        for path in [
+            "/api/auth/onboarding",
+            "/api/setting/theme",
+            "/api/setting/multiple/set/extra",
+        ] {
+            step.request.path = path.into();
+            assert!(
+                !compare(
+                    &[],
+                    std::slice::from_ref(&theme),
+                    &step,
+                    Some(200),
+                    false,
+                    false
+                )
+                .0
+                .is_empty()
+            );
+        }
+        step.request.path = "/api/setting".into();
+        step.request.method = "GET".into();
+        assert!(
+            !compare(&[], &[theme], &step, Some(200), false, false)
+                .0
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn extras_must_be_written_or_derived_from_a_written_key() {
+        for (path, body, allowed) in [
+            (
+                "/api/setting",
+                json!({"key":"theme","value":"dark"}),
+                vec!["theme"],
+            ),
+            (
+                "/api/setting/multiple/set",
+                json!({"theme":"dark","max_translations_per_run":"5"}),
+                vec!["theme", "max_translations_per_run"],
+            ),
+            (
+                "/api/setting/encrypted",
+                json!({"Key":"radarr_api_key","Value":"secret"}),
+                vec!["radarr_settings_completed"],
+            ),
+            (
+                "/api/setting",
+                json!({"key":"sonarr_url","value":"url"}),
+                vec!["sonarr_url", "sonarr_settings_completed"],
+            ),
+            (
+                "/api/setting",
+                json!({"key":"service_type","value":"[\"deepseek\"]"}),
+                vec!["service_type", "use_batch_translation"],
+            ),
+            (
+                "/api/setting",
+                json!({"key":"use_batch_translation","value":"true"}),
+                vec!["use_batch_translation", "ai_context_prompt_enabled"],
+            ),
+        ] {
+            let step = write(path, body);
+            for key in [
+                "theme",
+                "max_translations_per_run",
+                "radarr_settings_completed",
+                "sonarr_settings_completed",
+                "service_type",
+                "use_batch_translation",
+                "ai_context_prompt_enabled",
+                "unrelated_settings_completed",
+            ] {
+                let event = observed("SettingUpdate", json!({"key":key,"value":"value"}));
+                let (diff, used) = compare(&[], &[event], &step, Some(201), false, false);
+                assert_eq!(diff.is_empty(), allowed.contains(&key), "{path}: {key}");
+                assert_eq!(used, allowed.contains(&key));
+            }
+        }
+    }
+
+    #[test]
+    fn secret_settings_and_malformed_payloads_are_never_additive() {
+        for key in [
+            "api_key",
+            "radarr_api_key",
+            "sonarr_api_key",
+            "openai_api_key",
+            "anthropic_api_key",
+            "gemini_api_key",
+            "deepseek_api_key",
+            "local_ai_api_key",
+            "deepl_api_key",
+        ] {
+            let step = write(
+                "/api/setting/encrypted",
+                json!({"Key":key,"Value":"secret"}),
+            );
+            assert!(
+                !compare(
+                    &[],
+                    &[observed(
+                        "SettingUpdate",
+                        json!({"key":key,"value":"secret"})
+                    )],
+                    &step,
+                    Some(200),
+                    false,
+                    false
+                )
+                .0
+                .is_empty(),
+                "{key}"
+            );
+        }
+        for payload in [
+            json!({"key":"theme"}),
+            json!({"key":"theme","value":false}),
+            json!({"key":"theme","value":"dark","extra":true}),
+            json!({"key":4,"value":"dark"}),
+        ] {
+            assert!(
+                !compare_write(&[], &[observed("SettingUpdate", payload)], false, false)
+                    .0
+                    .is_empty()
+            );
+        }
+    }
+
+    #[test]
+    fn duplicate_keys_fail_even_when_one_event_matches_the_recording() {
+        let first = observed("SettingUpdate", json!({"key":"theme","value":"dark"}));
+        let different = observed("SettingUpdate", json!({"key":"theme","value":"light"}));
+        let expected = [recorded(
+            "SettingUpdates",
+            "SettingUpdate",
+            first.payload.clone(),
+        )];
+        for actual in [
+            vec![first.clone(), first.clone()],
+            vec![first.clone(), different.clone()],
+            vec![different, first],
+        ] {
+            assert!(!compare_write(&[], &actual, false, false).0.is_empty());
+            assert!(!compare_write(&expected, &actual, false, false).0.is_empty());
+        }
+    }
+
+    #[test]
+    fn q40_requires_exactly_one_final_and_q27_allows_one_remove_event() {
+        let e = vec![recorded(
+            "JobProgress",
+            "JobStateUpdated",
+            json!({"jobId":"AutomatedTranslationJob","state":"Processing"}),
+        )];
+        let mut a = vec![observed("JobStateUpdated", e[0].payload.clone())];
+        assert!(!compare_write(&e, &a, true, false).0.is_empty());
+        a.push(observed(
+            "JobStateUpdated",
+            json!({"jobId":"AutomatedTranslationJob","state":"Succeeded"}),
+        ));
+        assert!(compare_write(&e, &a, true, false).0.is_empty());
+        a.push(a[1].clone());
+        assert!(!compare_write(&e, &a, true, false).0.is_empty());
+        let a = vec![observed("ActiveTranslations", json!([]))];
+        assert!(compare_write(&[], &a, false, true).0.is_empty());
+        assert!(!compare_write(&[], &a, false, false).0.is_empty());
+    }
+}

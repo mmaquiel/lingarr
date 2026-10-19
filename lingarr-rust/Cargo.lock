@@ -2648,6 +2648,18 @@ dependencies = [
 [[package]]
 name = "lingarr-media"
 version = "0.1.0"
+dependencies = [
+ "futures",
+ "lingarr-core",
+ "lingarr-languages",
+ "lingarr-types",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
 
 [[package]]
 name = "lingarr-providers"

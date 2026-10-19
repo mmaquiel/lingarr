@@ -24,7 +24,7 @@
 - Two credentials are accepted on protected routes: session cookie `Lingarr.Auth` or header `X-Api-Key` (compared with the decrypted stored `api_key`; constant-time compare recommended).
 - Passwords: PBKDF2-HMAC-SHA256, 100 000 iterations, 16-byte random salt, 32-byte output, stored `b64(salt):b64(hash)`. Verification failure or malformed hash → invalid.
 - API key: 32 random bytes → base64 → `/`→`_`, `+`→`-` → first 43 chars.
-- Cookie lifetime 7 days, sliding.
+- Cookie lifetime 7 days, sliding: a fresh cookie is sent only when more than half of the lifetime has passed (ASP.NET `SlidingExpiration` rule), not on every response.
 - Pre-onboarding: every protected route returns 403 `onboardingRequired`; the SPA then redirects to onboarding. After onboarding with `auth_enabled=false` everything is open.
 - CORS: none configured (same-origin SPA). `AllowedHosts=*`.
 - Anonymous routes: login, authenticated, users/any, version. **Decided (09 Q2):** signup, onboarding and apikey/generate are anonymous only while `onboarding_completed != "true"`; afterwards they follow the normal rule (the original left them anonymous forever).

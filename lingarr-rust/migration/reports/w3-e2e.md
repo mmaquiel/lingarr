@@ -1,15 +1,19 @@
 # w3-e2e: browser smoke report
 
-**Status:** continuation paused at the user's request for MCP approval configuration correction; browser task remains incomplete. Inherited flows 1–5 passed for the actions described below (Resume was not exercised); flow 6 remains partial. No new browser checks have completed.
+**Status:** continuation stopped on a screenshot workspace-root refusal, as instructed by the user. Browser task remains incomplete. Inherited flows 1–5 passed for the actions described below (Resume was not exercised); flow 6 remains partial. Replacement login and a theme persistence check succeeded.
 
 ## Evidence provenance and continuation blocker
 
 - Flows 1–6 below and screenshots `01`–`10` are inherited from the original implementer. Their observations are retained; they have not been re-verified by the replacement implementer.
 - Replacement run: 2026-10-19, branch `rm/w3-e2e`, starting at `cb01b43`. Read the continuation brief, original brief, existing report, and specs 01, 03 and 09; consulted 02 for the Tasks API contract.
 - The configured `chrome-devtools` MCP accepted `list_pages`, returning only page 1 at `about:blank`. `new_page` for `http://127.0.0.1:19877/` and then `navigate_page` of page 1 to that same URL both returned the tool error **`MCP tool call requires approval, but approval policy is never`**. Neither navigation executed. This is a tool permission blocker, not an application failure.
-- No replacement login, application requests, console/network inspection, screenshots, or setting changes were possible. No alternate browser, browser-control mechanism, direct HTTP smoke checks, or permission bypass was used. The disposable credentials remain untracked.
+- During the first blocked attempt no replacement login, application requests, console/network inspection, screenshots, or setting changes were possible. No alternate browser, browser-control mechanism, direct HTTP smoke checks, or permission bypass was used. The disposable credentials remain untracked.
 - Orchestrator-provided validation: full CI **PASS**; contract replay **94 passed / 84 allowed / 0 pending / 0 failed**. These results are reported from the handoff, not rerun here. No rebuild was performed.
 - At 10:03 UTC the replacement recorded the blocker. The user subsequently confirmed that per-tool approval defaults need scoped configuration and requested a stop before resuming the same session. This is a progress report, not completion of W3-e2e.
+- On the next resume the user supplied scoped approval configuration for the same isolated Chrome MCP. Navigation of page 1 to the authorized app succeeded and redirected to login. The disposable admin login succeeded, resolving the original navigation approval blocker.
+- The replacement then selected Solarized Light from the theme menu (all 14 specified options were present), reloaded, and read `document.documentElement.className` and `localStorage.getItem('theme')`: both were `solarized-light`. Login survived the reload. G6 persistence is partially verified; no server-setting request inspection or restoration was completed.
+- Screenshot capture refused the required report path with this exact tool error: `Error: Access denied: path "/Users/mmaquiel/.herdr/worktrees/lingarr/rm-w3-e2e/lingarr-rust/migration/reports/w3-e2e/11-theme-solarized.png" (canonical: "/Users/mmaquiel/.herdr/worktrees/lingarr/rm-w3-e2e/lingarr-rust/migration/reports/w3-e2e/11-theme-solarized.png") is not within any of the configured workspace roots.` No screenshot was saved. The user required stopping if any tool still refused, so browser work stopped without trying alternate paths or permissions. One final read-only snapshot in the already-submitted tool batch completed after the screenshot refusal; no further browser calls were issued.
+- **State for resume:** one authenticated page (id 1) at `/`; theme remains `solarized-light` instead of the inherited `lingarr`. Restore it when browser work resumes. No other settings were changed by the replacement.
 
 ## Environment
 - Image `localhost/lingarr:ci (rust-migration fac0557+)`, app at http://127.0.0.1:19877/ (fresh SQLite, no `BASE_PATH`), version endpoint `0.0.0-dev` (`isDevelopment: true`).
@@ -71,8 +75,8 @@ No defects have been reproduced by the replacement. The inherited intermittent f
 | S1 / G4 | minor (inherited, unconfirmed) | Initial integration status was delayed; 01 G4 requires received setting events to update local state and 03 requires derived settings events. Original second attempt passed. App-stream delivery, response headers and root cause remain unverified; replacement reproduction is blocked by MCP permissions. |
 
 ## Not tested
-- Flow 6 remainder: Mapping page (S6, directory picker), Automation (S5), Subtitle (S4), Authentication page (A4–A6: users, API key card), theme switch (G6), request template page (S3), Logs export/filter/clear (S8), dashboard reset (D2). Originally deferred for quota; replacement execution is pending MCP approval configuration correction.
+- Flow 6 remainder: Mapping page (S6, directory picker), Automation (S5), Subtitle (S4), Authentication page (A4–A6: users, API key card), request template page (S3), Logs export/filter/clear (S8), dashboard reset (D2). G6 menu and DOM/localStorage persistence passed; server-setting inspection, restoration and screenshot evidence remain pending. Originally deferred for quota; replacement execution is now stopped on the screenshot workspace-root refusal.
 - Resume (T2), bulk translate (M9), include/exclude toggles and Include/Exclude all (M2, M3), age delay (M5), pagination beyond one page (the mock library has fewer than 20 items).
 - Webhooks (X1) and external API clients (X2): outside browser scope; covered by the orchestrator's reported contract replay, not independently exercised here.
 - The SSE reconnect reload (G3): not forced.
-- Reproduction of inherited S1/G4 integration delay with network/SSE evidence; replacement console/network inspection on every remaining page. No new screenshots exist because application navigation was rejected before login.
+- Reproduction of inherited S1/G4 integration delay with network/SSE evidence; replacement console/network inspection on every remaining page. No new screenshots exist: the initial attempt was blocked before login, and the resumed screenshot capture was denied by the MCP workspace-root configuration.

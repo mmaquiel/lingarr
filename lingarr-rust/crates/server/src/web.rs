@@ -61,7 +61,7 @@ async fn asset(
 ) -> Response {
     // Path extraction decodes percent escapes. Always use the cached entry point,
     // including /%69ndex.html and /./index.html; never expose the original base href.
-    if std::path::Path::new(&path) == std::path::Path::new("index.html") {
+    if normalized_path(&path) == std::path::Path::new("index.html") {
         return index(State(assets)).await;
     }
     let fallback = get(index).with_state(assets.clone());
@@ -77,6 +77,13 @@ async fn asset(
             StatusCode::INTERNAL_SERVER_ERROR.into_response()
         }
     }
+}
+
+fn normalized_path(path: &str) -> PathBuf {
+    std::path::Path::new(path)
+        .components()
+        .filter(|c| matches!(c, std::path::Component::Normal(_)))
+        .collect()
 }
 
 async fn index(State(assets): State<Arc<WebAssets>>) -> Response {

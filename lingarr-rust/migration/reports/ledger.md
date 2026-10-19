@@ -75,4 +75,7 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 68 | w3-docs | impl | opencode (medium: deepseek-v4.1-flash, Go) | w13 | done (user re-logged in); orchestrator spot-checked upgrade note, decided Q47/Q48, merged |
 | 69 | w3-container | fix | opencode (light: deepseek-v4.1-flash-free) | w11 | done; orchestrator corrected keep-id to keep-id:uid=1000,gid=1000 (tested), merged, CI pass |
 | 70 | w2-api | review | codex (heavy: GPT-6.1-Sol) | w12 | changes-required (2 blocking, 4 should-fix; all in replay strictness) |
-| 71 | w2-api | fix | codex (light: GPT-6 Luna) | w12 | running (w2-api-fix2) |
+| 71 | w2-api | fix | codex (light: GPT-6 Luna) | w12 | done; merged (replay 0 failed/0 pending; one full-CI flake in integrations log capture, passed on rerun → w3-todo-sweep) |
+| 72 | w3-todo-sweep | impl | codex (light: GPT-6 Luna) | w14 | done: Q18/Q21 kept (deferred), web notes updated, log capture made deterministic (20/20 under load); orchestrator-reviewed, merged, CI pass |
+| 73 | w3-e2e | impl | claude (heavy: Opus 5.5) | w15 | partial: report + 10 screenshots committed (48c8776); flows 1–5 PASS, flow 6 incomplete, minor findings only. Claude quota reached at 11:56 Stockholm; user chose Codex replacement. Automatic resume cancelled; user approved Exit and stop tasks. Takeover checks: clean rust-migration, e2e container healthy, all three mocks HTTP 200, full CI PASS |
+| 74 | w3-e2e | impl (continuation) | codex (heavy: GPT-6.1-Sol) | w15 | preparing in the existing worktree; continuation brief preserves Claude evidence and completes remaining reachable flows; isolated localhost-only Chrome MCP, global MCP/plugins disabled for this invocation |

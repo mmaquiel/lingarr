@@ -21,7 +21,7 @@ use sea_orm::{
 };
 use serde_json::{Value, json};
 use std::{
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, OnceLock},
     time::Duration,
 };
 use wiremock::{
@@ -1210,11 +1210,43 @@ async fn slow_upstream_never_holds_a_transaction() {
 
 #[derive(Clone, Default)]
 struct WarningCapture(Arc<Mutex<String>>);
-impl tracing::Subscriber for WarningCapture {
+
+tokio::task_local! {
+    static ACTIVE_WARNING_CAPTURE: WarningCapture;
+}
+
+struct WarningSubscriber;
+
+fn install_warning_subscriber() {
+    static INSTALLED: OnceLock<()> = OnceLock::new();
+    INSTALLED.get_or_init(|| {
+        tracing::subscriber::set_global_default(WarningSubscriber)
+            .expect("warning capture subscriber is the only global subscriber in this test binary");
+    });
+}
+
+impl tracing::Subscriber for WarningSubscriber {
+    fn register_callsite(
+        &self,
+        metadata: &'static tracing::Metadata<'static>,
+    ) -> tracing::subscriber::Interest {
+        if metadata.target().starts_with("lingarr_integrations")
+            && *metadata.level() == tracing::Level::WARN
+        {
+            // The active task-local capture changes at runtime, so this callsite
+            // must be checked for each event instead of being cached as never.
+            tracing::subscriber::Interest::sometimes()
+        } else {
+            tracing::subscriber::Interest::never()
+        }
+    }
+
     fn enabled(&self, metadata: &tracing::Metadata<'_>) -> bool {
         metadata.target().starts_with("lingarr_integrations")
             && *metadata.level() == tracing::Level::WARN
+            && ACTIVE_WARNING_CAPTURE.try_with(|_| ()).is_ok()
     }
+
     fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
         tracing::span::Id::from_u64(1)
     }
@@ -1223,6 +1255,9 @@ impl tracing::Subscriber for WarningCapture {
     fn enter(&self, _: &tracing::span::Id) {}
     fn exit(&self, _: &tracing::span::Id) {}
     fn event(&self, event: &tracing::Event<'_>) {
+        let Ok(capture) = ACTIVE_WARNING_CAPTURE.try_with(Clone::clone) else {
+            return;
+        };
         struct Fields(String);
         impl tracing::field::Visit for Fields {
             fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
@@ -1232,7 +1267,7 @@ impl tracing::Subscriber for WarningCapture {
         }
         let mut fields = Fields(String::new());
         event.record(&mut fields);
-        self.0.lock().unwrap().push_str(&fields.0);
+        capture.0.lock().unwrap().push_str(&fields.0);
     }
 }
 
@@ -1240,59 +1275,43 @@ impl tracing::Subscriber for WarningCapture {
 // or database/source messages that might contain them.
 #[tokio::test]
 async fn get_or_sync_warnings_are_diagnostic_and_secret_free() {
-    use tracing::instrument::WithSubscriber;
+    install_warning_subscriber();
     for db in test_databases().await.unwrap() {
         let server = MockServer::start().await;
         let settings = store(&server);
         let sync = ArrMediaSync::new(db.db().clone(), settings.clone(), http());
         let capture = WarningCapture::default();
-        Mock::given(path("/api/v3/movie/1"))
-            .respond_with(
-                ResponseTemplate::new(401)
-                    .set_body_string(format!("{}?apikey=key& +?", server.uri())),
-            )
-            .mount(&server)
+        ACTIVE_WARNING_CAPTURE
+            .scope(capture.clone(), async {
+                Mock::given(path("/api/v3/movie/1"))
+                    .respond_with(
+                        ResponseTemplate::new(401)
+                            .set_body_string(format!("{}?apikey=key& +?", server.uri())),
+                    )
+                    .mount(&server)
+                    .await;
+                assert_eq!(sync.get_or_sync_movie(1).await, None);
+                Mock::given(path("/api/v3/episode/1"))
+                    .respond_with(
+                        ResponseTemplate::new(503)
+                            .set_body_string(format!("{}?apikey=key& +?", server.uri())),
+                    )
+                    .mount(&server)
+                    .await;
+                assert_eq!(sync.get_or_sync_episode(1).await, None);
+                Mock::given(path("/api/v3/episode/2"))
+                    .respond_with(ResponseTemplate::new(404))
+                    .mount(&server)
+                    .await;
+                serve(&server, "/api/v3/series/", json!([])).await;
+                assert_eq!(sync.get_or_sync_episode(2).await, None);
+                settings
+                    .set(settings::RADARR_URL, "invalid secret-url")
+                    .await
+                    .unwrap();
+                assert_eq!(sync.get_or_sync_movie(2).await, None);
+            })
             .await;
-        assert_eq!(
-            sync.get_or_sync_movie(1)
-                .with_subscriber(capture.clone())
-                .await,
-            None
-        );
-        Mock::given(path("/api/v3/episode/1"))
-            .respond_with(
-                ResponseTemplate::new(503)
-                    .set_body_string(format!("{}?apikey=key& +?", server.uri())),
-            )
-            .mount(&server)
-            .await;
-        assert_eq!(
-            sync.get_or_sync_episode(1)
-                .with_subscriber(capture.clone())
-                .await,
-            None
-        );
-        Mock::given(path("/api/v3/episode/2"))
-            .respond_with(ResponseTemplate::new(404))
-            .mount(&server)
-            .await;
-        serve(&server, "/api/v3/series/", json!([])).await;
-        assert_eq!(
-            sync.get_or_sync_episode(2)
-                .with_subscriber(capture.clone())
-                .await,
-            None
-        );
-        settings
-            .set(settings::RADARR_URL, "invalid secret-url")
-            .await
-            .unwrap();
-        assert_eq!(
-            sync.get_or_sync_movie(2)
-                .with_subscriber(capture.clone())
-                .await,
-            None
-        );
         let logs = capture.0.lock().unwrap().clone();
         assert!(logs.contains("Movie get-or-sync failed"));
         assert!(logs.contains("Episode get-or-sync failed"));

@@ -107,6 +107,7 @@ container_smoke() {
     local build_args=()
     [[ -n "${TRUNK_SHA256_AMD64-}" ]] && build_args+=(--build-arg "TRUNK_SHA256_AMD64=$TRUNK_SHA256_AMD64")
     [[ -n "${TRUNK_SHA256_ARM64-}" ]] && build_args+=(--build-arg "TRUNK_SHA256_ARM64=$TRUNK_SHA256_ARM64")
+    [[ -n "${CARGO_BUILD_JOBS-}" ]] && build_args+=(--build-arg "CARGO_BUILD_JOBS=$CARGO_BUILD_JOBS")
     podman build --format docker ${build_args[@]+"${build_args[@]}"} -t "$image" . || return
     podman rm -f "$name" >/dev/null 2>&1 || true
     podman run -d --name "$name" -p "127.0.0.1:$port:9876" -e "BASE_PATH=$base" "$image" >/dev/null || return

@@ -19,6 +19,8 @@ ARG DEBIAN_RELEASE=bookworm
 # Web: Leptos CSR bundle built by Trunk (wasm32, identical for every target platform)
 # ---------------------------------------------------------------------------------------------
 FROM --platform=$BUILDPLATFORM docker.io/library/rust:${RUST_VERSION}-${DEBIAN_RELEASE} AS web
+# Parallel rustc jobs; lower it on small build VMs (each job can need >1 GB).
+ARG CARGO_BUILD_JOBS=
 
 ARG RUST_VERSION
 ARG BUILDARCH
@@ -58,6 +60,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/root/.cache/trunk \
     --mount=type=cache,target=/build/target,id=lingarr-web-target \
     set -eux; \
+    if [ -n "$CARGO_BUILD_JOBS" ]; then export CARGO_BUILD_JOBS; else unset CARGO_BUILD_JOBS; fi; \
     cd crates/web; \
     env -u NO_COLOR trunk build --release; \
     mkdir -p /out; \
@@ -67,6 +70,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 # Server: native binary, cross-compiled for $TARGETPLATFORM
 # ---------------------------------------------------------------------------------------------
 FROM --platform=$BUILDPLATFORM docker.io/library/rust:${RUST_VERSION}-${DEBIAN_RELEASE} AS server
+ARG CARGO_BUILD_JOBS=
 
 ARG RUST_VERSION
 ARG BUILDARCH
@@ -103,6 +107,7 @@ COPY . .
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/build/target,id=lingarr-server-target \
     set -eux; \
+    if [ -n "$CARGO_BUILD_JOBS" ]; then export CARGO_BUILD_JOBS; else unset CARGO_BUILD_JOBS; fi; \
     triple="$(cat /etc/lingarr-triple)"; \
     cc="$(cat /etc/lingarr-cc)"; \
     upper="$(echo "$triple" | tr 'a-z-' 'A-Z_')"; \

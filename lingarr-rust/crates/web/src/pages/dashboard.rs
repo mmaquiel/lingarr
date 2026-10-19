@@ -20,6 +20,7 @@ struct Dashboard {
     loading: RwSignal<bool>,
     resetting: RwSignal<bool>,
     error: RwSignal<String>,
+    generation: RwSignal<u64>,
 }
 
 impl Dashboard {
@@ -30,17 +31,31 @@ impl Dashboard {
             loading: RwSignal::new(true),
             resetting: RwSignal::new(false),
             error: RwSignal::new(String::new()),
+            generation: RwSignal::new(0),
         }
     }
 
     /// 01 D1: `GET /api/statistics/daily/30`, then `GET /api/statistics`. A failed daily
     /// load only leaves the chart empty; a failed statistics load shows the error.
     async fn load(&self) {
+        if self.loading.is_disposed() {
+            return;
+        }
+        let generation = self.generation.get_untracked().wrapping_add(1);
+        self.generation.set(generation);
         self.loading.set(true);
-        if let Ok(daily) = api::statistics::daily(DEFAULT_DAYS).await {
+        let daily = api::statistics::daily(DEFAULT_DAYS).await;
+        if self.generation.try_get_untracked() != Some(generation) {
+            return;
+        }
+        if let Ok(daily) = daily {
             self.daily.set(daily);
         }
-        match api::statistics::get().await {
+        let result = api::statistics::get().await;
+        if self.generation.try_get_untracked() != Some(generation) {
+            return;
+        }
+        match result {
             Ok(statistics) => {
                 self.statistics.set(Some(statistics));
                 self.error.set(String::new());
@@ -52,12 +67,19 @@ impl Dashboard {
 
     /// 01 D2: `POST /api/statistics/reset`, then reload.
     async fn reset(&self) {
+        if self.resetting.is_disposed() {
+            return;
+        }
         self.resetting.set(true);
-        match api::statistics::reset().await {
+        let result = api::statistics::reset().await;
+        if self.resetting.is_disposed() {
+            return;
+        }
+        match result {
             Ok(_) => self.load().await,
             Err(e) => self.error.set(e.message().to_owned()),
         }
-        self.resetting.set(false);
+        self.resetting.try_set(false);
     }
 }
 
@@ -455,8 +477,10 @@ fn About() -> impl IntoView {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::media::test_support::{hold, poll};
     use crate::api::transport::fake;
     use chrono::{TimeZone, Utc};
+    use std::pin::pin;
 
     const STATISTICS: &str = r#"{
         "id": 1, "totalLinesTranslated": 1234567, "totalFilesTranslated": 8,
@@ -558,6 +582,38 @@ mod tests {
         fake::block_on(data.reset());
         assert_eq!(data.error.get_untracked(), "nope");
         assert_eq!(fake::lines().len(), 4);
+    }
+
+    // 01 D1/D2/G3: navigation during every load/reset await must not touch disposed data.
+    #[test]
+    fn dashboard_requests_survive_disposal() {
+        for endpoint in ["daily", "statistics", "reset"] {
+            let owner = Owner::new();
+            let data = owner.with(Dashboard::new);
+            if endpoint == "reset" {
+                fake::respond("POST api/statistics/reset", 200, r#"{"message":"reset"}"#);
+            } else {
+                fake::respond("GET api/statistics/daily/30", 200, DAILY);
+                if endpoint == "statistics" {
+                    fake::respond("GET api/statistics", 200, STATISTICS);
+                }
+            }
+            let release = hold(endpoint);
+            let mut request = pin!(async {
+                if endpoint == "reset" {
+                    data.reset().await
+                } else {
+                    data.load().await
+                }
+            });
+            assert!(poll(request.as_mut()).is_pending());
+            let count = fake::calls().len();
+            owner.cleanup();
+            assert!(data.loading.is_disposed());
+            release.set(true);
+            assert!(poll(request.as_mut()).is_ready());
+            assert_eq!(fake::calls().len(), count);
+        }
     }
 
     // 01 D1: the translated share fills the bar, capped at 100 %.

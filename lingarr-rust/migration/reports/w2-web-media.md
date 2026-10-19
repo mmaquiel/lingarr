@@ -109,3 +109,20 @@ No shared file was changed. Every change is in `pages/dashboard.rs`, `pages/medi
   - Dashboard: `stat_percentages`, `daily_chart` (moving average, scale, labels).
   - API query: `list_query_parameters`.
 - `./ci.sh --quick -p lingarr-web`: PASS. `./ci.sh --keep-going`: all 7 steps PASS.
+
+## Review fixes
+
+All four findings in `w2-web-media-fix.md` are addressed. This section supersedes the earlier notes about menu clipping and request lifetimes.
+
+1. **Stale list responses (M1/M4):** each media list has a request generation. Superseded successes and errors cannot change its rows, loading flag or error. Include summaries have a separate generation, also invalidated when a new list load starts. The dashboard and expanded-season subtitle loads use the same latest-request rule. Regression tests hold fake-transport responses and release them out of order, including stale failures, a still-loading current search and a superseded summary.
+2. **Reconnect refresh (G3/M6):** the shows reconnect flow reloads the list and include summary, then resolves the still-expanded season from the refreshed graph and fetches subtitles using its new path. Missing seasons or empty paths clear old badges. Tests check call order, the refreshed path, removed subtitles, collapsed/missing seasons and obsolete subtitle completions.
+3. **Clipped language menus (M8/M9):** both subtitle and bulk menus now render through a body `Portal`, with fixed viewport coordinates measured from the trigger. They flip above bottom-row triggers, clamp to the viewport and retain an internal scroll area. Outside clicks, captured ancestor/table scrolls and window resizes close them; scrolling the menu itself does not. Listeners are removed on cleanup. Geometry tests cover a short movie table, bottom/right episode placement and a small viewport. Local DOM bindings avoid manifest or web-sys feature changes. `components/table.rs` is unchanged. Browser interaction remains unverified: no server was started, as required by the brief.
+4. **Disposal during pending requests:** every page continuation that reads or writes page state checks its signal lifetime or uses `try_*` accessors. This covers dashboard loads/reset, media lists/summaries, include actions, bulk selection, subtitle requests, saved/error/success toasts and post-request navigation. Tests dispose real Leptos owners during list, summary, daily/statistics/reset, season, include/include-all/bulk and active-badge requests. A pending failure also exercises the toast path after its signal and `StoredValue` have been disposed.
+
+The only shared change is in `state/translations.rs`: its two active-list writers use `try_set` so a late action refresh after app disposal cannot panic. This is needed because the shared setter hides its underlying signal. All other changes stay in the originally owned files. The owned API modules include a response-delivery test seam over the existing fake transport; production calls pass through unchanged. No dependency, lockfile, shared transport or other W2 page files changed.
+
+Validation: `cargo test -p lingarr-web` passes **98 tests** (13 added); native `cargo clippy -p lingarr-web --all-targets -- -D warnings` passes.
+
+`./ci.sh --quick -p lingarr-web` passes on the final code. The full `./ci.sh --keep-going` run reports three failures outside these files, all in `crates/jobs/src/tests.rs`: `delayed_jobs_and_enqueue_wakeup` (line 860: `Enqueued` instead of `Scheduled`), `bounded_shutdown_for_uncooperative_handler` (line 1024: shutdown lock still present), and `heartbeat_renews_long_running_lock` (line 1196: "second run took over a live lock"). No jobs files were changed.
+
+The full CI run completed: workspace formatting, native and WASM Clippy, unused dependencies, dependency policy and the web release build all pass. Only the native workspace test step fails, for the three jobs assertions above.

@@ -25,6 +25,11 @@ pub fn MoviesPage() -> impl IntoView {
 fn MovieList() -> impl IntoView {
     let store = MediaStore::<MovieResponse>::new();
     load_list(store);
+    crate::events::use_events().on_reconnect(move || {
+        leptos::task::spawn_local(async move {
+            store.fetch().await;
+        });
+    });
 
     view! {
         <div class="flex w-full flex-col">
@@ -113,13 +118,13 @@ fn MovieRow(store: MediaStore<MovieResponse>, movie: MovieResponse) -> impl Into
             <td>
                 <Toggle
                     checked=include
-                    on_change=move |on| run(app, async move { store.include(MediaType::Movie, id, on).await })
+                    on_change=move |on| run(app, store, async move { store.include(MediaType::Movie, id, on).await })
                 />
             </td>
             <td>
                 <ThresholdInput
                     value=movie.translation_age_threshold
-                    on_save=move |hours| run(app, async move { store.set_threshold(id, hours).await })
+                    on_save=move |hours| run(app, store, async move { store.set_threshold(id, hours).await })
                 />
             </td>
         </tr>

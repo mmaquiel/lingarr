@@ -13,33 +13,51 @@ use crate::components::{
 };
 use crate::state::{AppState, keys, use_app, use_settings};
 use crate::validation::Validator;
+use leptos::portal::Portal;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use leptos_router::hooks::use_navigate;
 use lingarr_types::enums::MediaType;
 use lingarr_types::media::Subtitle;
 use std::future::Future;
+use wasm_bindgen::{JsCast, prelude::wasm_bindgen};
 
 /// Runs an action in the background; a failure shows the server's message as a toast.
-pub(crate) fn run(app: AppState, action: impl Future<Output = ApiResult<()>> + 'static) {
-    spawn_local(async move {
-        if let Err(e) = action.await {
-            app.notifications.error(e.message());
-        }
-    });
+pub(crate) fn run<T: Library>(
+    app: AppState,
+    store: MediaStore<T>,
+    action: impl Future<Output = ApiResult<()>> + 'static,
+) {
+    spawn_local(report_action(app, store, action));
 }
 
-/// Loads the list on mount and whenever search, sort or page change, and again on every
-/// (re)connect of the event stream (01 G3, M1).
+async fn report_action<T: Library>(
+    app: AppState,
+    store: MediaStore<T>,
+    action: impl Future<Output = ApiResult<()>>,
+) {
+    if store.is_disposed() {
+        return;
+    }
+    let result = action.await;
+    if !store.is_disposed()
+        && let Err(e) = result
+    {
+        app.notifications.error(e.message());
+    }
+}
+
+/// Loads the list on mount and whenever search, sort or page change (01 M1).
+/// Each page also registers its reconnect flow (01 G3).
 pub(crate) fn load_list<T: Library>(store: MediaStore<T>) {
     Effect::new(move |_| {
         store.search.track();
         store.sort.track();
         store.page.track();
-        spawn_local(async move { store.fetch().await });
+        spawn_local(async move {
+            store.fetch().await;
+        });
     });
-    crate::events::use_events()
-        .on_reconnect(move || spawn_local(async move { store.fetch().await }));
 }
 
 /// Shows `children` once `{radarr|sonarr}_settings_completed` is `"true"`, otherwise the
@@ -87,13 +105,21 @@ pub(crate) fn Toolbar<T: Library>(store: MediaStore<T>) -> impl IntoView {
     let app = use_app();
     let settings = app.settings;
     let bulk_open = RwSignal::new(false);
+    let lifetime = RwSignal::new(());
 
     let on_search = Callback::new(move |(v, _): (String, bool)| store.set_search(v));
     let open_details =
         Signal::derive(move || settings.is_true(keys::NAVIGATE_TO_DETAILS_ON_REQUEST));
     let on_open_details = Callback::new(move |on: bool| {
         spawn_local(async move {
-            match set_open_details(settings, on).await {
+            if lifetime.is_disposed() {
+                return;
+            }
+            let result = set_open_details(settings, on).await;
+            if lifetime.is_disposed() {
+                return;
+            }
+            match result {
                 Ok(()) => app.notifications.saved(),
                 Err(e) => app.notifications.error(e.message()),
             }
@@ -102,7 +128,11 @@ pub(crate) fn Toolbar<T: Library>(store: MediaStore<T>) -> impl IntoView {
     let on_bulk = Callback::new(move |language: Language| {
         let count = store.selected.with_untracked(Vec::len);
         spawn_local(async move {
-            match store.bulk_translate(app.translations, &language.code).await {
+            let result = store.bulk_translate(app.translations, &language.code).await;
+            if lifetime.is_disposed() {
+                return;
+            }
+            match result {
                 Ok(()) => app.notifications.success(format!(
                     "Translation to {} requested for {count} item{}",
                     language.name,
@@ -146,10 +176,10 @@ pub(crate) fn Toolbar<T: Library>(store: MediaStore<T>) -> impl IntoView {
                 <Button small=true on_click=move |_| store.toggle_select_mode()>
                     {move || if store.select_mode.get() { "Cancel" } else { "Translate multiple" }}
                 </Button>
-                <Button small=true on_click=move |_| run(app, async move { store.include_all(true).await })>
+                <Button small=true on_click=move |_| run(app, store, async move { store.include_all(true).await })>
                     "Include All"
                 </Button>
-                <Button small=true on_click=move |_| run(app, async move { store.include_all(false).await })>
+                <Button small=true on_click=move |_| run(app, store, async move { store.include_all(false).await })>
                     "Exclude All"
                 </Button>
                 <span class="text-sm">
@@ -169,7 +199,7 @@ pub(crate) fn Toolbar<T: Library>(store: MediaStore<T>) -> impl IntoView {
                     variant=ButtonVariant::Primary
                     title="Reload"
                     loading=store.loading
-                    on_click=move |_| spawn_local(async move { store.fetch().await })
+                    on_click=move |_| spawn_local(async move { store.fetch().await; })
                 >
                     <Icon kind=IconKind::Reload />
                 </Button>
@@ -181,7 +211,11 @@ pub(crate) fn Toolbar<T: Library>(store: MediaStore<T>) -> impl IntoView {
 /// Loading, error and empty states of the list.
 #[component]
 pub(crate) fn ListStatus<T: Library>(store: MediaStore<T>) -> impl IntoView {
-    let retry = Callback::new(move |()| spawn_local(async move { store.fetch().await }));
+    let retry = Callback::new(move |()| {
+        spawn_local(async move {
+            store.fetch().await;
+        })
+    });
     move || {
         let error = store.error.get();
         let loaded = store.list.with(Option::is_some);
@@ -233,6 +267,79 @@ pub(crate) fn Checkbox(
     }
 }
 
+// Local DOM bindings keep this change within the media files without adding web-sys
+// features to the shared manifest.
+#[wasm_bindgen]
+extern "C" {
+    type MenuAnchor;
+    #[wasm_bindgen(method, js_name = getBoundingClientRect)]
+    fn bounds(this: &MenuAnchor) -> MenuBounds;
+    type MenuBounds;
+    #[wasm_bindgen(method, getter)]
+    fn left(this: &MenuBounds) -> f64;
+    #[wasm_bindgen(method, getter)]
+    fn top(this: &MenuBounds) -> f64;
+    #[wasm_bindgen(method, getter)]
+    fn bottom(this: &MenuBounds) -> f64;
+}
+
+/// Place below the trigger, or above near the viewport bottom. Keep all choices
+/// reachable even in a narrow/short viewport; the menu has its own scroll area.
+fn menu_style(left: f64, top: f64, bottom: f64, width: f64, height: f64) -> String {
+    let menu_width = 224.0_f64.min((width - 16.0).max(0.0));
+    let left = left.clamp(8.0, (width - menu_width - 8.0).max(8.0));
+    let below = (height - bottom - 12.0).max(0.0);
+    let above = (top - 12.0).max(0.0);
+    let (edge, offset, space) = if below >= 144.0 || below >= above {
+        ("top", bottom + 4.0, below)
+    } else {
+        ("bottom", height - top + 4.0, above)
+    };
+    format!(
+        "left: {left}px; {edge}: {offset}px; width: {menu_width}px; max-height: {}px",
+        space.min(288.0)
+    )
+}
+
+/// Capturing scroll catches nested table scrolling too. Ignore scrolling inside the
+/// menu itself so long language lists remain usable. Remove listeners on cleanup.
+fn close_menu_on_viewport_change(open: RwSignal<bool>, menu: NodeRef<leptos::html::Div>) {
+    let listener = wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(
+        move |event: web_sys::Event| {
+            if open.try_get_untracked() != Some(true) {
+                return;
+            }
+            if event.type_() == "scroll"
+                && let (Some(menu), Some(target)) = (menu.get_untracked(), event.target())
+                && menu.contains(target.dyn_ref::<web_sys::Node>())
+            {
+                return;
+            }
+            open.try_set(false);
+        },
+    );
+    let window = leptos::prelude::window();
+    for event in ["scroll", "resize"] {
+        let _ = window.add_event_listener_with_callback_and_bool(
+            event,
+            listener.as_ref().unchecked_ref(),
+            true,
+        );
+    }
+    let listener = StoredValue::new_local(listener);
+    on_cleanup(move || {
+        listener.with_value(|listener| {
+            for event in ["scroll", "resize"] {
+                let _ = leptos::prelude::window().remove_event_listener_with_callback_and_bool(
+                    event,
+                    listener.as_ref().unchecked_ref(),
+                    true,
+                );
+            }
+        });
+    });
+}
+
 /// The "Translate to …" menu over `target_languages` (01 M8, M9). Clicking `children`
 /// opens it; clicking outside closes it.
 #[component]
@@ -242,6 +349,38 @@ pub(crate) fn LanguageMenu(
     children: Children,
 ) -> impl IntoView {
     let settings = use_settings();
+    let trigger = NodeRef::<leptos::html::Div>::new();
+    let menu = NodeRef::<leptos::html::Div>::new();
+    let position = RwSignal::new(String::new());
+    close_menu_on_viewport_change(open, menu);
+    let toggle = move |_| {
+        if open.get_untracked() {
+            open.set(false);
+            return;
+        }
+        if let Some(trigger) = trigger.get_untracked() {
+            let bounds = trigger.unchecked_ref::<MenuAnchor>().bounds();
+            let window = leptos::prelude::window();
+            let width = window
+                .inner_width()
+                .ok()
+                .and_then(|v| v.as_f64())
+                .unwrap_or(1024.0);
+            let height = window
+                .inner_height()
+                .ok()
+                .and_then(|v| v.as_f64())
+                .unwrap_or(768.0);
+            position.set(menu_style(
+                bounds.left(),
+                bounds.top(),
+                bounds.bottom(),
+                width,
+                height,
+            ));
+            open.set(true);
+        }
+    };
     let choices = move || {
         let languages = target_languages(settings);
         if languages.is_empty() {
@@ -274,19 +413,25 @@ pub(crate) fn LanguageMenu(
     };
     view! {
         <div class="relative inline-block">
-            <div class="cursor-pointer" on:click=move |_| open.update(|o| *o = !*o)>
+            <div node_ref=trigger class="cursor-pointer" on:click=toggle>
                 {children()}
             </div>
             <Show when=move || open.get()>
-                <div class="fixed inset-0 z-10" on:click=move |_| open.set(false)></div>
-                <div
-                    class="absolute left-0 top-full z-20 mt-1 max-h-72 w-56 overflow-y-auto rounded-md border \
-                           border-accent bg-primary text-primary-content shadow-lg"
-                    role="menu"
-                >
-                    <p class="px-3 py-1 text-xs opacity-70">"Translate to ..."</p>
-                    {choices}
-                </div>
+                <Portal>
+                    <div class="fixed inset-0 z-40" on:click=move |ev| {
+                        ev.stop_propagation();
+                        open.set(false);
+                    }></div>
+                    <div
+                        node_ref=menu
+                        class="fixed z-50 overflow-y-auto rounded-md border border-accent bg-primary text-primary-content shadow-lg"
+                        style=move || position.get()
+                        role="menu"
+                    >
+                        <p class="px-3 py-1 text-xs opacity-70">"Translate to ..."</p>
+                        {choices}
+                    </div>
+                </Portal>
             </Show>
         </div>
     }
@@ -323,15 +468,21 @@ pub(crate) fn SubtitleBadge(
         let navigate = navigate.clone();
         let subtitle = subtitle.get_value();
         spawn_local(async move {
-            match translate_subtitle(
+            if open.is_disposed() {
+                return;
+            }
+            let result = translate_subtitle(
                 app.translations,
                 media_id,
                 media_type,
                 &subtitle,
                 &language.code,
             )
-            .await
-            {
+            .await;
+            if open.is_disposed() {
+                return;
+            }
+            match result {
                 Ok(id) => {
                     let on = app.settings.is_true(keys::NAVIGATE_TO_DETAILS_ON_REQUEST);
                     match details_path(on, id) {
@@ -393,5 +544,55 @@ pub(crate) fn ThresholdInput(
                 debounce_ms=1000
             />
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // 01 M2/M3: a pending failure after navigation must not touch the toast's
+    // disposed StoredValue (next id) or its signal.
+    #[test]
+    fn pending_action_skips_toast_after_disposal() {
+        use crate::api::{
+            media::test_support::{hold, poll},
+            transport::fake,
+        };
+        use lingarr_types::media::MovieResponse;
+        use std::pin::pin;
+
+        let owner = Owner::new();
+        let (store, app) =
+            owner.with(|| (MediaStore::<MovieResponse>::new(), AppState::for_tests()));
+        fake::respond(
+            "POST api/media/include/all",
+            500,
+            r#"{"message":"save failed"}"#,
+        );
+        let release = hold("include_all");
+        let mut action = pin!(report_action(app, store, store.include_all(true)));
+        assert!(poll(action.as_mut()).is_pending());
+        owner.cleanup();
+        release.set(true);
+        assert!(poll(action.as_mut()).is_ready());
+    }
+
+    // 01 M8: movie and nested episode menus use viewport geometry, independent of
+    // the table height. Near the bottom/right, flip up and clamp to the viewport.
+    #[test]
+    fn m8_menu_position_stays_in_viewport() {
+        assert_eq!(
+            menu_style(40.0, 100.0, 124.0, 1024.0, 768.0),
+            "left: 40px; top: 128px; width: 224px; max-height: 288px"
+        );
+        assert_eq!(
+            menu_style(950.0, 730.0, 754.0, 1024.0, 768.0),
+            "left: 792px; bottom: 42px; width: 224px; max-height: 288px"
+        );
+        assert_eq!(
+            menu_style(180.0, 20.0, 44.0, 200.0, 120.0),
+            "left: 8px; top: 48px; width: 184px; max-height: 64px"
+        );
     }
 }

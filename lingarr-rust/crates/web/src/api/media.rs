@@ -38,16 +38,20 @@ pub fn list_query(q: &ListQuery) -> String {
 
 /// `GET /api/media/movies` (01 M1).
 pub async fn movies(q: &ListQuery) -> ApiResult<PagedResult<MovieResponse>> {
-    Client::new()
-        .get(&format!("api/media/movies{}", list_query(q)))
-        .await
+    deliver(
+        "movies",
+        Client::new().get(&format!("api/media/movies{}", list_query(q))),
+    )
+    .await
 }
 
 /// `GET /api/media/shows` (01 M1): each show with its seasons and episodes.
 pub async fn shows(q: &ListQuery) -> ApiResult<PagedResult<ShowResponse>> {
-    Client::new()
-        .get(&format!("api/media/shows{}", list_query(q)))
-        .await
+    deliver(
+        "shows",
+        Client::new().get(&format!("api/media/shows{}", list_query(q))),
+    )
+    .await
 }
 
 /// `POST /api/media/include` (01 M2); `false` when the item doesn't exist.
@@ -57,7 +61,7 @@ pub async fn include(media_type: MediaType, id: i32, include: bool) -> ApiResult
         id,
         include,
     };
-    Client::new().post("api/media/include", &body).await
+    deliver("include", Client::new().post("api/media/include", &body)).await
 }
 
 /// `POST /api/media/include/all` (01 M3), `Movie` or `Show`.
@@ -66,15 +70,21 @@ pub async fn include_all(media_type: MediaType, include: bool) -> ApiResult<bool
         media_type,
         include,
     };
-    Client::new().post("api/media/include/all", &body).await
+    deliver(
+        "include_all",
+        Client::new().post("api/media/include/all", &body),
+    )
+    .await
 }
 
 /// `GET /api/media/include/summary?mediaType=` (01 M4).
 pub async fn include_summary(media_type: MediaType) -> ApiResult<IncludeSummary> {
     let query = query_string(&[("mediaType", media_type_name(media_type).to_owned())]);
-    Client::new()
-        .get(&format!("api/media/include/summary{query}"))
-        .await
+    deliver(
+        "summary",
+        Client::new().get(&format!("api/media/include/summary{query}")),
+    )
+    .await
 }
 
 /// `POST /api/media/threshold` (01 M5), `Movie` or `Show`.
@@ -93,26 +103,91 @@ pub async fn subtitles(path: &str) -> ApiResult<Vec<Subtitle>> {
         path: path.to_owned(),
     };
     let body = serde_json::to_string(&body).map_err(|e| super::ApiError::Decode(e.to_string()))?;
-    let text = Client::new()
-        .send(Method::POST, "api/subtitle/all", Some(body), &NO_CACHE)
-        .await?;
+    let text = deliver(
+        "subtitles",
+        Client::new().send(Method::POST, "api/subtitle/all", Some(body), &NO_CACHE),
+    )
+    .await?;
     super::decode(&text)
 }
 
 /// `POST /api/translate/file` (01 M8); returns the translation-request id (`jobId`).
 pub async fn translate_file(request: &FileTranslationRequest) -> ApiResult<i32> {
-    Client::new()
-        .post::<_, TranslationJobResponse>("api/translate/file", request)
-        .await
-        .map(|r| r.job_id)
+    deliver(
+        "translate_file",
+        Client::new().post::<_, TranslationJobResponse>("api/translate/file", request),
+    )
+    .await
+    .map(|r| r.job_id)
 }
 
 /// `POST /api/translate/bulk` (01 M9); 200 with an empty body.
 pub async fn translate_bulk(request: &BulkTranslationRequest) -> ApiResult<()> {
-    Client::new()
-        .post_text("api/translate/bulk", request)
-        .await
-        .map(drop)
+    deliver(
+        "translate_bulk",
+        Client::new().post_text("api/translate/bulk", request),
+    )
+    .await
+    .map(drop)
+}
+
+/// Pass-through in production; tests may hold a response after the fake transport has
+/// recorded the request. This exercises real flows with out-of-order completions.
+pub(crate) async fn deliver<T>(
+    _endpoint: &'static str,
+    request: impl std::future::Future<Output = ApiResult<T>>,
+) -> ApiResult<T> {
+    #[cfg(test)]
+    let pending = test_support::take(_endpoint);
+    let result = request.await;
+    #[cfg(test)]
+    if let Some(pending) = pending {
+        std::future::poll_fn(|_| {
+            if pending.get() {
+                std::task::Poll::Ready(())
+            } else {
+                std::task::Poll::Pending
+            }
+        })
+        .await;
+    }
+    result
+}
+
+#[cfg(test)]
+pub(crate) mod test_support {
+    use std::{
+        cell::{Cell, RefCell},
+        future::Future,
+        pin::Pin,
+        rc::Rc,
+        task::{Context, Poll, Waker},
+    };
+
+    type PendingResponses = Vec<(&'static str, Rc<Cell<bool>>)>;
+
+    thread_local! {
+        static PENDING: RefCell<PendingResponses> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// Hold the next response from an endpoint until `release.set(true)`.
+    pub fn hold(endpoint: &'static str) -> Rc<Cell<bool>> {
+        let release = Rc::new(Cell::new(false));
+        PENDING.with_borrow_mut(|pending| pending.push((endpoint, release.clone())));
+        release
+    }
+
+    pub(super) fn take(endpoint: &str) -> Option<Rc<Cell<bool>>> {
+        PENDING.with_borrow_mut(|pending| {
+            let index = pending.iter().position(|(name, _)| *name == endpoint)?;
+            Some(pending.remove(index).1)
+        })
+    }
+
+    /// Manually poll so tests control precisely which response completes first.
+    pub fn poll<F: Future>(future: Pin<&mut F>) -> Poll<F::Output> {
+        future.poll(&mut Context::from_waker(Waker::noop()))
+    }
 }
 
 /// The wire name of a media type (`Movie`, `Show`, `Season`, `Episode`).

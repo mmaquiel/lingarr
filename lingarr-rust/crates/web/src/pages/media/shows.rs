@@ -11,7 +11,6 @@ use crate::api::images::ImageSource;
 use crate::components::{Icon, IconKind, Table, Toggle};
 use crate::state::{keys, use_app};
 use leptos::prelude::*;
-use leptos::task::spawn_local;
 use lingarr_types::enums::MediaType;
 use lingarr_types::media::{EpisodeResponse, SeasonResponse, ShowResponse, Subtitle};
 
@@ -33,18 +32,78 @@ struct Expanded {
     /// Subtitles of the expanded season (01 M6).
     subtitles: RwSignal<Vec<Subtitle>>,
     loading: RwSignal<bool>,
+    generation: RwSignal<u64>,
+}
+
+impl Expanded {
+    fn new() -> Self {
+        Self {
+            show: RwSignal::new(None),
+            season: RwSignal::new(None),
+            subtitles: RwSignal::new(Vec::new()),
+            loading: RwSignal::new(false),
+            generation: RwSignal::new(0),
+        }
+    }
+
+    async fn load(&self, id: i32, path: Option<&str>) -> crate::api::ApiResult<()> {
+        if self.loading.is_disposed() || self.season.get_untracked() != Some(id) {
+            return Ok(());
+        }
+        let generation = self.generation.get_untracked().wrapping_add(1);
+        self.generation.set(generation);
+        self.subtitles.set(Vec::new());
+        self.loading.set(true);
+        let result = season_subtitles(path).await;
+        if self.generation.try_get_untracked() != Some(generation)
+            || self.season.try_get_untracked() != Some(Some(id))
+        {
+            return Ok(());
+        }
+        self.loading.set(false);
+        self.subtitles.set(result?);
+        Ok(())
+    }
+
+    /// 01 G3/M6: use the refreshed graph's path, never a captured season row.
+    async fn reconnect(&self, store: MediaStore<ShowResponse>) -> crate::api::ApiResult<()> {
+        if !store.fetch().await || self.loading.is_disposed() {
+            return Ok(());
+        }
+        let show_id = self.show.get_untracked();
+        let season_id = self.season.get_untracked();
+        let season = store.list.with_untracked(|list| {
+            list.as_ref()?
+                .items
+                .iter()
+                .find(|show| Some(show.id) == show_id)?
+                .seasons
+                .iter()
+                .find(|season| Some(season.id) == season_id)
+                .cloned()
+        });
+        match season {
+            Some(season) => self.load(season.id, season.path.as_deref()).await,
+            None => {
+                // The expanded item may have disappeared or moved off this page.
+                self.season.set(None);
+                self.subtitles.set(Vec::new());
+                self.loading.set(false);
+                Ok(())
+            }
+        }
+    }
 }
 
 #[component]
 fn ShowList() -> impl IntoView {
     let store = MediaStore::<ShowResponse>::new();
-    let expanded = Expanded {
-        show: RwSignal::new(None),
-        season: RwSignal::new(None),
-        subtitles: RwSignal::new(Vec::new()),
-        loading: RwSignal::new(false),
-    };
+    let expanded = Expanded::new();
     load_list(store);
+    let app = use_app();
+    crate::events::use_events().on_reconnect(move || {
+        run(app, store, async move { expanded.reconnect(store).await });
+    });
 
     view! {
         <div class="flex w-full flex-col">
@@ -101,6 +160,9 @@ fn ShowRow(
     let is_open = move || expanded.show.get() == Some(id);
     // 01 M6: a click expands the show (and shows its poster) or collapses it.
     let toggle = move |_| {
+        expanded.season.set(None);
+        expanded.subtitles.set(Vec::new());
+        expanded.loading.set(false);
         if expanded.show.get_untracked() == Some(id) {
             expanded.show.set(None);
         } else {
@@ -136,14 +198,14 @@ fn ShowRow(
                 <div class="inline-block" on:click=|ev| ev.stop_propagation()>
                     <Toggle
                         checked=show.include_in_translation
-                        on_change=move |on| run(app, async move { store.include(MediaType::Show, id, on).await })
+                        on_change=move |on| run(app, store, async move { store.include(MediaType::Show, id, on).await })
                     />
                 </div>
             </td>
             <td>
                 <ThresholdInput
                     value=show.translation_age_threshold
-                    on_save=move |hours| run(app, async move { store.set_threshold(id, hours).await })
+                    on_save=move |hours| run(app, store, async move { store.set_threshold(id, hours).await })
                 />
             </td>
         </tr>
@@ -181,20 +243,8 @@ fn SeasonTable(
                     return;
                 }
                 expanded.season.set(Some(id));
-                expanded.subtitles.set(Vec::new());
-                expanded.loading.set(true);
                 let path = path.clone();
-                spawn_local(async move {
-                    match season_subtitles(path.as_deref()).await {
-                        // Ignore the answer if another season was opened meanwhile.
-                        Ok(list) if expanded.season.get_untracked() == Some(id) => {
-                            expanded.subtitles.set(list)
-                        }
-                        Ok(_) => {}
-                        Err(e) => app.notifications.error(e.message()),
-                    }
-                    expanded.loading.set(false);
-                });
+                run(app, store, async move { expanded.load(id, path.as_deref()).await });
             };
             let episodes = StoredValue::new(season.episodes);
             let count = episodes.with_value(Vec::len);
@@ -221,7 +271,7 @@ fn SeasonTable(
                         <div class="inline-block" on:click=|ev| ev.stop_propagation()>
                             <Toggle
                                 checked=season.include_in_translation
-                                on_change=move |on| run(app, async move { store.include(MediaType::Season, id, on).await })
+                                on_change=move |on| run(app, store, async move { store.include(MediaType::Season, id, on).await })
                             />
                         </div>
                     </td>
@@ -296,7 +346,7 @@ fn EpisodeTable(
                     <td>
                         <Toggle
                             checked=episode.include_in_translation
-                            on_change=move |on| run(app, async move { store.include(MediaType::Episode, id, on).await })
+                            on_change=move |on| run(app, store, async move { store.include(MediaType::Episode, id, on).await })
                         />
                     </td>
                 </tr>
@@ -318,5 +368,153 @@ fn EpisodeTable(
                 <tbody>{rows}</tbody>
             </Table>
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::common::tests::SHOWS;
+    use super::*;
+    use crate::api::{
+        media::test_support::{hold, poll},
+        transport::fake,
+    };
+    use std::pin::pin;
+
+    fn script_list(shows: &str) {
+        fake::respond(
+            "GET api/media/shows?pageNumber=1&orderBy=Title&ascending=true",
+            200,
+            shows,
+        );
+        fake::respond(
+            "GET api/media/include/summary?mediaType=Show",
+            200,
+            r#"{"included":2,"total":2}"#,
+        );
+    }
+
+    const SUBTITLES: &str = r#"[{"path":"/fresh/Breaking.Bad.S01E01.nl.srt","fileName":"Breaking.Bad.S01E01.nl","language":"nl","caption":"","format":".srt","isEmbedded":false}]"#;
+
+    // 01 G3/M6: a reconnect refreshes the graph, summary AND expanded-season badges
+    // using the newly returned season path; it also removes subtitles that disappeared.
+    #[test]
+    fn reconnect_refreshes_expanded_season() {
+        let store = MediaStore::<ShowResponse>::new();
+        let expanded = Expanded::new();
+        store.list.set(Some(serde_json::from_str(SHOWS).unwrap()));
+        expanded.show.set(Some(1));
+        expanded.season.set(Some(1));
+        expanded
+            .subtitles
+            .set(serde_json::from_str(SUBTITLES).unwrap());
+        script_list(&SHOWS.replace("/tv/Breaking Bad/Season 01", "/fresh/season"));
+        fake::respond("POST api/subtitle/all", 200, SUBTITLES);
+        fake::block_on(expanded.reconnect(store)).unwrap();
+        assert_eq!(
+            fake::lines(),
+            [
+                "GET api/media/shows?pageNumber=1&orderBy=Title&ascending=true",
+                "GET api/media/include/summary?mediaType=Show",
+                "POST api/subtitle/all",
+            ]
+        );
+        assert_eq!(
+            fake::calls()[2].json(),
+            serde_json::json!({"path":"/fresh/season"})
+        );
+        assert_eq!(expanded.subtitles.get_untracked()[0].language, "nl");
+        assert_eq!(expanded.season.get_untracked(), Some(1));
+        assert!(!expanded.loading.get_untracked());
+        script_list(SHOWS);
+        fake::respond("POST api/subtitle/all", 200, "[]");
+        fake::block_on(expanded.reconnect(store)).unwrap();
+        assert!(expanded.subtitles.get_untracked().is_empty());
+    }
+
+    // 01 G3/M6: reconnect doesn't fetch a collapsed/missing season, or an empty path.
+    #[test]
+    fn reconnect_handles_missing_season_or_path() {
+        let store = MediaStore::<ShowResponse>::new();
+        let expanded = Expanded::new();
+        for (show, season, graph) in [
+            (None, None, SHOWS.to_owned()),
+            (Some(1), Some(99), SHOWS.to_owned()),
+            (
+                Some(1),
+                Some(1),
+                SHOWS.replace("/tv/Breaking Bad/Season 01", ""),
+            ),
+        ] {
+            expanded.show.set(show);
+            expanded.season.set(season);
+            expanded
+                .subtitles
+                .set(serde_json::from_str(SUBTITLES).unwrap());
+            let count = fake::calls().len();
+            script_list(&graph);
+            fake::block_on(expanded.reconnect(store)).unwrap();
+            assert_eq!(fake::calls().len(), count + 2);
+            assert!(expanded.subtitles.get_untracked().is_empty());
+            assert!(!expanded.loading.get_untracked());
+        }
+    }
+
+    // 01 M6/G3: late success/error from a previous load of even the SAME season
+    // cannot clear the current spinner, overwrite badges or show an obsolete error.
+    #[test]
+    fn season_requests_discard_superseded_responses() {
+        for status in [200, 500] {
+            let expanded = Expanded::new();
+            expanded.season.set(Some(1));
+            fake::respond(
+                "POST api/subtitle/all",
+                status,
+                if status == 200 {
+                    SUBTITLES
+                } else {
+                    r#"{"message":"obsolete"}"#
+                },
+            );
+            let old_release = hold("subtitles");
+            let mut old = pin!(expanded.load(1, Some("/old")));
+            assert!(poll(old.as_mut()).is_pending());
+            fake::respond("POST api/subtitle/all", 200, "[]");
+            let new_release = hold("subtitles");
+            let mut new = pin!(expanded.load(1, Some("/new")));
+            assert!(poll(new.as_mut()).is_pending());
+            old_release.set(true);
+            assert!(matches!(poll(old.as_mut()), std::task::Poll::Ready(Ok(()))));
+            assert!(expanded.loading.get_untracked());
+            assert!(expanded.subtitles.get_untracked().is_empty());
+            new_release.set(true);
+            assert!(matches!(poll(new.as_mut()), std::task::Poll::Ready(Ok(()))));
+            assert!(!expanded.loading.get_untracked());
+        }
+    }
+
+    // 01 M6/G3: navigating away while subtitles are pending must not access signals.
+    #[test]
+    fn season_load_survives_disposal() {
+        for status in [200, 500] {
+            let owner = Owner::new();
+            let expanded = owner.with(Expanded::new);
+            expanded.season.set(Some(1));
+            fake::respond(
+                "POST api/subtitle/all",
+                status,
+                if status == 200 { SUBTITLES } else { "" },
+            );
+            let release = hold("subtitles");
+            let mut pending = pin!(expanded.load(1, Some("/season")));
+            assert!(poll(pending.as_mut()).is_pending());
+            owner.cleanup();
+            assert!(expanded.loading.is_disposed());
+            release.set(true);
+            assert!(matches!(
+                poll(pending.as_mut()),
+                std::task::Poll::Ready(Ok(()))
+            ));
+        }
     }
 }

@@ -142,6 +142,8 @@ pub(crate) struct MediaStore<T: Library> {
     /// 01 M9 "Translate multiple".
     pub select_mode: RwSignal<bool>,
     pub selected: RwSignal<Vec<i32>>,
+    generation: RwSignal<u64>,
+    summary_generation: RwSignal<u64>,
 }
 
 impl<T: Library> Clone for MediaStore<T> {
@@ -164,6 +166,8 @@ impl<T: Library> MediaStore<T> {
             error: RwSignal::new(String::new()),
             select_mode: RwSignal::new(false),
             selected: RwSignal::new(Vec::new()),
+            generation: RwSignal::new(0),
+            summary_generation: RwSignal::new(0),
         }
     }
 
@@ -186,24 +190,56 @@ impl<T: Library> MediaStore<T> {
         self.search.set(search);
     }
 
-    /// 01 M1, M4: the list, then the include summary.
-    pub async fn fetch(&self) {
+    pub fn is_disposed(&self) -> bool {
+        self.loading.is_disposed()
+    }
+
+    /// 01 M1, M4: only the latest request may change the list or its status.
+    /// Returns true when a current list was refreshed (for reconnect drill-down reloads).
+    pub async fn fetch(&self) -> bool {
+        if self.is_disposed() {
+            return false;
+        }
+        let generation = self.generation.get_untracked().wrapping_add(1);
+        self.generation.set(generation);
+        // Invalidate an older summary even while this list request is still pending.
+        self.summary_generation.update(|n| *n = n.wrapping_add(1));
         self.loading.set(true);
-        match T::fetch(&self.query()).await {
+        let result = T::fetch(&self.query()).await;
+        if self.generation.try_get_untracked() != Some(generation) {
+            return false;
+        }
+        let refreshed = match result {
             Ok(mut page) => {
                 page.items.iter_mut().for_each(T::prepare);
                 self.list.set(Some(page));
                 self.error.set(String::new());
                 self.fetch_summary().await;
+                true
             }
-            Err(e) => self.error.set(e.message().to_owned()),
+            Err(e) => {
+                self.error.set(e.message().to_owned());
+                false
+            }
+        };
+        if self.generation.try_get_untracked() != Some(generation) {
+            return false;
         }
         self.loading.set(false);
+        refreshed
     }
 
-    /// 01 M4: `GET /api/media/include/summary`; a failure keeps the last summary.
+    /// 01 M4: a failed or superseded summary keeps the last current value.
     pub async fn fetch_summary(&self) {
-        if let Ok(summary) = api::media::include_summary(T::MEDIA_TYPE).await {
+        if self.is_disposed() {
+            return;
+        }
+        let generation = self.summary_generation.get_untracked().wrapping_add(1);
+        self.summary_generation.set(generation);
+        let result = api::media::include_summary(T::MEDIA_TYPE).await;
+        if self.summary_generation.try_get_untracked() == Some(generation)
+            && let Ok(summary) = result
+        {
             self.summary.set(summary);
         }
     }
@@ -211,6 +247,9 @@ impl<T: Library> MediaStore<T> {
     /// 01 M2: the flag changes locally at once, then `POST /api/media/include`, then the
     /// summary is refreshed. A failed save reloads the list so it shows the stored flags.
     pub async fn include(&self, media_type: MediaType, id: i32, include: bool) -> ApiResult<()> {
+        if self.is_disposed() {
+            return Ok(());
+        }
         self.list.update(|list| {
             if let Some(list) = list {
                 T::apply_include(&mut list.items, media_type, id, include);
@@ -230,6 +269,9 @@ impl<T: Library> MediaStore<T> {
 
     /// 01 M3: `POST /api/media/include/all`, then the list is fetched again.
     pub async fn include_all(&self, include: bool) -> ApiResult<()> {
+        if self.is_disposed() {
+            return Ok(());
+        }
         api::media::include_all(T::MEDIA_TYPE, include).await?;
         self.fetch().await;
         Ok(())
@@ -237,6 +279,9 @@ impl<T: Library> MediaStore<T> {
 
     /// 01 M5: `POST /api/media/threshold`.
     pub async fn set_threshold(&self, id: i32, hours: i32) -> ApiResult<()> {
+        if self.is_disposed() {
+            return Ok(());
+        }
         self.list.update(|list| {
             if let Some(item) = list
                 .as_mut()
@@ -309,13 +354,22 @@ impl<T: Library> MediaStore<T> {
         translations: ActiveTranslations,
         target_language: &str,
     ) -> ApiResult<()> {
+        if self.is_disposed() {
+            return Ok(());
+        }
         let request = BulkTranslationRequest {
             media_ids: self.selected.get_untracked(),
             target_language: target_language.to_owned(),
             media_type: T::MEDIA_TYPE,
         };
         api::media::translate_bulk(&request).await?;
-        translations.load().await;
+        if self.is_disposed() {
+            return Ok(());
+        }
+        refresh_active(translations).await;
+        if self.is_disposed() {
+            return Ok(());
+        }
         self.selected.set(Vec::new());
         self.select_mode.set(false);
         Ok(())
@@ -357,8 +411,15 @@ pub async fn translate_subtitle(
         media_type,
     };
     let id = api::media::translate_file(&request).await?;
-    translations.load().await;
+    refresh_active(translations).await;
     Ok(id)
+}
+
+/// Refresh global badges safely even if the app owner is disposed while awaiting.
+async fn refresh_active(translations: ActiveTranslations) {
+    if let Ok(items) = api::media::deliver("active", api::translations::active()).await {
+        translations.set(items);
+    }
 }
 
 /// 01 M8: where to go after a request, when `navigate_to_details_on_request` is on.
@@ -508,9 +569,11 @@ pub fn parse_hours(value: &str) -> Option<i32> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::api::media::test_support::{hold, poll};
     use crate::api::transport::fake;
     use crate::state::AppState;
     use serde_json::json;
+    use std::{pin::pin, task::Poll};
 
     pub const MOVIES: &str = r#"{
         "items": [
@@ -626,6 +689,210 @@ pub(crate) mod tests {
         );
         assert!(!store.loading.get_untracked());
         assert_eq!(store.error.get_untracked(), "");
+    }
+
+    // 01 M1/G3: old success AND failure responses must not replace a newer page.
+    #[test]
+    fn m1_out_of_order_list_responses() {
+        for status in [200, 500] {
+            let owner = Owner::new();
+            let store = owner.with(MediaStore::<MovieResponse>::new);
+            fake::respond(
+                "GET api/media/movies?pageNumber=1&orderBy=Title&ascending=true",
+                status,
+                if status == 200 {
+                    MOVIES
+                } else {
+                    r#"{"message":"obsolete error"}"#
+                },
+            );
+            let old_release = hold("movies");
+            let mut old = pin!(store.fetch());
+            assert!(poll(old.as_mut()).is_pending());
+
+            store.page.set(2);
+            let latest = MOVIES
+                .replace("Inception", "Newest result")
+                .replace("\"pageNumber\": 1", "\"pageNumber\": 2");
+            fake::respond(
+                "GET api/media/movies?pageNumber=2&orderBy=Title&ascending=true",
+                200,
+                &latest,
+            );
+            fake::respond(
+                "GET api/media/include/summary?mediaType=Movie",
+                200,
+                r#"{"included":2,"total":2}"#,
+            );
+            assert!(fake::block_on(store.fetch()));
+            old_release.set(true);
+            assert_eq!(poll(old.as_mut()), Poll::Ready(false));
+            let page = store.list.get_untracked().unwrap();
+            assert_eq!(page.page_number, 2);
+            assert_eq!(page.items[0].title, "Newest result");
+            assert_eq!(store.summary.get_untracked().included, 2);
+            assert_eq!(store.error.get_untracked(), "");
+            assert!(!store.loading.get_untracked());
+            owner.cleanup();
+        }
+    }
+
+    // 01 M1: superseded responses cannot clear a current request's loading/error state.
+    #[test]
+    fn m1_obsolete_response_keeps_current_status() {
+        let store = MediaStore::<MovieResponse>::new();
+        fake::respond(
+            "GET api/media/movies?pageNumber=1&orderBy=Title&ascending=true",
+            500,
+            r#"{"message":"old error"}"#,
+        );
+        let old_release = hold("movies");
+        let mut old = pin!(store.fetch());
+        assert!(poll(old.as_mut()).is_pending());
+        store.set_search("new search".to_owned());
+        fake::respond(
+            "GET api/media/movies?pageNumber=1&searchQuery=new%20search&orderBy=Title&ascending=true",
+            500,
+            r#"{"message":"current error"}"#,
+        );
+        let new_release = hold("movies");
+        let mut new = pin!(store.fetch());
+        assert!(poll(new.as_mut()).is_pending());
+        store.error.set("existing error".to_owned());
+        old_release.set(true);
+        assert_eq!(poll(old.as_mut()), Poll::Ready(false));
+        assert!(store.loading.get_untracked());
+        assert_eq!(store.error.get_untracked(), "existing error");
+        new_release.set(true);
+        assert_eq!(poll(new.as_mut()), Poll::Ready(false));
+        assert!(!store.loading.get_untracked());
+        assert_eq!(store.error.get_untracked(), "current error");
+    }
+
+    // 01 M1/M4: an older summary cannot overwrite the latest list's summary or status.
+    #[test]
+    fn m4_obsolete_summary_is_discarded() {
+        let store = MediaStore::<MovieResponse>::new();
+        for included in [1, 2] {
+            fake::respond(
+                "GET api/media/movies?pageNumber=1&orderBy=Title&ascending=true",
+                200,
+                MOVIES,
+            );
+            fake::respond(
+                "GET api/media/include/summary?mediaType=Movie",
+                200,
+                &format!(r#"{{"included":{included},"total":2}}"#),
+            );
+        }
+        let release = hold("summary");
+        let mut old = pin!(store.fetch());
+        assert!(poll(old.as_mut()).is_pending());
+        assert!(fake::block_on(store.fetch()));
+        release.set(true);
+        assert_eq!(poll(old.as_mut()), Poll::Ready(false));
+        assert_eq!(store.summary.get_untracked().included, 2);
+        assert!(!store.loading.get_untracked());
+    }
+
+    // 01 M1/M4: navigation during either stage of a pending load disposes its signals.
+    #[test]
+    fn media_load_survives_disposal() {
+        for endpoint in ["movies", "summary"] {
+            let owner = Owner::new();
+            let store = owner.with(MediaStore::<MovieResponse>::new);
+            fake::respond(
+                "GET api/media/movies?pageNumber=1&orderBy=Title&ascending=true",
+                200,
+                MOVIES,
+            );
+            if endpoint == "summary" {
+                fake::respond(
+                    "GET api/media/include/summary?mediaType=Movie",
+                    200,
+                    r#"{"included":1,"total":2}"#,
+                );
+            }
+            let release = hold(endpoint);
+            let mut load = pin!(store.fetch());
+            assert!(poll(load.as_mut()).is_pending());
+            let count = fake::calls().len();
+            owner.cleanup();
+            assert!(store.is_disposed());
+            release.set(true);
+            assert_eq!(poll(load.as_mut()), Poll::Ready(false));
+            assert_eq!(fake::calls().len(), count);
+        }
+    }
+
+    // 01 M2/M3/M9: pending actions must not reload or access selection after navigation.
+    #[test]
+    fn media_actions_survive_disposal() {
+        for action in ["include", "include_all", "translate_bulk"] {
+            for status in [200, 500] {
+                let owner = Owner::new();
+                let (store, app) =
+                    owner.with(|| (MediaStore::<MovieResponse>::new(), AppState::for_tests()));
+                store.selected.set(vec![1]);
+                let path = match action {
+                    "include" => "POST api/media/include",
+                    "include_all" => "POST api/media/include/all",
+                    _ => "POST api/translate/bulk",
+                };
+                fake::respond(
+                    path,
+                    status,
+                    if status == 200 {
+                        "true"
+                    } else {
+                        r#"{"message":"failed"}"#
+                    },
+                );
+                let release = hold(action);
+                let mut pending = pin!(async {
+                    match action {
+                        "include" => store.include(MediaType::Movie, 1, true).await,
+                        "include_all" => store.include_all(true).await,
+                        _ => store.bulk_translate(app.translations, "nl").await,
+                    }
+                });
+                assert!(poll(pending.as_mut()).is_pending());
+                let count = fake::calls().len();
+                owner.cleanup();
+                release.set(true);
+                assert!(poll(pending.as_mut()).is_ready());
+                assert_eq!(fake::calls().len(), count);
+            }
+        }
+    }
+
+    // 01 M8/M9: the page and even the app can disappear during active badge refresh.
+    #[test]
+    fn translation_refresh_survives_disposal() {
+        for bulk in [false, true] {
+            let owner = Owner::new();
+            let (store, app) =
+                owner.with(|| (MediaStore::<MovieResponse>::new(), AppState::for_tests()));
+            store.selected.set(vec![1]);
+            fake::respond("POST api/translate/file", 200, r#"{"jobId":42}"#);
+            fake::respond("POST api/translate/bulk", 200, "");
+            fake::respond("GET api/translationRequest/active", 200, "[]");
+            let release = hold("active");
+            let subtitle = subtitle("film.en", "en", "", false);
+            let mut request = pin!(async {
+                if bulk {
+                    store.bulk_translate(app.translations, "nl").await
+                } else {
+                    translate_subtitle(app.translations, 1, MediaType::Movie, &subtitle, "nl")
+                        .await
+                        .map(drop)
+                }
+            });
+            assert!(poll(request.as_mut()).is_pending());
+            owner.cleanup();
+            release.set(true);
+            assert!(matches!(poll(request.as_mut()), Poll::Ready(Ok(()))));
+        }
     }
 
     // 01 M1: a failed list shows the server message and keeps the last list.

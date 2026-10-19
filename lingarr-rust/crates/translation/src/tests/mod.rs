@@ -37,6 +37,7 @@ use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
 use tempfile::TempDir;
 use tokio_util::sync::CancellationToken;
 
+mod automation;
 mod content_statistics;
 mod lifecycle;
 mod pipeline;

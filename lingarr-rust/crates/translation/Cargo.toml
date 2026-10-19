@@ -14,6 +14,7 @@ lingarr-subtitles.workspace = true
 lingarr-media.workspace = true
 lingarr-providers.workspace = true
 lingarr-jobs.workspace = true
+lingarr-integrations.workspace = true
 sea-orm.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true

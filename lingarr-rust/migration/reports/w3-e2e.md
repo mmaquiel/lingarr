@@ -1,6 +1,14 @@
 # w3-e2e: browser smoke report
 
-**Status:** flows 1–5 PASS; flow 6 partly done. No blocking defects. One intermittent live-update miss on the Integrations page (minor) and a few cosmetic issues.
+**Status:** continuation blocked by the configured MCP approval policy; report reconciliation in progress. Inherited flows 1–5 passed for the actions described below (Resume was not exercised); flow 6 remains partial. No new browser checks have completed.
+
+## Evidence provenance and continuation blocker
+
+- Flows 1–6 below and screenshots `01`–`10` are inherited from the original implementer. Their observations are retained; they have not been re-verified by the replacement implementer.
+- Replacement run: 2026-10-19, branch `rm/w3-e2e`, starting at `cb01b43`. Read the continuation brief, original brief, existing report, and specs 01, 03 and 09; consulted 02 for the Tasks API contract.
+- The configured `chrome-devtools` MCP accepted `list_pages`, returning only page 1 at `about:blank`. `new_page` for `http://127.0.0.1:19877/` and then `navigate_page` of page 1 to that same URL both returned the tool error **`MCP tool call requires approval, but approval policy is never`**. Neither navigation executed. This is a tool permission blocker, not an application failure.
+- No replacement login, application requests, console/network inspection, screenshots, or setting changes were possible. No alternate browser, browser-control mechanism, direct HTTP smoke checks, or permission bypass was used. The disposable credentials remain untracked.
+- Orchestrator-provided validation: full CI **PASS**; contract replay **94 passed / 84 allowed / 0 pending / 0 failed**. These results are reported from the handoff, not rerun here. No rebuild was performed.
 
 ## Environment
 - Image `localhost/lingarr:ci (rust-migration fac0557+)`, app at http://127.0.0.1:19877/ (fresh SQLite, no `BASE_PATH`), version endpoint `0.0.0-dev` (`isDevelopment: true`).

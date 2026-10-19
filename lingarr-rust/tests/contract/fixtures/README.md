@@ -131,3 +131,57 @@ allow these differences instead of failing.
 | `06` `jobs` | `currentState` mostly `Planned` | 09 Q32 |
 | `05` `translate/models` (LocalAI) | `{options:[]}` | also accepts `?service=` (09 decision 10) |
 | all | SignalR hubs | `/api/events` SSE (09 decision 2); compare by `sseTopic`/`sseEvent` |
+
+## Replay
+
+From the workspace root:
+
+```sh
+cargo test -p lingarr-contract --test replay -- --ignored --nocapture
+# Equivalent opt-in CI entry point (runs only the contract replay):
+./ci.sh --contract
+# Fast crate checks; replay remains ignored:
+./ci.sh --quick -p lingarr-contract
+# Combine the fast checks and replay:
+./ci.sh --quick -p lingarr-contract --contract
+```
+
+The replay builds `lingarr-server`, locates its binary through `cargo metadata` (honouring
+`CARGO_TARGET_DIR`), and boots one process with fresh SQLite, keys, cache and web root. It uses
+this crate's mocks and media tree, UTC, cleared setting overrides (including `_FILE`), and a dead
+outbound proxy for version checks. It kills and reaps the child after success or failure, with
+kill-on-drop protection for cancellation. No .NET installation or containers are needed.
+
+Files and steps run in recorded order. Requests use only the credentials specified in the
+fixture; session cookies and generated API keys are tracked across files. After authentication,
+`/api/events` subscribes to all topics and reconnects after sign-in, sign-out and onboarding.
+Sliding cookie renewal keeps the live subscription to avoid losing events during settings writes.
+Wait conditions use events received during the step and are followed by 750 ms of silence.
+Topic interleaving is ignored; duplicates and arrival order within each topic are checked.
+Extra non-secret `SettingUpdate` events are additive under 03. Stream disconnects, malformed
+frames, timeouts and unrecognised events are failures.
+
+`../allow.json` contains one decision-cited, scoped entry for every C2 table row, plus the
+`service_type` default change from 09 decision 1 and the exact directory-error JSON wrapper
+from the frozen HTTP error envelope (09 decision 16 / 02). The model-binding rule also covers
+the mapping validation at `03` step 5 under that same error-envelope decision.
+The dropped `deepl_api_key` write/read in `02` steps 11/13 follow 09 decisions 9/12 and
+the 07 baseline catalogue: 400 on write and omission on read. Allowances adapt only named fields
+and permitted alternatives before the unchanged `shape_eq` comparison. Rows which describe extra
+API capability (authenticated API-key generation, optional `service`) grant no response bypass.
+The table's completed-cancel row conflicts with 09 Q28: replay follows Q28 (400, preserve state).
+Some DTO/error rows have no dedicated Q id; their entries cite 09 decision 16's frozen
+interfaces and the deciding 02/03/05 sections. These citations do not grant a blanket bypass.
+
+`../pending.json` is separate: unfinished path prefixes name their owner (`W2-api`), and explicit
+file/step dependencies identify waits needing unfinished jobs. Pending routes are reported and
+skipped. A supported request with a pending wait dependency is still sent to establish state;
+its comparison and dependent wait are skipped. This keeps later settings configured. Delete the
+route entries **and** resolved dependency entries as W2 implements them; replay never infers a
+pending dependency from a failed response. All other steps stay checked, even after failures.
+
+Every file prints passed / allowed / pending / failed counts. Failures include zero-based step,
+route, JSON path, expected and actual values (`Mismatch`). Any failed step fails the test and CI;
+allowed and pending steps do not. Gate 1 covers supported routes and Gate 2 requires removing
+all pending entries. The current observed server differences are in
+`migration/reports/c2-replay.md` at the workspace root.

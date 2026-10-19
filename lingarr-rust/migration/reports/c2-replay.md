@@ -25,10 +25,11 @@ were not changed. Branch: `rm/c2-replay`; nothing pushed.
   malformed SSE/JSON and timed-out waits fail visibly. Topic interleaving is ignored; ordering
   and multiplicity inside a topic are preserved. Only extra non-secret SettingUpdate events
   and the scoped Q27/Q40 alternatives are accepted.
-- `tests/contract/allow.json`: 21 README rows plus default-provider, directory-error and dropped-provider-key entries,
+- `tests/contract/allow.json`: 21 README rows plus default-provider, directory-error, dropped-provider-key and Q45 entries,
   with exact file/step selectors, permitted changes and 09 citations. Mapping binding errors
   also use the frozen JSON error envelope. Capability-only rows exempt no response. Status,
-  body and event changes remain narrowly constrained; no cookie-renewal or deleted-session
+  body and event changes remain narrowly constrained. Q45 permits only the exact deleted-user
+  401 response at `01` steps 29–31; logout may omit or clear the cookie. No cookie-renewal
   exemption was added.
 - Separate `tests/contract/pending.json`: eight W2-api route prefixes and one explicit dependency
   (`04` step 3 waits for the unfinished sync job wiring). Supported setup requests with pending
@@ -48,50 +49,64 @@ those routes/jobs. Pending results provide no evidence of parity for those endpo
 
 ## Server differences
 
-The final replay result and exhaustive failure list follow below. All indexes are zero-based.
-Allowed transformations are applied before the listed comparisons. A failed step can therefore
-exercise a permitted change (for example Q37) and still fail on its unrelated response cookie.
+The replay result and exhaustive remaining failure list below use the new orchestrator decisions.
+All indexes are zero-based. Allowed transformations are applied before comparisons; a step can
+exercise a permitted change (for example Q37) and still fail on an unrelated response cookie.
 
-`./ci.sh --contract`: **FAIL**, exit 101, 141.21s (all seven fixtures completed).
+`./ci.sh --contract`: **FAIL**, exit 101, 142.20s (all seven fixtures completed).
 
 | Fixture | Passed | Allowed | Pending | Failed |
 |---|---:|---:|---:|---:|
-| `01-onboarding-auth.json` | 25 | 3 | 2 | 14 |
+| `01-onboarding-auth.json` | 25 | 6 | 2 | 11 |
 | `02-settings.json` | 0 | 0 | 0 | 20 |
 | `03-mapping-directory.json` | 0 | 0 | 2 | 9 |
 | `04-integrations-media.json` | 0 | 0 | 29 | 5 |
 | `05-translation.json` | 0 | 0 | 41 | 2 |
 | `06-schedule-webhooks.json` | 0 | 0 | 17 | 0 |
 | `07-system.json` | 2 | 0 | 5 | 2 |
-| **Total** | **27** | **3** | **96** | **52** |
+| **Total** | **27** | **6** | **96** | **49** |
 
-The 96 pending steps consist of 95 steps on unfinished route prefixes and `04` step 3's explicit sync-job wait dependency. No stream parsing, connection-health or event-comparison failures occurred.
+Compared with the previous run, Q45 moves three steps from failed to allowed (52 → 49 failed;
+3 → 6 allowed). The 96 pending steps remain 95 unfinished-route steps plus `04` step 3's
+explicit sync-job wait dependency. No SSE parsing, connection-health, wait or event-comparison
+failures occurred.
 
-The remaining differences have two causes:
+**Unallowed — sliding cookie renewal:** the current server still sends `Set-Cookie` on each
+protected cookie-authenticated response. Updated 02 Authorization and 08 Authentication require
+renewal only after **more than half** the seven-day lifetime has passed, matching ASP.NET. This
+short replay never reaches that threshold: expected `/headers` is `{}`, actual is
+`{"set-cookie":"<cookie>"}`. These failures remain visible, with no renewal allowance, pending
+the separate server fix instructed by the orchestrator.
 
-1. **Sliding cookie renewal:** Rust sends `Set-Cookie` on each protected cookie-authenticated
-   response; the short .NET recording renews only at sign-in. Expected `/headers` is `{}`;
-   actual is `{"set-cookie":"<cookie>"}` for every renewal failure listed below. The deciding
-   contract is 02 Authorization and 08 Authentication (seven-day sliding cookie), together with
-   the recorded response-header contract. Sliding renewal is specified, but its renewal threshold
-   is not. Review the timing with W1-http/the orchestrator; it has no dedicated 09 allowance.
-2. **Deleted user's cookie:** `01` step 28 deletes the signed-in second user. Rust revalidates
-   user existence on subsequent requests and returns 401; .NET keeps accepting its signed ticket.
-   Steps 29–31 consequently differ in status/body and step 31 does not clear the cookie.
-   02 Auth/Authorization and 08 specify cookie authentication and the endpoint responses, but
-   do not decide whether deletion revokes an already-issued ticket. These are real, unallowed
-   server differences requiring a decision or server correction; they are not W2 dependencies.
+**Allowed — deleted user's cookie (09 Q45):** `01` step 28 deletes the signed-in second user.
+Steps 29–31 now accept exactly status 401, `application/json`, and
+`{"message":"Authentication required","authenticated":false}`. Steps 29/30 expect no response
+cookie; logout step 31 accepts no cookie or the literal `<cleared>` marker. A renewed cookie,
+extra body fields, different message/authentication value, status or content type remain failures;
+events are unchanged. The entry applies only to these three steps and cites 09 Q45.
 
-No additional unallowed response or event differences were observed in the final run. The
-supported version endpoints pass; request-template and authorised log-stream bodies match after
-allowances, but their extra cookies still fail. The unauthorised log stream passes. Q1 and Q2
-alternatives are accepted, and extra non-secret SettingUpdate events are additive.
+The current server checks user existence, rejects all three requests in authorization middleware,
+and **does not clear the cookie**, including on logout: its handler is never reached. As instructed,
+the scoped allowance accepts that observed absence as well as a clearing cookie on logout. Q45's
+text also calls for clearing invalid user cookies; that outstanding server detail is recorded here
+for the server owner, rather than changing server code in this task.
+
+```text
+ALLOWED 01-onboarding-auth.json step 29 DELETE /api/auth/users/1: deleted-user-cookie (09 Q45)
+ALLOWED 01-onboarding-auth.json step 30 DELETE /api/auth/users/9999: deleted-user-cookie (09 Q45)
+ALLOWED 01-onboarding-auth.json step 31 POST /api/auth/logout: deleted-user-cookie (09 Q45)
+```
+
+No additional unallowed response or event differences were observed. Supported version endpoints
+pass; request-template and authorised log-stream bodies match after allowances, while their extra
+cookies still fail. The unauthorised log stream passes. Q1/Q2 alternatives and extra non-secret
+SettingUpdate events remain accepted.
 
 ### Exhaustive failed steps
 
-Each block is the actual final `Mismatch` output. `/headers` renewal failures all compare
-expected `{}` against actual `{"set-cookie":"<cookie>"}`. The three deleted-user session
-failures include their exact status/body and logout-header differences.
+Each block is the actual final `Mismatch` output. All remaining failures compare expected
+`/headers` `{}` against actual `{"set-cookie":"<cookie>"}`. Steps 29–31 are now allowed and
+therefore absent from this failure list.
 
 **01-onboarding-auth.json step 12 GET /api/auth/authenticated (signup cookie)**
 
@@ -145,31 +160,6 @@ failures include their exact status/body and logout-header differences.
 
 ```text
 /headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**01-onboarding-auth.json step 29 DELETE /api/auth/users/1 (last user → 400)**
-
-```text
-/body: key sets differ: missing [], unexpected ["authenticated"] (expected {"message":"Cannot delete the last user"}, actual {"authenticated":false,"message":"Authentication required"})
-/body/message: values differ (expected "Cannot delete the last user", actual "Authentication required")
-/status: values differ (expected 400, actual 401)
-```
-
-**01-onboarding-auth.json step 30 DELETE /api/auth/users/9999 (unknown user → 404)**
-
-```text
-/body: key sets differ: missing [], unexpected ["authenticated"] (expected {"message":"User not found"}, actual {"authenticated":false,"message":"Authentication required"})
-/body/message: values differ (expected "User not found", actual "Authentication required")
-/status: values differ (expected 404, actual 401)
-```
-
-**01-onboarding-auth.json step 31 POST /api/auth/logout**
-
-```text
-/body: key sets differ: missing [], unexpected ["authenticated"] (expected {"message":"Logged out successfully"}, actual {"authenticated":false,"message":"Authentication required"})
-/body/message: values differ (expected "Logged out successfully", actual "Authentication required")
-/headers: key sets differ: missing ["set-cookie"], unexpected [] (expected {"set-cookie":"<cleared>"}, actual {})
-/status: values differ (expected 200, actual 401)
 ```
 
 **01-onboarding-auth.json step 35 POST /api/auth/apikey/generate (regenerate (Settings → Authentication))**
@@ -430,14 +420,16 @@ failures include their exact status/body and logout-header differences.
 - C1 still writes and reads `deepl_api_key` in `02` steps 11/13, although 07's Rust baseline
   explicitly drops it (09 decisions 9/12). Accept 400 `Setting not found` for that write and
   omit only that key from the expected decrypted read. The LocalAI key stays strictly checked.
-- Cookie renewal threshold and revocation on user deletion need explicit decisions before
-  broadening any allowance. They are intentionally still failures.
+- Resolved by the orchestrator: 02/08 now require renewal only after more than half the cookie
+  lifetime; 09 Q45 requires checking that the user still exists. The scoped Q45 allowance follows
+  the instructed 401/no-cookie-or-cleared-logout effect. The current server omits clearing on
+  rejection, despite Q45's clearing requirement; the observed omission is noted above.
 
 ## Requested changes
 
-- W1-http / orchestrator: decide the cookie-renewal threshold and deleted-user ticket semantics;
-  align the server or add explicit 09 decisions that C2 can cite. The harness does not fix the
-  server or suppress these differences.
+- Server owner: apply the separately assigned half-lifetime renewal fix; these differences stay
+  failures. Also review the missing clearing of deleted-user cookies against Q45. The harness
+  accepts absent/cleared logout cookies as instructed and does not change server code.
 - Orchestrator: reconcile the stale completed-cancel descriptions and make the indirect DTO/error
   allowance citations explicit in 09 if dedicated ids are desired.
 - W2-api: implement the pending routes/job wiring, then remove the corresponding pending entries
@@ -449,10 +441,12 @@ failures include their exact status/body and logout-header differences.
 ## Tests
 
 - `./ci.sh --quick -p lingarr-contract`: PASS — formatting, Clippy on all crate targets with
-  warnings denied, 36 unit tests, recorder target, ignored replay discovery and doc tests.
-  Ten new unit tests cover allowance selectors/citations and strict scope, explicit pending
+  warnings denied, 37 unit tests, recorder target, ignored replay discovery and doc tests.
+  Eleven new unit tests cover allowance selectors/citations and strict scope, explicit pending
   matching and prefix boundaries, capability-only rows, SSE framing, per-topic ordering and
-  duplicate counts, additive non-secret settings, Q27/Q40 events, and the removed-provider setting. Existing 26 tests retained.
+  duplicate counts, additive non-secret settings, Q27/Q40 events, the removed-provider setting,
+  and the exact/scoped Q45 response and cookie alternatives (including rejection of renewal and
+  unrelated errors). Existing 26 tests retained.
 - `./ci.sh --contract`: final result recorded in the summary above; expected nonzero while the
   listed unallowed server differences remain. This executes the documented ignored integration
   test against a real fresh Rust process, not an in-process router or .NET server.

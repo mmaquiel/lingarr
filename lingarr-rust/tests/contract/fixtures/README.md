@@ -169,6 +169,11 @@ The dropped `deepl_api_key` write/read in `02` steps 11/13 follow 09 decisions 9
 the 07 baseline catalogue: 400 on write and omission on read. Allowances adapt only named fields
 and permitted alternatives before the unchanged `shape_eq` comparison. Rows which describe extra
 API capability (authenticated API-key generation, optional `service`) grant no response bypass.
+`01` steps 29–31 accept 09 Q45's exact 401 JSON body (`message: "Authentication required"`,
+`authenticated: false`) after the signed-in user is deleted. Steps 29/30 accept no cookie;
+logout step 31 accepts no cookie or a cleared cookie, never a renewed cookie. The current
+server rejects these requests before the logout handler and sends no clearing cookie.
+Sliding renewal remains checked against 02/08's half-lifetime rule and is not allow-listed.
 The table's completed-cancel row conflicts with 09 Q28: replay follows Q28 (400, preserve state).
 Some DTO/error rows have no dedicated Q id; their entries cite 09 decision 16's frozen
 interfaces and the deciding 02/03/05 sections. These citations do not grant a blanket bypass.

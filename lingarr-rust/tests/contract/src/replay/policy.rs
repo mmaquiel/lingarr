@@ -159,6 +159,20 @@ impl Policy {
                         .headers
                         .insert("set-cookie".into(), "<cookie>".into());
                 }
+                "deleted-user-cookie" if actual.status == 401 => {
+                    expected.status = 401;
+                    expected.content_type = Some("application/json".into());
+                    expected.body =
+                        json!({"message":"Authentication required","authenticated":false});
+                    expected.headers.clear();
+                    if index == 31
+                        && actual.headers.get("set-cookie").map(String::as_str) == Some("<cleared>")
+                    {
+                        expected
+                            .headers
+                            .insert("set-cookie".into(), "<cleared>".into());
+                    }
+                }
                 "single-target" if actual.status == 400 && message(&actual.body) => {
                     message_error(&mut expected, 400)
                 }
@@ -417,7 +431,7 @@ mod tests {
     #[test]
     fn allowances_are_scoped_and_cite_decisions() {
         let p = Policy::load().unwrap();
-        assert_eq!(p.allow.len(), 24); // README rows, default, directory envelope, dropped provider key.
+        assert_eq!(p.allow.len(), 25); // README rows, default, directory envelope, dropped provider key, Q45.
         let fixture: Fixture =
             serde_json::from_str(include_str!("../../fixtures/01-onboarding-auth.json")).unwrap();
         assert!(p.applies(
@@ -522,5 +536,51 @@ mod tests {
             expected.body,
             json!({"local_ai_api_key":"contract-local-key"})
         );
+    }
+    /// 09 Q45: deleted sessions are rejected; only logout may optionally clear the cookie.
+    #[test]
+    fn deleted_user_cookie_allowance_is_exact_and_scoped() {
+        let p = Policy::load().unwrap();
+        let file = "01-onboarding-auth.json";
+        let fixture: Fixture =
+            serde_json::from_str(include_str!("../../fixtures/01-onboarding-auth.json")).unwrap();
+        for index in 29..=31 {
+            assert!(p.applies("deleted-user-cookie", file, index, &fixture.steps[index]));
+            let mut actual = fixture.steps[index].response.clone();
+            actual.status = 401;
+            actual.content_type = Some("application/json".into());
+            actual.body = json!({"message":"Authentication required","authenticated":false});
+            actual.headers.clear();
+            let (expected, used) = p.expected(file, index, &fixture, &actual);
+            assert_eq!(expected, actual);
+            assert_eq!(used, vec!["deleted-user-cookie (09 Q45)"]);
+            actual
+                .headers
+                .insert("set-cookie".into(), "<cleared>".into());
+            let (expected, _) = p.expected(file, index, &fixture, &actual);
+            assert_eq!(expected.headers == actual.headers, index == 31);
+            actual
+                .headers
+                .insert("set-cookie".into(), "<cookie>".into());
+            let (expected, _) = p.expected(file, index, &fixture, &actual);
+            assert!(expected.headers.is_empty(), "Q45 never permits renewal");
+            actual.headers.clear();
+            actual.body = json!({"message":"different","authenticated":true,"extra":true});
+            let (expected, _) = p.expected(file, index, &fixture, &actual);
+            assert!(crate::normalize::shape_eq(&json!(expected), &json!(actual)).is_err());
+            actual.status = 500;
+            let (expected, used) = p.expected(file, index, &fixture, &actual);
+            assert_eq!(expected, fixture.steps[index].response);
+            assert!(used.is_empty());
+        }
+        for index in [28, 32, 33] {
+            assert!(!p.applies("deleted-user-cookie", file, index, &fixture.steps[index]));
+        }
+        assert!(!p.applies(
+            "deleted-user-cookie",
+            "02-settings.json",
+            29,
+            &fixture.steps[29]
+        ));
     }
 }

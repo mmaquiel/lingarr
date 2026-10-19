@@ -69,4 +69,6 @@ Target: about even Codex/Claude when quotas allow (user decision 2026-10-19; doc
 | 62 | w2-api | impl | codex (heavy: GPT-6.1-Sol) | w12 | done: routes + startup; replay 0 pending, 44 failed |
 | 63 | w2-api | fix | claude (light: Sonnet 5.5) | w12 | running: contract reconciliation per decision 18 / Q46, media Send future |
 | 64 | w3-docs | impl | opencode (medium: deepseek-v4.1-flash, Go) | w13 | aborted: OpenCode Go API key expired (user must renew) |
-| 65 | w3-docs | impl | opencode (light: deepseek-v4.1-flash-free) | w13 | running |
+| 65 | w3-docs | impl | opencode (light: deepseek-v4.1-flash-free) | w13 | stopped at 30% context before any edit, to move back to Go |
+| 66 | w3-docs | impl | opencode (medium: deepseek-v4.1-flash, Go) | w13 | aborted: key-expired error again (in --standalone mode) |
+| 67 | w3-docs | impl | opencode (light: deepseek-v4.1-flash-free) | w13 | running, one spec per commit |

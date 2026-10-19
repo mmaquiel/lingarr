@@ -28,6 +28,67 @@ pub async fn save_mappings(rows: &[PathMapping]) -> ApiResult<()> {
     api::mapping::set(rows).await
 }
 
+/// Loads and saves of the table share one generation, so a response that is stale by the
+/// time it arrives (a GET begun before an edit or save) never overwrites newer data (01 S6).
+#[derive(Debug, Default)]
+pub struct MappingSync {
+    generation: u64,
+    loads: u32,
+    dirty: bool,
+    saving: bool,
+    deferred: bool,
+}
+impl MappingSync {
+    /// The table was edited: unsaved changes exist and any GET in flight is stale.
+    pub fn edit(&mut self) {
+        self.dirty = true;
+        self.generation += 1;
+    }
+    /// Starts a load; returns its generation. A reconnect reload (`forced == false`) never
+    /// discards unsaved edits and never runs during a save: it is deferred until the next
+    /// successful save. A save in flight blocks every load.
+    pub fn begin_load(&mut self, forced: bool) -> Option<u64> {
+        if self.saving || (!forced && self.dirty) {
+            self.deferred |= !forced;
+            return None;
+        }
+        self.loads += 1;
+        Some(self.generation)
+    }
+    /// A load responded; true when it is still current and its data may be applied.
+    pub fn load_done(&mut self, generation: u64) -> bool {
+        self.loads = self.loads.saturating_sub(1);
+        if generation != self.generation || self.saving {
+            return false;
+        }
+        self.dirty = false;
+        self.deferred = false;
+        true
+    }
+    pub fn loading(&self) -> bool {
+        self.loads > 0
+    }
+    /// Starts a save of the current table; any GET in flight becomes stale.
+    pub fn begin_save(&mut self) -> u64 {
+        self.saving = true;
+        self.generation += 1;
+        self.generation
+    }
+    /// A save responded; true when the table should be reloaded now (a reconnect reload was
+    /// deferred and nothing was edited since).
+    pub fn save_done(&mut self, generation: u64, ok: bool) -> bool {
+        self.saving = false;
+        if ok && generation == self.generation {
+            self.dirty = false;
+        }
+        let reload = ok && self.deferred && !self.dirty;
+        if reload {
+            self.deferred = false;
+        }
+        reload
+    }
+}
+
 #[component]
 pub fn MappingPage() -> impl IntoView {
     let app = use_app();
@@ -36,18 +97,28 @@ pub fn MappingPage() -> impl IntoView {
     let saving = RwSignal::new(false);
     let loaded = RwSignal::new(false);
     let error = RwSignal::new(String::new());
-    let load_gate = RequestGate::new();
-    let save_gate = RequestGate::new();
+    let sync = RwSignal::new(MappingSync::default());
+    let touch = move || sync.update(MappingSync::edit);
     let picker = RwSignal::new(false);
     let initial = RwSignal::new("/".to_owned());
     let target = RwSignal::new(None::<(usize, bool)>);
-    let reload = move || {
-        let ticket = load_gate.begin();
+    let reload = move |forced: bool| {
+        let Some(generation) = sync.try_update(|s| s.begin_load(forced)).flatten() else {
+            return;
+        };
         loading.set(true);
         error.set(String::new());
         spawn_local(async move {
             let response = api::mapping::get().await;
-            if !ticket.is_current() {
+            // Disposed: nothing to update.
+            let Some((current, still_loading)) = sync.try_update(|s| {
+                let current = s.load_done(generation);
+                (current, s.loading())
+            }) else {
+                return;
+            };
+            loading.set(still_loading);
+            if !current {
                 return;
             }
             match response {
@@ -57,11 +128,10 @@ pub fn MappingPage() -> impl IntoView {
                 }
                 Err(e) => error.set(e.message().into()),
             }
-            loading.set(false);
         });
     };
-    reload();
-    crate::events::use_events().on_reconnect(reload);
+    reload(true);
+    crate::events::use_events().on_reconnect(move || reload(false));
     let browse = move |index: usize, source: bool| {
         target.set(Some((index, source)));
         let path = rows.with_untracked(|r| {
@@ -78,37 +148,40 @@ pub fn MappingPage() -> impl IntoView {
         <div class="grid gap-4">
             <StatusMessage message=error />
             <Show when=move || loading.get()><Loading /></Show>
-            <Button on_click=move |_| reload()>"Reload"</Button>
+            <Button disabled=saving on_click=move |_| reload(true)>"Reload"</Button>
             <Table><thead><tr><th>"Source path"</th><th>"Destination path"</th><th>"Media type"</th><th>"Actions"</th></tr></thead><tbody>
                 <For each={move || (0..rows.with(Vec::len)).collect::<Vec<_>>()} key=|i| *i children=move |index| view! {
                     <tr>
-                        <td><TextInput label="Source path" value=Signal::derive(move || rows.with(|r| r.get(index).map(|m|m.source_path.clone()).unwrap_or_default())) on_change=move |(v,_):(String,bool)| rows.update(|r| if let Some(m)=r.get_mut(index) { m.source_path=v; }) />
+                        <td><TextInput label="Source path" value=Signal::derive(move || rows.with(|r| r.get(index).map(|m|m.source_path.clone()).unwrap_or_default())) on_change=move |(v,_):(String,bool)| { touch(); rows.update(|r| if let Some(m)=r.get_mut(index) { m.source_path=v; }) } />
                             <Button small=true on_click=move |_| browse(index,true)>"Browse source"</Button></td>
-                        <td><TextInput label="Destination path" value=Signal::derive(move || rows.with(|r| r.get(index).map(|m|m.destination_path.clone()).unwrap_or_default())) on_change=move |(v,_):(String,bool)| rows.update(|r| if let Some(m)=r.get_mut(index) { m.destination_path=v; }) />
+                        <td><TextInput label="Destination path" value=Signal::derive(move || rows.with(|r| r.get(index).map(|m|m.destination_path.clone()).unwrap_or_default())) on_change=move |(v,_):(String,bool)| { touch(); rows.update(|r| if let Some(m)=r.get_mut(index) { m.destination_path=v; }) } />
                             <Button small=true on_click=move |_| browse(index,false)>"Browse destination"</Button></td>
                         <td><SelectInput label="Media type" options=Signal::derive(||vec![SelectOption::new("Movie","Movie"),SelectOption::new("Show","Show")])
                             value=Signal::derive(move || rows.with(|r| r.get(index).map(|m| format!("{:?}",m.media_type)).unwrap_or_default()))
-                            on_change=move |v:String| rows.update(|r| if let Some(m)=r.get_mut(index) {m.media_type=if v=="Show" {MediaType::Show} else {MediaType::Movie};}) /></td>
-                        <td><Button small=true on_click=move |_| rows.update(|r| {r.remove(index);})>"Remove"</Button></td>
+                            on_change=move |v:String| { touch(); rows.update(|r| if let Some(m)=r.get_mut(index) {m.media_type=if v=="Show" {MediaType::Show} else {MediaType::Movie};}) } /></td>
+                        <td><Button small=true on_click=move |_| { touch(); rows.update(|r| {r.remove(index);}) }>"Remove"</Button></td>
                     </tr>
                 } />
             </tbody></Table>
             <Show when=move || loaded.get() && rows.with(Vec::is_empty)><p>"No mappings configured"</p></Show>
             <div class="flex gap-2">
-                <Button disabled=Signal::derive(move || !loaded.get() || saving.get()) on_click=move |_| rows.update(|r|r.push(PathMapping {source_path:String::new(),destination_path:String::new(),media_type:MediaType::Movie}))>"Add mapping"</Button>
+                <Button disabled=Signal::derive(move || !loaded.get() || saving.get()) on_click=move |_| { touch(); rows.update(|r|r.push(PathMapping {source_path:String::new(),destination_path:String::new(),media_type:MediaType::Movie})) }>"Add mapping"</Button>
                 <Button loading=saving disabled=Signal::derive(move || !loaded.get() || loading.get() || rows.with(|r|r.iter().any(|m|m.source_path.trim().is_empty() || m.destination_path.trim().is_empty()))) on_click=move |_| {
-                    let ticket=save_gate.begin(); let data=rows.get_untracked(); saving.set(true); error.set(String::new());
+                    let generation=sync.try_update(MappingSync::begin_save).unwrap_or_default();
+                    let data=rows.get_untracked(); saving.set(true); loading.set(false); error.set(String::new());
                     spawn_local(async move {
                         let response=save_mappings(&data).await;
-                        if !ticket.is_current() { return; }
-                        match response { Ok(())=>app.notifications.saved(),Err(e)=>error.set(e.message().into()) }
+                        // Disposed: nothing to update.
+                        let Some(reload_now)=sync.try_update(|s| s.save_done(generation,response.is_ok())) else { return };
                         saving.set(false);
+                        match response { Ok(())=>app.notifications.saved(),Err(e)=>error.set(e.message().into()) }
+                        if reload_now { reload(false); }
                     });
                 }>"Save mappings"</Button>
             </div>
         </div>
         <DirectoryPicker open=picker initial=initial on_select=move |path:String| {
-            if let Some((index,source))=target.get_untracked() {rows.update(|r|if let Some(m)=r.get_mut(index) {if source {m.source_path=path;} else {m.destination_path=path;}});}
+            if let Some((index,source))=target.get_untracked() {touch(); rows.update(|r|if let Some(m)=r.get_mut(index) {if source {m.source_path=path;} else {m.destination_path=path;}});}
         } />
     </Card> }
 }
@@ -214,6 +287,69 @@ mod tests {
         fake::respond("POST api/mapping/set", 200, "");
         fake::block_on(save_mappings(&[])).unwrap();
         assert_eq!(fake::calls()[3].json(), serde_json::json!([]));
+    }
+    // 01 S6 / G3: a reconnect reload never discards unsaved edits; it runs after the next save.
+    #[test]
+    fn reconnect_keeps_unsaved_edits() {
+        let mut s = MappingSync::default();
+        let load = s.begin_load(true).unwrap();
+        assert!(s.load_done(load));
+        s.edit();
+        assert_eq!(s.begin_load(false), None, "dirty table: reload skipped");
+        let save = s.begin_save();
+        assert_eq!(s.begin_load(false), None, "save in flight: reload skipped");
+        assert!(s.save_done(save, true), "reload once the save succeeded");
+        assert!(s.begin_load(false).is_some());
+        // A failed save keeps the edits and the deferred reload.
+        let mut s = MappingSync::default();
+        s.edit();
+        assert_eq!(s.begin_load(false), None);
+        let save = s.begin_save();
+        assert!(!s.save_done(save, false));
+        assert_eq!(s.begin_load(false), None);
+        // Edited again during the save: the table is still dirty, no reload yet.
+        let save = s.begin_save();
+        s.edit();
+        assert!(!s.save_done(save, true));
+        assert_eq!(s.begin_load(false), None);
+    }
+    // 01 S6: load and save share a generation; a GET begun before an edit or save is dropped.
+    #[test]
+    fn stale_get_cannot_overwrite_newer_save() {
+        let mut s = MappingSync::default();
+        let stale = s.begin_load(false).unwrap();
+        assert!(s.loading());
+        let save = s.begin_save();
+        assert!(!s.load_done(stale), "GET begun before the save");
+        assert!(!s.loading());
+        assert!(!s.save_done(save, true));
+        // The same after an edit during a load.
+        let load = s.begin_load(true).unwrap();
+        s.edit();
+        assert!(!s.load_done(load));
+        // A response arriving during a save is never applied either.
+        let mut s = MappingSync::default();
+        let load = s.begin_load(true).unwrap();
+        s.begin_save();
+        assert!(!s.load_done(load));
+    }
+    // 01 S6: the calls: a deferred reconnect sends no GET until the save has completed.
+    #[test]
+    fn reconnect_during_save_sends_get_after_save() {
+        fake::respond("POST api/mapping/set", 200, "");
+        fake::respond("GET api/mapping/get", 200, "[]");
+        let mut s = MappingSync::default();
+        s.edit();
+        let save = s.begin_save();
+        assert!(s.begin_load(false).is_none());
+        fake::block_on(save_mappings(&[])).unwrap();
+        assert!(s.save_done(save, true));
+        assert!(s.begin_load(false).is_some());
+        fake::block_on(api::mapping::get()).unwrap();
+        assert_eq!(
+            fake::lines(),
+            ["POST api/mapping/set", "GET api/mapping/get"]
+        );
     }
     // 01 S6: root and parent navigation never escape the root breadcrumb.
     #[test]

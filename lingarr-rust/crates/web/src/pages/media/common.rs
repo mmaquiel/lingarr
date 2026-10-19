@@ -362,7 +362,7 @@ impl<T: Library> MediaStore<T> {
             target_language: target_language.to_owned(),
             media_type: T::MEDIA_TYPE,
         };
-        api::media::translate_bulk(&request).await?;
+        api::translate::translate_bulk(&request).await?;
         if self.is_disposed() {
             return Ok(());
         }
@@ -410,7 +410,7 @@ pub async fn translate_subtitle(
         target_language: target_language.to_owned(),
         media_type,
     };
-    let id = api::media::translate_file(&request).await?;
+    let id = api::translate::translate_file(&request).await?;
     refresh_active(translations).await;
     Ok(id)
 }

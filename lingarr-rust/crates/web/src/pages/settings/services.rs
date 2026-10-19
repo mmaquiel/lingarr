@@ -74,6 +74,12 @@ pub fn ServicesPage() -> impl IntoView {
     let save_chain = move |chain: Vec<String>| save.run((SERVICE_TYPE, serde_json::json!(chain)));
     let gate = RequestGate::new();
     let chain = Signal::derive(move || service_chain(&settings.get(SERVICE_TYPE)));
+    // Edits build on the newest unsaved chain: an echo of an earlier save can roll the store back.
+    let edited_chain = move || {
+        save.latest(SERVICE_TYPE)
+            .and_then(|v| serde_json::from_value::<Vec<String>>(v).ok())
+            .unwrap_or_else(|| chain.get_untracked())
+    };
     let panel = RwSignal::new(None::<String>);
     let languages = RwSignal::new(Vec::<LanguageInfo>::new());
     let loading = RwSignal::new(false);
@@ -108,16 +114,16 @@ pub fn ServicesPage() -> impl IntoView {
                             <SelectInput label=if index == 0 { "Primary".to_owned() } else { format!("Fallback {index}") }
                                 value=Signal::derive(move || current.clone())
                                 options=Signal::derive(move || SERVICES.iter().filter(|(s,_)| *s == selected || !chain.get().iter().any(|v| v == s)).map(|(s,l)| SelectOption::new(*s,*l)).collect())
-                                on_change=move |v| { let mut c = chain.get_untracked(); c[index] = v; save_chain(c); } />
+                                on_change=move |v| { let mut c = edited_chain(); c[index] = v; save_chain(c); } />
                             <Button small=true on_click=move |_| panel.set(Some(configure.clone()))>"Configure credentials"</Button>
-                            <Button small=true disabled={index == 0} on_click=move |_| { let mut c=chain.get_untracked(); move_service(&mut c,index,index.saturating_sub(1)); save_chain(c); }>"Move up"</Button>
-                            <Button small=true disabled=Signal::derive(move || index + 1 >= chain.get().len()) on_click=move |_| { let mut c=chain.get_untracked(); move_service(&mut c,index,index+1); save_chain(c); }>"Move down"</Button>
-                            <Button small=true disabled=Signal::derive(move || chain.get().len() == 1) on_click=move |_| { let mut c=chain.get_untracked(); remove_service(&mut c,index); save_chain(c); }>"Remove"</Button>
+                            <Button small=true disabled={index == 0} on_click=move |_| { let mut c=edited_chain(); move_service(&mut c,index,index.saturating_sub(1)); save_chain(c); }>"Move up"</Button>
+                            <Button small=true disabled=Signal::derive(move || index + 1 >= chain.get().len()) on_click=move |_| { let mut c=edited_chain(); move_service(&mut c,index,index+1); save_chain(c); }>"Move down"</Button>
+                            <Button small=true disabled=Signal::derive(move || chain.get().len() == 1) on_click=move |_| { let mut c=edited_chain(); remove_service(&mut c,index); save_chain(c); }>"Remove"</Button>
                             <a class="text-sm underline" href=href(&format!("/settings/request-template/{id}"))>"Open Request Settings"</a>
                         </div> }
                     } />
                     <Button disabled=Signal::derive(move || chain.get().len() >= SERVICES.len()) on_click=move |_| {
-                        let mut c=chain.get_untracked();
+                        let mut c=edited_chain();
                         if let Some((id,_)) = SERVICES.iter().find(|(s,_)| !c.iter().any(|v| v == s)) { c.push((*id).into()); save_chain(c); }
                     }>"Add fallback service"</Button>
                     <p class="text-amber-500">"AI translation can be costly. Keep automation off until you have checked your provider, model and costs."</p>
@@ -218,7 +224,9 @@ fn LanguagePicker(
                     view! { <label class="flex items-center gap-2 p-1">
                         <input type="checkbox" prop:checked=move || selected.get().iter().any(|v| v.code == code)
                             on:change=move |ev| {
-                                let mut next=selected.get_untracked();
+                                let mut next=save.latest(setting)
+                                    .and_then(|v| serde_json::from_value::<Vec<SelectedLanguage>>(v).ok())
+                                    .unwrap_or_else(|| selected.get_untracked());
                                 next.retain(|v| v.code != l.code);
                                 if event_target_checked(&ev) { next.push(SelectedLanguage { name:l.name.clone(), code:l.code.clone() }); }
                                 save.run((setting, serde_json::json!(next)));

@@ -3,7 +3,7 @@ use super::services::{provider_keys, service_chain, service_label};
 use crate::{
     api,
     base::href,
-    components::settings::{NumberSetting, RequestGate, save_value},
+    components::settings::{DebouncedTextarea, NumberSetting, RequestGate, save_value},
     components::*,
     state::{Settings, keys::*, use_app, use_settings},
 };
@@ -152,24 +152,46 @@ pub fn RequestTemplatePage() -> impl IntoView {
 #[component]
 fn PromptEditor(setting: &'static str, label: &'static str) -> impl IntoView {
     let app = use_app();
-    let gate = RequestGate::new();
-    let invalid = RwSignal::new(String::new());
+    let rejected = RwSignal::new(String::new());
+    // Debounced like SettingInput (G7); the local text wins over echoes while editing (G4).
+    let on_change = Callback::new(move |(value, valid): (String, bool)| {
+        rejected.try_set(String::new());
+        spawn_local(async move {
+            match save_value(app.settings, setting, &value, valid, false).await {
+                Ok(true) => app.notifications.saved(),
+                Ok(false) => (),
+                Err(e) => {
+                    rejected.try_set(e.message().into());
+                }
+            }
+        });
+    });
     view! { <div class="grid gap-2">
         <label for=setting>{label}</label>
-        <textarea id=setting rows="5" class="w-full rounded border border-accent bg-primary p-3" prop:value=move || app.settings.get(setting)
-            on:input=move |ev| {
-                let value=event_target_value(&ev); let valid=valid_prompt(&value);
-                invalid.set(if valid { String::new() } else { "Include both {sourceLanguage} and {targetLanguage}".into() });
-                app.settings.store(setting,&value);
-                let ticket=gate.begin();
-                spawn_local(async move {
-                    let result=save_value(app.settings,setting,&value,valid,false).await;
-                    if !ticket.is_current() { return; }
-                    match result { Ok(true)=>app.notifications.saved(), Ok(false)=>(), Err(e)=>invalid.set(e.message().into()) }
-                });
-            } />
-        <StatusMessage message=invalid />
+        <DebouncedTextarea id=setting rows=5 class="w-full rounded border border-accent bg-primary p-3"
+            value=app.settings.signal(setting) on_change=on_change validate=prompt_verdict />
+        <StatusMessage message=rejected />
     </div> }
+}
+
+fn prompt_verdict(prompt: &str) -> Result<(), String> {
+    if valid_prompt(prompt) {
+        Ok(())
+    } else {
+        Err("Include both {sourceLanguage} and {targetLanguage}".into())
+    }
+}
+
+fn template_verdict(text: &str) -> Result<(), String> {
+    compact_template(text).map(drop)
+}
+
+/// The edited text is the stored (minified) body, however it is formatted.
+fn same_template(text: &str, stored: &str) -> bool {
+    match (compact_template(text), compact_template(stored)) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => text == stored,
+    }
 }
 
 #[component]
@@ -179,51 +201,53 @@ fn TemplateEditor(
     defaults: RwSignal<TemplateDefaults>,
 ) -> impl IntoView {
     let app = use_app();
-    let gate = RequestGate::new();
-    let raw = RwSignal::new(String::new());
-    let observed = RwSignal::new(String::new());
     let error = RwSignal::new(String::new());
-    Effect::new(move |_| {
+    let replace = RwSignal::new(None::<String>);
+    // The stored body, or the preset while nothing is stored.
+    let outside = Signal::derive(move || {
         let stored = app.settings.get(setting);
-        let preset = defaults.with(|d| d.get(setting).cloned().unwrap_or_default());
-        let outside = if stored.is_empty() { preset } else { stored };
-        if outside != observed.get_untracked() {
-            observed.set(outside.clone());
-            raw.set(outside);
+        if stored.is_empty() {
+            defaults.with(|d| d.get(setting).cloned().unwrap_or_default())
+        } else {
+            stored
         }
     });
-    let save = move |text: String| {
-        raw.set(text.clone());
-        match compact_template(&text) {
-            Ok(compact) => {
-                observed.set(compact.clone());
-                error.set(String::new());
-                let ticket = gate.begin();
-                spawn_local(async move {
-                    let result = save_value(app.settings, setting, &compact, true, false).await;
-                    if !ticket.is_current() {
-                        return;
-                    }
-                    match result {
-                        Ok(_) => app.notifications.saved(),
-                        Err(e) => error.set(e.message().into()),
-                    }
-                });
-            }
-            Err(e) => error.set(e),
+    // The text shown, for the live preview (follows the typing, valid or not).
+    let shown = RwSignal::new(outside.get_untracked());
+    Effect::new(move |_| {
+        let outside = outside.get();
+        if !same_template(&shown.get_untracked(), &outside) {
+            shown.set(outside);
         }
-    };
+    });
+    let save = Callback::new(move |(text, valid): (String, bool)| {
+        shown.set(text.clone());
+        error.set(String::new());
+        let Ok(compact) = compact_template(&text) else {
+            debug_assert!(!valid);
+            return;
+        };
+        spawn_local(async move {
+            match save_value(app.settings, setting, &compact, true, false).await {
+                Ok(_) => app.notifications.saved(),
+                Err(e) => {
+                    error.try_set(e.message().into());
+                }
+            }
+        });
+    });
     let preview_service = service.clone();
     view! { <Card title=format!("{} request body",service_label(&service))>
         <div class="grid gap-4">
             <Button disabled=Signal::derive(move || !defaults.with(|d| d.contains_key(setting))) on_click=move |_| {
-                if let Some(preset)=defaults.with_untracked(|d| d.get(setting).cloned()) { save(preset); }
+                if let Some(preset)=defaults.with_untracked(|d| d.get(setting).cloned()) { replace.set(Some(preset)); }
             }>"Use default preset"</Button>
             <label for=setting>"Raw JSON (valid edits are saved automatically)"</label>
-            <textarea id=setting rows="14" class="w-full rounded border border-accent bg-primary p-3 font-mono text-sm" prop:value=move || raw.get() on:input=move |ev| save(event_target_value(&ev)) />
+            <DebouncedTextarea id=setting rows=14 class="w-full rounded border border-accent bg-primary p-3 font-mono text-sm"
+                value=outside on_change=save validate=template_verdict same=same_template replace=replace />
             <StatusMessage message=error />
             <h3>"Live preview with sample values"</h3>
-            <pre class="overflow-auto whitespace-pre-wrap rounded bg-primary p-3 text-xs">{move || preview(&raw.get(),app.settings,&preview_service).unwrap_or_else(|e| e)}</pre>
+            <pre class="overflow-auto whitespace-pre-wrap rounded bg-primary p-3 text-xs">{move || preview(&shown.get(),app.settings,&preview_service).unwrap_or_else(|e| e)}</pre>
         </div>
     </Card> }
 }

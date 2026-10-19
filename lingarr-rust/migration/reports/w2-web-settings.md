@@ -46,3 +46,18 @@ None. No dependencies, frozen payloads, workspace files or other crates were cha
 - `git diff --check`: PASS.
 
 Spec-cited native tests cover S1–S8, S2a and S2b through the fake transport, including HTTP paths, JSON bodies and resulting state. Pure tests cover chain ordering/deduplication/final-row protection, prompt placeholders, template compaction and escaped preview, Custom endpoint detection, cron/number validation, directory breadcrumbs, colour parsing, level filtering and base-path-aware webhooks. Additional tests cover retry/error messages, Q37 target rejection, pending-load disposal, superseded request tickets and stale log-stream cleanup.
+
+## Review fixes
+
+Fixes for `migration/reports/w2-web-settings.review.md`, as decided in `migration/briefs/w2-web-settings-fix.md`.
+
+1. **Prompt/template editors saved per keystroke (blocking).** New `DebouncedTextarea` (`components/settings/mod.rs`) has the shared `SettingInput` behaviour: `SETTING_DEBOUNCE_MS`, a valid pending edit flushed on cleanup, an invalid one kept locally. While the user is editing, a `SettingUpdate` echo or reload never overwrites the text (`EditText`), and the raw JSON editor keeps the user's formatting when the stored minified body is equivalent. `PromptEditor` and `TemplateEditor` use it; "Use default preset" goes through the same path. Server rejections are still shown. Tests: `stale_echo_does_not_overwrite_editing`.
+2. **Array saves raced (should-fix).** `array_saver()` now returns `ArraySaver`, backed by `SaveQueue`: one POST in flight per setting, edits meanwhile coalesce into one follow-up save of the latest value. `ArraySaver::latest` lets the service-chain and language edits build on the newest unsaved value, so an echo of an earlier save that rolled the store back cannot drop a click. Tests: `save_queue_coalesces_to_latest`, `rapid_array_edits_send_first_then_latest` (3 rapid edits, one held response: 2 POSTs, the second carries the latest value).
+3. **Mapping reload vs edits (should-fix).** `MappingSync` (one generation shared by load and save, dirty/saving flags). A reconnect reload is skipped while the table is dirty or a save is in flight and runs after the next successful save; an edit or a save makes any GET in flight stale. The Reload button is disabled while saving. Tests: `reconnect_keeps_unsaved_edits`, `stale_get_cannot_overwrite_newer_save`, `reconnect_during_save_sends_get_after_save`.
+4. **Logs after Clear (nit).** `LogBuffer` tracks the newest timestamp seen (kept across Clear) and drops entries at or before it; this replaces the previous full-payload dedupe, so entries sharing the newest timestamp are treated as replays. Test: `replay_after_clear_is_dropped`.
+5. **Auto-scroll (nit).** The log container's `scrollTop` is set to its `scrollHeight`; the sentinel and `scroll_into_view` are gone.
+6. **web-media leftover.** `translate_file`/`translate_bulk` moved from `api/media.rs` to `api/translate.rs` (still through `media::deliver`, so the media tests' held responses keep working); `pages/media/common.rs` callers updated (this move only).
+
+Deviations: the template preview follows the text after the debounce rather than per keystroke.
+
+Tests: `./ci.sh --quick -p lingarr-web` PASS; `cargo test -p lingarr-web` PASS (148 tests).

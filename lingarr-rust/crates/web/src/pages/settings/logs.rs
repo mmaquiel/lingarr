@@ -1,5 +1,6 @@
 //! Live logs, safe colour spans and text export (01 S8).
 use crate::{api::logs, components::*};
+use chrono::{DateTime, Utc};
 use leptos::prelude::*;
 use lingarr_types::{enums::LogLevel, logs::LogEntry};
 use wasm_bindgen::JsCast;
@@ -77,13 +78,26 @@ pub fn matches_level(level: LogLevel, filter: &str) -> bool {
         _ => true,
     }
 }
-pub fn append(entries: &mut Vec<LogEntry>, entry: LogEntry) {
-    // Reconnect replays the last 100 buffered entries. Do not duplicate them in the viewer.
-    if !entries.iter().rev().take(100).any(|e| e == &entry) {
-        entries.push(entry);
+/// The viewer's entries and the newest timestamp seen, which outlives Clear: a reconnect
+/// replays the last 100 buffered entries, and those at or before it are already known.
+#[derive(Debug, Clone, Default)]
+pub struct LogBuffer {
+    pub entries: Vec<LogEntry>,
+    newest: Option<DateTime<Utc>>,
+}
+impl LogBuffer {
+    pub fn push(&mut self, entry: LogEntry) {
+        if self.newest.is_some_and(|newest| entry.timestamp <= newest) {
+            return;
+        }
+        self.newest = Some(entry.timestamp);
+        self.entries.push(entry);
+        if self.entries.len() > 1000 {
+            self.entries.drain(..self.entries.len() - 1000);
+        }
     }
-    if entries.len() > 1000 {
-        entries.drain(..entries.len() - 1000);
+    pub fn clear(&mut self) {
+        self.entries.clear();
     }
 }
 pub fn export_text(entries: &[LogEntry], filter: &str) -> String {
@@ -146,27 +160,29 @@ fn download(text: &str) -> Result<(), String> {
 
 #[component]
 pub fn LogsPage() -> impl IntoView {
-    let entries = RwSignal::new(Vec::<LogEntry>::new());
+    let buffer = RwSignal::new(LogBuffer::default());
     let filter = RwSignal::new("all".to_owned());
     let auto_scroll = RwSignal::new(true);
     let status = RwSignal::new(String::new());
     let error = RwSignal::new(String::new());
-    let end = NodeRef::<leptos::html::Div>::new();
+    let container = NodeRef::<leptos::html::Div>::new();
     logs::subscribe(
         move |entry| {
-            let _ = entries.try_update(|v| append(v, entry));
+            let _ = buffer.try_update(|b| b.push(entry));
         },
         move |text| {
             let _ = status.try_set(text.to_owned());
         },
     );
     Effect::new(move |_| {
-        entries.track();
+        buffer.track();
         filter.track();
+        // The container's own scroll position: scrolling an inner element into view would
+        // also move the page.
         if auto_scroll.get()
-            && let Some(end) = end.get()
+            && let Some(container) = container.get()
         {
-            end.scroll_into_view();
+            container.set_scroll_top(container.scroll_height());
         }
     });
     view! { <Card title="Logs"><div class="grid gap-4">
@@ -175,19 +191,18 @@ pub fn LogsPage() -> impl IntoView {
         <div class="flex flex-wrap items-center gap-3">
             <SelectInput label="Level" value=filter options=Signal::derive(||vec![SelectOption::new("all","All"),SelectOption::new("information","Information"),SelectOption::new("warning","Warning"),SelectOption::new("error","Error")]) on_change=move |v|filter.set(v) />
             <Toggle label="Auto-scroll" checked=auto_scroll on_change=move |v|auto_scroll.set(v) />
-            <Button on_click=move |_|{if let Err(e)=download(&export_text(&entries.get_untracked(),&filter.get_untracked())) {error.set(e);}}>"Export to text"</Button>
-            <Button on_click=move |_|entries.set(Vec::new())>"Clear"</Button>
+            <Button on_click=move |_|{if let Err(e)=download(&export_text(&buffer.with_untracked(|b| b.entries.clone()),&filter.get_untracked())) {error.set(e);}}>"Export to text"</Button>
+            <Button on_click=move |_|buffer.update(LogBuffer::clear)>"Clear"</Button>
         </div>
-        <div role="log" aria-live="off" class="max-h-[65vh] overflow-auto rounded bg-primary p-3 font-mono text-xs">
-            {move ||entries.get().into_iter().filter(|e|matches_level(e.log_level,&filter.get())).map(|e|view! {
+        <div node_ref=container role="log" aria-live="off" class="max-h-[65vh] overflow-auto rounded bg-primary p-3 font-mono text-xs">
+            {move ||buffer.with(|b| b.entries.clone()).into_iter().filter(|e|matches_level(e.log_level,&filter.get())).map(|e|view! {
                 <div class="mb-1 whitespace-pre-wrap break-words">
                     <span class="opacity-60">{format!("{} {} [{:?}] {}: ",e.formatted_date,e.formatted_time,e.log_level,e.formatted_source)}</span>
                     {colour_segments(&e.message).into_iter().map(|s|view! {<span class=s.class>{s.text}</span>}).collect_view()}
                 </div>
             }).collect_view()}
-            <div node_ref=end></div>
         </div>
-        <Show when=move ||entries.with(Vec::is_empty)><p>"Waiting for log entries"</p></Show>
+        <Show when=move ||buffer.with(|b| b.entries.is_empty())><p>"Waiting for log entries"</p></Show>
     </div></Card> }
 }
 
@@ -201,19 +216,46 @@ mod tests {
         let data = r#"{"logLevel":"Warning","message":"|Orange|Check|/Orange| 'BASE_PATH'","timestamp":"2026-10-19T00:00:00Z","category":"Lingarr.Settings","formattedTime":"00:00:00","formattedDate":"2026-10-19","formattedSource":"Settings"}"#;
         fake::respond("GET api/logs/stream", 200, &format!("data: {data}\n\n"));
         let body = fake::block_on(Client::new().get_text(logs::STREAM_PATH)).unwrap();
-        let mut entries = Vec::new();
+        let mut buffer = LogBuffer::default();
         for line in body.lines().filter_map(|l| l.strip_prefix("data: ")) {
-            append(&mut entries, logs::decode(line).unwrap());
+            buffer.push(logs::decode(line).unwrap());
         }
-        append(&mut entries, logs::decode(data).unwrap());
+        buffer.push(logs::decode(data).unwrap());
+        let entries = buffer.entries;
         assert_eq!(entries.len(), 1);
         assert_eq!(fake::lines(), ["GET api/logs/stream"]);
         assert!(matches_level(entries[0].log_level, "warning"));
         assert!(!matches_level(entries[0].log_level, "error"));
         assert!(export_text(&entries, "all").contains("Check 'BASE_PATH'"));
         assert_eq!(logs::RETRY_DELAY.as_secs(), 5);
-        entries.clear();
-        assert!(entries.is_empty());
+    }
+    // 01 S8 (clear) / 02 §Logs: after Clear, the replay of the last 100 entries on reconnect
+    // does not bring cleared lines back; newer entries still arrive.
+    #[test]
+    fn replay_after_clear_is_dropped() {
+        let entry = |second: u32| {
+            logs::decode(&format!(
+                r#"{{"logLevel":"Information","message":"m{second}","timestamp":"2026-10-19T00:00:{second:02}Z","category":"c","formattedTime":"00:00:{second:02}","formattedDate":"2026-10-19","formattedSource":"s"}}"#
+            ))
+            .unwrap()
+        };
+        let mut buffer = LogBuffer::default();
+        for second in 1..=3 {
+            buffer.push(entry(second));
+        }
+        buffer.clear();
+        assert!(buffer.entries.is_empty());
+        // Reconnect: the server replays 1..=3, then a live entry follows.
+        for second in 1..=3 {
+            buffer.push(entry(second));
+        }
+        assert!(buffer.entries.is_empty());
+        buffer.push(entry(4));
+        assert_eq!(buffer.entries.len(), 1);
+        assert_eq!(buffer.entries[0].message, "m4");
+        // A replay without Clear doesn't duplicate either.
+        buffer.push(entry(4));
+        assert_eq!(buffer.entries.len(), 1);
     }
     // 01 S8 / 08 Logging: known tags/quoted variables highlight; HTML remains plain text.
     #[test]

@@ -1,5 +1,14 @@
 # Orchestrator handover (Claude Opus → Codex), 2026-10-19
 
+## Codex takeover checkpoint (2026-10-19, after 12:00 Stockholm)
+- The takeover checks found a clean `rust-migration`, healthy `lingarr-e2e` at http://127.0.0.1:19877/, and all three offline mocks answering HTTP 200. Fresh full `./ci.sh` PASS; fresh `./ci.sh --contract` PASS: 94 passed, 84 allowed, 0 pending, 0 failed. Logs: `target/e2e/takeover-ci.log` and `target/e2e/takeover-contract.log` (main checkout).
+- Claude committed the partial report and 10 screenshots as `48c8776`: flows 1–5 PASS, flow 6 incomplete; minor findings only. It hit its quota at 11:56. The user chose **Continue with Codex**, then explicitly approved **Exit and stop tasks** in Claude's exit dialog. Automatic continuation was cancelled and Claude exited.
+- `w3-e2e` is now **Codex GPT-6.1-Sol (high)** in the same `w15:p1` and worktree/branch. The worktree was merged with `rust-migration` before prompting it. Its new brief is `migration/briefs/w3-e2e-continuation.md`; row 74 of the ledger records the dispatch. Verified working after the prompt.
+- Replacement CLI: workspace-write, approval never, network on, no daemon, inline terminal, no web search. Global MCP servers and plugins are disabled for this invocation; only `chrome-devtools` from `migration/e2e-mcp.json` is enabled. `codex mcp list --json` validated this before launch. Exact launch argv is saved untracked in the worktree at `target/e2e/codex-launch.json`. CLI dotted override segments must be unquoted (`mcp_servers.chrome-devtools...`); quoted segments produced a separate invalid server entry. Project trust was supplied as an inline `projects` table.
+- Codex initially refused MCP navigation under approval-never. The agent recorded that infrastructure blocker (`8fca87b`) and reconciled inherited findings (`a3cf184`), then stopped. The orchestrator resumed the same session (`01a1539c-cae9-70c0-b980-8e7313273cf3`) with `mcp_servers.chrome-devtools.default_tools_approval_mode="approve"` scoped to the already authorized isolated browser server. Navigation to the app login page then succeeded; browser testing is continuing. No sandbox bypass flags were used.
+- Disposable app login is stored untracked, mode 0600, in the worktree at `target/e2e/credentials.json`. Never commit it. The app and mocks were left running without a restart.
+- Next: monitor Codex, read the final Broken use cases table, cross-review and fix real defects, then follow Gate 2 / Gate 3 below. No e2e merge or user gate has been claimed.
+
 You are now the **orchestrator** of the Lingarr Rust migration. You coordinate agents; you don't write the features yourself. The user asked for this handover because the Claude quota is almost used up.
 
 ## Read first

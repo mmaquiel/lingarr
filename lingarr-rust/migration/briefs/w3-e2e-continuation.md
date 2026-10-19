@@ -8,6 +8,7 @@ Read `migration/briefs/w3-e2e.md`, the existing `migration/reports/w3-e2e.md`, a
 - The app and offline mocks remain running as described in the original brief. `target/e2e/env.json` has the upstream URLs. Disposable test login is in `target/e2e/credentials.json` (untracked; never commit it).
 - Use only the configured `chrome-devtools` MCP. It launches isolated headless Chrome restricted to `http://127.0.0.1:19877/*`, with telemetry and file navigation disabled. Never use autoConnect, the user's browser, or change that restriction.
 - Start a new page at the app URL and log in. Onboarding is already completed. Keep browser tab count low to avoid exhausting HTTP/1.1 connections with SSE.
+- Codex does not negotiate the worktree as an MCP filesystem root. Capture screenshots to the server-supported `os.tmpdir()` (normally `TMPDIR`), then copy your captured PNGs into the owned report screenshot directory. Do not enable unrestricted paths. Browser navigation and filesystem restrictions stay in place.
 
 ## Finish
 1. Complete flow 6: theme (G6), Mapping with directory picker (S6), Subtitle (S4), Automation settings (S5), Authentication/user management/API-key card (A4–A6), request templates (S3), logs filter/export/clear (S8), dashboard reset (D2). Restore settings altered for testing where practical; retain access with the admin account.

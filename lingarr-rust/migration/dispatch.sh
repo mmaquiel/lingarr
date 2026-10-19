@@ -67,7 +67,8 @@ case "$kind" in
     [ -n "$opencode_model" ] || { echo "opencode has no heavy tier" >&2; exit 1; }
     mkdir -p "$wt/lingarr-rust/.opencode"
     sed "s|@MODEL@|$opencode_model|" "$REPO/lingarr-rust/migration/opencode-agent.jsonc" > "$wt/lingarr-rust/.opencode/opencode.jsonc"
-    herdr agent start "$name" --kind opencode --pane "$pane" --timeout 90000 >/dev/null ;;
+    # --standalone: a private server reads this worktree's config; the shared background service caches old config.
+    herdr agent start "$name" --kind opencode --pane "$pane" --timeout 90000 -- --standalone >/dev/null ;;
   *) echo "unknown kind $kind" >&2; exit 1 ;;
 esac
 

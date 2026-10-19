@@ -3,7 +3,7 @@ use crate::{
     chain::{Chain, check},
     job::percentage,
     options::Options,
-    requests::{LineRecord, is_active},
+    requests::{LineRecord, RunRegistration, is_active},
 };
 use lingarr_core::{LingarrError, Result, settings, translation::TranslateRequest};
 use lingarr_db::{
@@ -18,9 +18,55 @@ use lingarr_types::{
 use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, Set};
 use tokio_util::sync::CancellationToken;
 
+/// A disconnected caller must not leave a visible, deduplicated active request.
+/// Keep registration alive until the asynchronous terminal write has finished.
+struct ContentRunGuard {
+    service: TranslationRequestService,
+    id: i32,
+    cancel: CancellationToken,
+    registration: Option<RunRegistration>,
+}
+impl Drop for ContentRunGuard {
+    fn drop(&mut self) {
+        let Some(registration) = self.registration.take() else {
+            return;
+        };
+        self.cancel.cancel();
+        let service = self.service.clone();
+        let id = self.id;
+        tokio::spawn(async move {
+            let _registration = registration;
+            let _guard = service.inner.gate.lock().await;
+            let result: Result<()> = async {
+                if let Some(row) = requests::Entity::find_by_id(id)
+                    .one(&service.inner.deps.db)
+                    .await
+                    .map_err(LingarrError::database)?
+                    && is_active(row.status)
+                {
+                    service
+                        .set_status(
+                            row,
+                            Status::Cancelled,
+                            Some(LingarrError::Cancelled.to_string()),
+                            None,
+                        )
+                        .await?;
+                }
+                Ok(())
+            }
+            .await;
+            if let Err(error) = result {
+                tracing::error!(request_id = id, %error, "Failed to cancel disconnected content request");
+            }
+        });
+    }
+}
+
 impl TranslationRequestService {
     /// Synchronous content translation (05 §7.7). Duplicate active requests return
     /// an empty array. Use `cancel(id)` on this same service to interrupt the call.
+    /// Dropping the future cancels the run and asynchronously persists Cancelled.
     /// Errors are persisted and returned; the HTTP layer maps them to 500 `{error}`.
     pub async fn translate_content(
         &self,
@@ -48,7 +94,7 @@ impl TranslationRequestService {
             }
         };
         let cancel = CancellationToken::new();
-        let (row, _registration) = {
+        let (row, mut run_guard) = {
             let _guard = self.inner.gate.lock().await;
             let duplicate = requests::Entity::find()
                 .filter(requests::Column::MediaId.eq(media_id))
@@ -77,12 +123,17 @@ impl TranslationRequestService {
             .insert(&self.inner.deps.db)
             .await
             .map_err(LingarrError::database)?;
+            let run_guard = ContentRunGuard {
+                service: self.clone(),
+                id: row.id,
+                cancel: cancel.clone(),
+                registration: Some(self.register_token(row.id, cancel.clone())),
+            };
             request_events::append(&self.inner.deps.db, row.id, Status::InProgress.into(), None)
                 .await?;
             self.publish_active().await?;
             self.progress(&row, 0);
-            let registration = self.register_token(row.id, cancel.clone());
-            (row, registration)
+            (row, run_guard)
         };
         let result = self.content_run(&row, input, &cancel).await;
         if let Err(error) = &result {
@@ -90,7 +141,6 @@ impl TranslationRequestService {
             if let Ok(current) = self.row(row.id).await
                 && is_active(current.status)
             {
-                self.clear_hash(&current).await?;
                 self.set_status(
                     current,
                     if error.is_cancelled() {
@@ -104,6 +154,7 @@ impl TranslationRequestService {
                 .await?;
             }
         }
+        run_guard.registration.take();
         result
     }
     async fn content_run(

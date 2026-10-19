@@ -1,6 +1,19 @@
 use super::*;
 use lingarr_types::statistics::Counts;
 
+async fn content_movie(db: &DatabaseConnection) -> movies::Model {
+    movies::ActiveModel {
+        id: Set(7),
+        radarr_id: Set(123),
+        title: Set("Content movie".into()),
+        media_hash: Set(Some("old-hash".into())),
+        ..Default::default()
+    }
+    .insert(db)
+    .await
+    .unwrap()
+}
+
 // 05 §7.7: sequential/batch content results, line/progress events and result lengths.
 #[tokio::test]
 async fn content_translates_and_records_result_statistics() {
@@ -77,6 +90,7 @@ async fn content_translates_and_records_result_statistics() {
 #[tokio::test]
 async fn content_dedup_and_cancel_interrupts_inside_provider() {
     for db in test_databases().await.unwrap() {
+        let m = content_movie(&db).await;
         let svc = Arc::new(
             FakeTranslationService::new(ProviderId::OpenAi).with_delay(Duration::from_secs(30)),
         );
@@ -105,6 +119,17 @@ async fn content_dedup_and_cancel_interrupts_inside_provider() {
         );
         assert_eq!(h.service.active_count().await.unwrap(), 1);
         h.service.cancel(progress.id).await.unwrap();
+        // Q39: the explicit cancel endpoint still clears content media hashes.
+        assert_eq!(
+            movies::Entity::find_by_id(m.id)
+                .one(db.db())
+                .await
+                .unwrap()
+                .unwrap()
+                .media_hash
+                .as_deref(),
+            Some("")
+        );
         assert!(
             tokio::time::timeout(Duration::from_secs(1), task)
                 .await
@@ -138,6 +163,124 @@ async fn content_dedup_and_cancel_interrupts_inside_provider() {
         db.close().await.unwrap();
     }
 }
+// 05 §7.7, 03 RequestProgress/ActiveTranslations: dropping an HTTP future while
+// inside either provider mode cancels and finalises the request without Q39's
+// endpoint-only media hash reset. A subsequent identical call must not dedup.
+#[tokio::test]
+async fn dropped_content_future_finalises_and_allows_retry() {
+    for db in test_databases().await.unwrap() {
+        let m = content_movie(&db).await;
+        for batch in [false, true] {
+            let svc = Arc::new(
+                FakeTranslationService::new(ProviderId::OpenAi).with_delay(Duration::from_secs(30)),
+            );
+            let h = Harness::new(
+                &db,
+                &[(
+                    settings::USE_BATCH_TRANSLATION,
+                    if batch { "true" } else { "false" },
+                )],
+                factory(svc.clone()),
+            );
+            let mut rx = h.bus.subscribe();
+            let mut previous_id = None;
+            for attempt in 1..=2 {
+                let service = h.service.clone();
+                let task = tokio::spawn(async move {
+                    service
+                        .translate_content(content(&["hello", "world"]))
+                        .await
+                });
+                let event = until_event(&mut rx, |e| {
+                    matches!(e, Event::RequestProgress(p) if p.status == TranslationStatus::InProgress)
+                }).await;
+                let Event::RequestProgress(progress) = event else {
+                    unreachable!()
+                };
+                assert_ne!(Some(progress.id), previous_id);
+                previous_id = Some(progress.id);
+                tokio::time::timeout(Duration::from_secs(5), async {
+                    while (if batch {
+                        svc.batch_calls().len()
+                    } else {
+                        svc.calls().len()
+                    }) < attempt
+                    {
+                        tokio::task::yield_now().await;
+                    }
+                })
+                .await
+                .unwrap();
+                let token = h.service.inner.tokens.lock().unwrap()[&progress.id].clone();
+                task.abort();
+                assert!(task.await.unwrap_err().is_cancelled());
+                assert!(token.is_cancelled());
+                let mut events = Vec::new();
+                tokio::time::timeout(Duration::from_secs(5), async {
+                    loop {
+                        let event = rx.recv().await.unwrap();
+                        let done = matches!(&event, Event::RequestProgress(p) if p.id == progress.id && p.status == TranslationStatus::Cancelled);
+                        events.push(event);
+                        if done {
+                            break;
+                        }
+                    }
+                }).await.unwrap();
+                // Terminal progress is sent after the active list and status history.
+                let row = h.service.get(progress.id).await.unwrap();
+                assert_eq!(row.status, TranslationStatus::Cancelled);
+                assert!(row.completed_at.is_some());
+                assert_eq!(
+                    row.error_message.as_deref(),
+                    Some(LingarrError::Cancelled.to_string().as_str())
+                );
+                assert!(row.stack_trace.is_none());
+                assert!(row.lines.is_empty());
+                assert_eq!(
+                    row.events.iter().map(|e| e.status).collect::<Vec<_>>(),
+                    vec![TranslationStatus::InProgress, TranslationStatus::Cancelled]
+                );
+                assert_eq!(row.events.last().unwrap().message, row.error_message);
+                assert_eq!(h.service.active_count().await.unwrap(), 0);
+                assert!(h.service.active().await.unwrap().is_empty());
+                assert!(h.service.inner.tokens.lock().unwrap().is_empty());
+                events.extend(drain(&mut rx));
+                assert!(
+                    matches!(events.first(), Some(Event::ActiveTranslations(v)) if v.is_empty())
+                );
+                assert_eq!(
+                    events
+                        .iter()
+                        .filter(|e| matches!(e, Event::RequestProgress(p) if p.id == progress.id))
+                        .count(),
+                    1
+                );
+                assert!(
+                    matches!(events.last(), Some(Event::RequestProgress(p)) if p.progress == 0 && p.completed_at == row.completed_at && p.error_message == row.error_message)
+                );
+                assert_eq!(
+                    movies::Entity::find_by_id(m.id)
+                        .one(db.db())
+                        .await
+                        .unwrap()
+                        .unwrap()
+                        .media_hash,
+                    m.media_hash
+                );
+            }
+            assert_eq!(
+                h.service
+                    .statistics()
+                    .get()
+                    .await
+                    .unwrap()
+                    .total_files_translated,
+                0
+            );
+        }
+        db.close().await.unwrap();
+    }
+}
 // 05 §7.7: blank individual lines yield empty results, failures persist, unknown ARR
 // ids resolve to 0. Q29 rejects retry for these pathless requests.
 #[tokio::test]
@@ -164,6 +307,7 @@ async fn content_blanks_empty_unknown_media_and_failures() {
                 .is_empty()
         );
         let failing = Arc::new(FakeTranslationService::new(ProviderId::OpenAi).failing(1));
+        let m = content_movie(&db).await;
         let h = Harness::new(&db, &[], factory(failing));
         assert!(
             h.service
@@ -180,6 +324,15 @@ async fn content_blanks_empty_unknown_media_and_failures() {
         assert!(failed.error_message.is_some());
         assert!(failed.stack_trace.unwrap().contains("fake failure"));
         assert!(h.service.inner.tokens.lock().unwrap().is_empty());
+        assert_eq!(
+            movies::Entity::find_by_id(m.id)
+                .one(db.db())
+                .await
+                .unwrap()
+                .unwrap()
+                .media_hash,
+            m.media_hash
+        );
         db.close().await.unwrap();
     }
 }

@@ -31,7 +31,8 @@ use lingarr_types::{
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, IntoActiveModel, Order,
     PaginatorTrait, QueryFilter, QueryOrder, Set, SqliteTransactionMode, TransactionOptions,
-    TransactionTrait, sea_query::NullOrdering,
+    TransactionTrait,
+    sea_query::{BinOper, Expr, Func, NullOrdering},
 };
 use std::{
     collections::{BTreeMap, HashMap},
@@ -527,7 +528,19 @@ impl TranslationRequestService {
     pub async fn list(&self, query: ListQuery) -> Result<PagedResult<TranslationRequest>> {
         let mut select = requests::Entity::find();
         if let Some(search) = query.search_query.filter(|s| !s.is_empty()) {
-            select = select.filter(requests::Column::Title.contains(search));
+            use sea_orm::sea_query::ExprTrait;
+
+            let escaped = search
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_");
+            select = select.filter(
+                Expr::expr(Func::lower(Expr::col(requests::Column::Title))).binary(
+                    BinOper::Like,
+                    Expr::expr(Func::lower(Expr::value(format!("%{escaped}%"))))
+                        .binary(BinOper::Escape, Expr::value("\\")),
+                ),
+            );
         }
         let column = match query.order_by.as_deref() {
             Some("Title") => requests::Column::Title,

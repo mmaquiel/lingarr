@@ -313,10 +313,75 @@ async fn list_sort_search_and_detail() {
         let page = h.service.list(query.clone()).await.unwrap();
         assert_eq!(page.total_count, 3);
         assert_eq!(page.items[0].title, "Beta");
-        query.search_query = Some("Beta".into());
+        query.search_query = Some("bEtA".into());
         query.page_number = 1;
         assert_eq!(h.service.list(query).await.unwrap().total_count, 1);
         assert_eq!(h.service.get(ids[0]).await.unwrap().progress, 0);
+        db.close().await.unwrap();
+    }
+}
+// 02 §Translation requests: case-insensitive substring search treats LIKE
+// metacharacters (including the escape character) literally on every engine.
+#[tokio::test]
+async fn list_title_search_escapes_wildcards() {
+    for db in test_databases().await.unwrap() {
+        let h = Harness::new(&db, &[], factory(fake()));
+        let titles = [
+            "Beta 100% Done",
+            "Beta 1000 Done",
+            "Beta_one",
+            "BetaXone",
+            r"Beta\path",
+            "Betapath",
+            r"Beta\%_ End",
+            "Beta plain End",
+            "Beta's End",
+        ];
+        for title in titles {
+            requests::ActiveModel {
+                title: Set(title.into()),
+                source_language: Set("en".into()),
+                target_language: Set("nl".into()),
+                media_type: Set(MediaType::Movie.into()),
+                status: Set(DbStatus::Completed),
+                ..Default::default()
+            }
+            .insert(db.db())
+            .await
+            .unwrap();
+        }
+        for (search, expected) in [
+            ("bEtA", titles.to_vec()),
+            ("100%", vec![titles[0]]),
+            ("a_o", vec![titles[2]]),
+            (r"a\P", vec![titles[4]]),
+            (r"\%_", vec![titles[6]]),
+            ("'s", vec![titles[8]]),
+            ("%", vec![titles[0], titles[6]]),
+            ("_", vec![titles[2], titles[6]]),
+            (r"\", vec![titles[4], titles[6]]),
+            ("missing", vec![]),
+        ] {
+            let page = h
+                .service
+                .list(ListQuery {
+                    search_query: Some(search.into()),
+                    ascending: true,
+                    page_size: 100,
+                    ..Default::default()
+                })
+                .await
+                .unwrap();
+            assert_eq!(page.total_count, expected.len() as i64, "{search}");
+            assert_eq!(
+                page.items
+                    .iter()
+                    .map(|r| r.title.as_str())
+                    .collect::<Vec<_>>(),
+                expected,
+                "{search}"
+            );
+        }
         db.close().await.unwrap();
     }
 }

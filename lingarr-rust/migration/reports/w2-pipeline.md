@@ -146,3 +146,29 @@ returns the number of requests handled and publishes the final active list.
 All these methods are async except construction, registry registration and the
 statistics accessor. Job arguments use core `TranslationJobArgs { request_id }`;
 consumers must not serialize an entity snapshot or emit duplicate final job states.
+
+## Review fixes
+
+- Added a content-run drop guard immediately after request creation. Dropping the
+  caller's future cancels its token and spawns cleanup under the lifecycle gate.
+  Cleanup persists Cancelled, completion time and the cancellation message,
+  appends history, publishes the active list and emits terminal progress 0. It
+  keeps token registration until cleanup finishes and leaves terminal/deleted
+  requests alone. Normal completion/error handling disarms the guard.
+- Title search now uses `LOWER(title) LIKE LOWER(pattern)` with an explicit
+  backslash escape. Backslashes, percent signs and underscores in the search
+  string are escaped before adding the substring wildcards; values stay bound.
+- Content failures and cancellation (including disconnected callers) preserve the
+  media hash per 05 §7.7. Explicit cancellation through `cancel(id)` still clears
+  it under Q39. This corrects the earlier Implemented summary's blanket statement
+  that all failure/cancellation paths clear media hashes.
+- Added sequential/batch mid-provider future-drop tests, checking token
+  cancellation, final status/history/message/time, active count/list events,
+  progress, registry cleanup, unchanged statistics/hash and a fresh request on an
+  identical retry. Search tests cover mixed case, literal `%`, `_`, backslashes,
+  combined escapes, apostrophes and no matches. Existing failure and explicit
+  cancel tests now assert the respective media-hash rules.
+- Validation: `./ci.sh --quick -p lingarr-translation` PASS (formatting, all-target
+  Clippy with `-D warnings`, 41 tests). All 40 database-backed tests exercised
+  SQLite and PostgreSQL via `test_databases()`, using the CI script's default
+  PostgreSQL server on port 55432. `git diff --check` PASS.

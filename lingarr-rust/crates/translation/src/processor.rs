@@ -4,10 +4,9 @@ use lingarr_core::{LingarrError, Result, hash::media_hash, settings};
 use lingarr_db::entities::{
     enums::TranslationStatus as Status, episodes, movies, translation_requests as requests,
 };
-use lingarr_subtitles::create_file_path;
 use lingarr_types::{enums::MediaType, translate::FileTranslationRequest};
 use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, Set, TransactionTrait};
-use std::{collections::BTreeSet, path::Path};
+use std::collections::BTreeSet;
 use tokio_util::sync::CancellationToken;
 
 /// Clone the application's request service; all mutations share its lifecycle gate.
@@ -80,9 +79,6 @@ impl MediaSubtitleProcessor {
                 settings::SOURCE_LANGUAGES,
                 settings::TARGET_LANGUAGES,
                 settings::IGNORE_CAPTIONS,
-                settings::REMOVE_LANGUAGE_TAG,
-                settings::USE_SUBTITLE_TAGGING,
-                settings::SUBTITLE_TAG,
             ])
             .await?;
         let text = |key: &str| values.get(key).map(String::as_str).unwrap_or("");
@@ -153,29 +149,6 @@ impl MediaSubtitleProcessor {
             .map_err(LingarrError::database)?;
         for row in existing {
             remaining.remove(&normalize(&row.target_language));
-        }
-        // Q26/Q37: after retention removes Completed rows, a single language-less
-        // output still proves the target exists. Do not mistake the source for output.
-        if text(settings::REMOVE_LANGUAGE_TAG) == "true" && targets.len() == 1 {
-            let output = create_file_path(
-                &selected.subtitle.path,
-                "",
-                if text(settings::USE_SUBTITLE_TAGGING) == "true" {
-                    text(settings::SUBTITLE_TAG)
-                } else {
-                    ""
-                },
-                &deps.cache_root,
-                deps.languages.as_ref(),
-            );
-            if output != Path::new(&selected.subtitle.path) {
-                match tokio::fs::metadata(&output).await {
-                    Ok(metadata) if metadata.is_file() => remaining.clear(),
-                    Ok(_) => {}
-                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-                    Err(error) => return Err(error.into()),
-                }
-            }
         }
         let mut created = false;
         for target in remaining {

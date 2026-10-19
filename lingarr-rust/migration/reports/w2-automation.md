@@ -58,11 +58,6 @@ None within this brief's scope. Server route/startup integration is W2-api's wor
 
 ## Spec gaps
 
-- Q26 retention removes Completed request guards. Normal tagged outputs are
-  recognized by normalized discovery. For Q37's single-target language-less
-  mode, the processor also checks the selected source's expected output file;
-  this prevents retranslation after history cleanup and a later hash change.
-  The source file itself and directories do not count as an existing output.
 - Core `WebhookJobArgs` deliberately contains no event type. Event filtering
   therefore belongs before enqueue, in the exposed payload helpers. Raw handler
   arguments must already have passed that boundary; W2-api should not enqueue
@@ -102,16 +97,16 @@ lifecycle gate. No server code was changed here.
 ## Tests
 
 - `./ci.sh --quick -p lingarr-translation`: PASS, including selected-package
-  formatting, all-target Clippy with `-D warnings`, and 62 tests.
-- All 60 database-backed tests use `test_databases()` and exercised both SQLite
+  formatting, all-target Clippy with `-D warnings`, and 63 tests.
+- All 61 database-backed tests use `test_databases()` and exercised both SQLite
   and PostgreSQL (the CI script's PostgreSQL connection on port 55432). Two tests
   are independent of a database: pipeline validation and webhook filtering.
-- Added 21 tests. Table-driven ports identify all 19 relevant C# originals in
+- Added 22 tests. Table-driven ports identify all 19 relevant C# originals in
   comments: all caption, language, format and duplicate processor cases, plus
   `ProcessMovies_ScansPastInitialWindowWhenEarlyItemsTooNew`.
 - Coverage includes every processor step, exact core hash persistence, unchanged
   hashes, regional/alias comparison, all request statuses, type isolation,
-  partial targets, hash resets and language-less output after cleanup; disabled
+  partial targets and hash resets; disabled
   automation, bad/zero budgets, cycle alternation, budget sharing, persistent
   movie/episode rotation, file mtime/date fallback and threshold/include guards.
 - Fake syncs/providers cover wrapper and processor behavior. A real ArrMediaSync
@@ -146,7 +141,9 @@ Individual handler types are under `lingarr_translation::automation`, with
 
 Before starting workers/accepting translation traffic:
 
-1. `automation::recurring::register_recurring(settings.as_ref(), queue.as_ref()).await?`
+1. `automation::recurring::register_recurring(settings.as_ref(), queue.as_ref()).await`
+   logs each registration failure and returns a `Vec<RecurringFailure>` summary;
+   it does not return an error that can stop startup recovery.
 2. `queue.delete_orphaned_processing().await?`
 3. `requests.recover().await?`
 4. Start JobRunner using this queue, registry and the application's EventBus.
@@ -163,3 +160,18 @@ None means ignored event; Some means a Download job was queued. Validation
 errors are InvalidInput/400. Preserve the route's specified success message.
 Use `JobKind::request()` for all other on-demand catalogue enqueue operations.
 Do not publish extra job-state events from routes or handlers.
+
+## Review fixes
+
+- Recurring reconciliation now attempts every job independently, logs failures
+  with job name and reason, and returns a failure summary. Startup uses defaults
+  for missing or empty stored cron values. Setting reactions isolate movie,
+  show and automation registrations; a bad movie cron does not block the show
+  or automation registration. Added database-backed regression coverage.
+- Replaced unwraps on seeded default and fixed cron constants with `expect`
+  messages.
+- Removed the language-less output-file guard because 05 §5 does not specify it;
+  dropped its dedicated processor test and the related Q37 spec-gap claim.
+- Sonarr enqueue now logs and skips invalid episode ids individually, returning
+  400 only when series validation fails or no valid episode id remains. Added
+  coverage for `[{id:5},{id:0}]`.

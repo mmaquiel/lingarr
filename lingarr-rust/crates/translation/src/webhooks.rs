@@ -59,16 +59,30 @@ impl WebhookJob {
                 LingarrError::InvalidInput("Series with a positive id is required".into())
             })?
             .id;
-        let episode_ids: Vec<_> = payload
+        let episodes = payload
             .episodes
             .as_ref()
-            .filter(|e| !e.is_empty() && e.iter().all(|e| e.id > 0))
-            .ok_or_else(|| {
-                LingarrError::InvalidInput("Episodes with positive ids are required".into())
-            })?
+            .ok_or_else(|| LingarrError::InvalidInput("Episodes are required".into()))?;
+        let episode_ids: Vec<_> = episodes
             .iter()
-            .map(|e| e.id)
+            .filter_map(|episode| {
+                if episode.id > 0 {
+                    Some(episode.id)
+                } else {
+                    tracing::warn!(
+                        episode_id = episode.id,
+                        series_id,
+                        "Skipping Sonarr episode with invalid id"
+                    );
+                    None
+                }
+            })
             .collect();
+        if episode_ids.is_empty() {
+            return Err(LingarrError::InvalidInput(
+                "At least one episode with a positive id is required".into(),
+            ));
+        }
         queue
             .enqueue(
                 JobKind::Webhook

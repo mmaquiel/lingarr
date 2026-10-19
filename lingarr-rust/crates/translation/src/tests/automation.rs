@@ -498,9 +498,9 @@ async fn processor_request_guard_status_media_type_and_partial_targets() {
         db.close().await.unwrap();
     }
 }
-// 05 §5, Q26/Q37/Q39: failure/cancel resets, durable language-less output guard.
+// 05 §5, Q26/Q39: failed and cancelled requests reset the media hash.
 #[tokio::test]
-async fn processor_hash_resets_and_retained_output_after_cleanup() {
+async fn processor_hash_resets_after_failure_and_cancellation() {
     for db in test_databases().await.unwrap() {
         let h = harness(&db);
         let row = seed(&db, &h, "reset").await;
@@ -514,39 +514,6 @@ async fn processor_hash_resets_and_retained_output_after_cleanup() {
         std::fs::remove_file(Path::new(row.path.as_ref().unwrap()).join("Movie.en.srt")).unwrap();
         assert!(h.run(id).await.is_err());
         assert!(hash(&db, row.id).await.as_deref().is_none_or(str::is_empty));
-        let row = seed(&db, &h, "no-tag").await;
-        sidecars(&row, &["Movie.en.srt"]);
-        h.settings
-            .set(settings::REMOVE_LANGUAGE_TAG, "true")
-            .await
-            .unwrap();
-        assert!(process(&h, &row).await);
-        let id = all_requests(&db).await.last().unwrap().id;
-        h.run(id).await.unwrap();
-        let mut done = h.service.row(id).await.unwrap().into_active_model();
-        done.completed_at = Set(Some(Utc::now() - chrono::Duration::days(8)));
-        done.update(db.db()).await.unwrap();
-        let registry = registry(&h, Arc::new(SyncFake::default()));
-        run(
-            &registry,
-            JobKind::Cleanup,
-            serde_json::Value::Null,
-            &h,
-            CancellationToken::new(),
-        )
-        .await
-        .0
-        .unwrap();
-        assert!(
-            requests::Entity::find_by_id(id)
-                .one(db.db())
-                .await
-                .unwrap()
-                .is_none()
-        );
-        // Force a different discovery hash to prove the output guard, not memoization.
-        sidecars(&row, &["Movie.de.srt"]);
-        assert!(!process(&h, &row).await);
         db.close().await.unwrap();
     }
 }
@@ -898,6 +865,31 @@ async fn webhook_filters_events_and_preserves_minimal_catalogue_arguments() {
         .await
         .unwrap()
         .unwrap();
+    // 02 §Webhooks: skip an invalid episode id while preserving valid episodes.
+    let mixed_episodes = SonarrWebhookPayload {
+        event_type: Some("Download".into()),
+        series: Some(SonarrWebhookSeries {
+            id: 11,
+            title: "mixed".into(),
+        }),
+        episodes: Some(vec![
+            SonarrWebhookEpisode { id: 5 },
+            SonarrWebhookEpisode { id: 0 },
+        ]),
+    };
+    WebhookJob::enqueue_sonarr(&queue, &mixed_episodes)
+        .await
+        .unwrap()
+        .unwrap();
+    let no_valid_episodes = SonarrWebhookPayload {
+        episodes: Some(vec![SonarrWebhookEpisode { id: 0 }]),
+        ..mixed_episodes.clone()
+    };
+    assert!(
+        WebhookJob::enqueue_sonarr(&queue, &no_valid_episodes)
+            .await
+            .is_err()
+    );
     let queued = queue.enqueued();
     assert_eq!(
         queued[0].1.args,
@@ -906,6 +898,10 @@ async fn webhook_filters_events_and_preserves_minimal_catalogue_arguments() {
     assert_eq!(
         queued[1].1.args,
         serde_json::json!({"source":"sonarr","seriesId":10,"episodeIds":[20,21]})
+    );
+    assert_eq!(
+        queued[2].1.args,
+        serde_json::json!({"source":"sonarr","seriesId":11,"episodeIds":[5]})
     );
     for (_, request) in queued {
         assert_eq!(request.queue, JobKind::Webhook.queue());
@@ -1433,7 +1429,7 @@ async fn recurring_startup_changes_utc_and_automation_on_off() {
             (settings::MAX_TRANSLATIONS_PER_RUN, "10"),
             (settings::AUTOMATION_ENABLED, "true"),
         ]);
-        register_recurring(&settings, &queue).await.unwrap();
+        assert!(register_recurring(&settings, &queue).await.is_empty());
         let list = queue.list_recurring().await.unwrap();
         assert_eq!(list.len(), 5);
         for job in list {
@@ -1456,20 +1452,22 @@ async fn recurring_startup_changes_utc_and_automation_on_off() {
             .unwrap()
             .into_iter()
             .collect::<Vec<_>>();
-        recurring_settings_changed(&settings, &queue, &changes)
-            .await
-            .unwrap();
+        assert!(
+            recurring_settings_changed(&settings, &queue, &changes)
+                .await
+                .is_empty()
+        );
         assert_eq!(queue.list_recurring().await.unwrap().len(), 4);
         settings
             .set(settings::AUTOMATION_ENABLED, "true")
             .await
             .unwrap();
-        register_recurring(&settings, &queue).await.unwrap();
+        assert!(register_recurring(&settings, &queue).await.is_empty());
         settings
             .set(settings::AUTOMATION_ENABLED, "false")
             .await
             .unwrap();
-        register_recurring(&settings, &queue).await.unwrap();
+        assert!(register_recurring(&settings, &queue).await.is_empty());
         assert_eq!(queue.list_recurring().await.unwrap().len(), 4); // remove stale startup registration
         let fake_queue = FakeJobQueue::new();
         let changes = vec![
@@ -1482,9 +1480,11 @@ async fn recurring_startup_changes_utc_and_automation_on_off() {
                 previous: "old".into(),
             },
         ];
-        recurring_settings_changed(&settings, &fake_queue, &changes)
-            .await
-            .unwrap();
+        assert!(
+            recurring_settings_changed(&settings, &fake_queue, &changes)
+                .await
+                .is_empty()
+        );
         assert_eq!(fake_queue.list_recurring().await.unwrap().len(), 2);
         assert_eq!(
             fake_queue
@@ -1495,15 +1495,90 @@ async fn recurring_startup_changes_utc_and_automation_on_off() {
             2
         );
         let before = fake_queue.calls().len();
-        recurring_settings_changed(&settings, &fake_queue, &[])
-            .await
-            .unwrap();
+        assert!(
+            recurring_settings_changed(&settings, &fake_queue, &[])
+                .await
+                .is_empty()
+        );
         assert_eq!(fake_queue.calls().len(), before);
         settings.set(settings::SHOW_SCHEDULE, "").await.unwrap();
-        recurring_settings_changed(&settings, &fake_queue, &changes)
+        assert!(
+            recurring_settings_changed(&settings, &fake_queue, &changes)
+                .await
+                .is_empty()
+        );
+        assert_eq!(fake_queue.calls().len(), before + 1); // valid movie remains independent of empty show
+        db.close().await.unwrap();
+    }
+}
+// 04 §Startup sequence/Setting reactions: Q13/Q34 registrations fail independently.
+#[tokio::test]
+async fn recurring_bad_movie_cron_does_not_block_other_jobs_or_setting_groups() {
+    for db in test_databases().await.unwrap() {
+        let queue = DbJobQueue::new(db.db().clone());
+        let settings = InMemorySettingsStore::new().with(&[
+            (settings::MOVIE_SCHEDULE, "every day"),
+            (settings::SHOW_SCHEDULE, "2 3 * * *"),
+            (settings::TRANSLATION_SCHEDULE, "3 4 * * *"),
+            (settings::MAX_TRANSLATIONS_PER_RUN, "10"),
+            (settings::AUTOMATION_ENABLED, "true"),
+        ]);
+        let failures = register_recurring(&settings, &queue).await;
+        assert_eq!(failures.len(), 1);
+        assert_eq!(failures[0].job, JobKind::SyncMovie.name());
+        let recurring = queue.list_recurring().await.unwrap();
+        let registered: Vec<_> = recurring.iter().map(|job| job.job_type.as_str()).collect();
+        assert!(!registered.contains(&JobKind::SyncMovie.name()));
+        for kind in [
+            JobKind::SyncShow,
+            JobKind::AutomatedTranslation,
+            JobKind::Cleanup,
+            JobKind::Statistics,
+        ] {
+            assert!(registered.contains(&kind.name()), "{kind:?}");
+        }
+
+        let changes = vec![
+            SettingChanged {
+                key: settings::MOVIE_SCHEDULE.into(),
+                previous: "valid".into(),
+            },
+            SettingChanged {
+                key: settings::SHOW_SCHEDULE.into(),
+                previous: "old".into(),
+            },
+            SettingChanged {
+                key: settings::AUTOMATION_ENABLED.into(),
+                previous: "false".into(),
+            },
+        ];
+        let failures = recurring_settings_changed(&settings, &queue, &changes).await;
+        assert_eq!(failures.len(), 1);
+        assert_eq!(failures[0].job, JobKind::SyncMovie.name());
+        let recurring = queue.list_recurring().await.unwrap();
+        let registered: Vec<_> = recurring.iter().map(|job| job.job_type.as_str()).collect();
+        for kind in [
+            JobKind::SyncShow,
+            JobKind::AutomatedTranslation,
+            JobKind::Cleanup,
+            JobKind::Statistics,
+        ] {
+            assert!(registered.contains(&kind.name()), "{kind:?}");
+        }
+
+        settings.set(settings::MOVIE_SCHEDULE, "").await.unwrap();
+        assert!(register_recurring(&settings, &queue).await.is_empty());
+        let movie = queue
+            .list_recurring()
             .await
+            .unwrap()
+            .into_iter()
+            .find(|job| job.job_type == JobKind::SyncMovie.name())
             .unwrap();
-        assert_eq!(fake_queue.calls().len(), before);
+        assert_eq!(
+            movie.cron,
+            settings::default_value(settings::MOVIE_SCHEDULE).unwrap()
+        );
         db.close().await.unwrap();
     }
 }

@@ -136,6 +136,11 @@ async fn replay(session: &mut Session, policy: &Policy) -> Result<()> {
                 let (event_diff, event_allowed) = events::compare(
                     &expected_events,
                     &actual_events,
+                    step,
+                    response
+                        .as_ref()
+                        .and_then(|r| r.as_ref().ok())
+                        .map(|r| r.status),
                     policy.applies("automation-final", &file, index, step),
                     policy.applies("remove-event", &file, index, step),
                 );

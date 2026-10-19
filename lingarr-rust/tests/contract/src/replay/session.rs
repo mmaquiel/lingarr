@@ -30,6 +30,9 @@ pub struct Session {
     base: String,
     pub normalizer: Normalizer,
     cookie: Option<String>,
+    // Explicit fixture credentials can replay a rejected ticket (Q45 steps 29–31)
+    // after its clearing response has ended the active SSE session.
+    last_issued_cookie: Option<String>,
     api_key: Option<String>,
     onboarded: bool,
     subscription: Option<Subscription>,
@@ -47,6 +50,7 @@ impl Session {
             base,
             normalizer,
             cookie: None,
+            last_issued_cookie: None,
             api_key: None,
             onboarded: false,
             subscription: None,
@@ -145,7 +149,7 @@ impl Session {
         for (name, value) in &request.headers {
             let value = match (name.as_str(), value.as_str()) {
                 ("cookie", "<cookie>") => self
-                    .cookie
+                    .last_issued_cookie
                     .clone()
                     .context("fixture requires session cookie, none was set")?,
                 ("x-api-key", "<apikey>") => self
@@ -167,6 +171,9 @@ impl Session {
             if let Some(value) = pair.strip_prefix("Lingarr.Auth=") {
                 let cleared = value.is_empty() || text.to_ascii_lowercase().contains("max-age=0");
                 self.cookie = (!cleared).then(|| pair.to_owned());
+                if !cleared {
+                    self.last_issued_cookie = self.cookie.clone();
+                }
                 headers.insert(
                     "set-cookie".into(),
                     if cleared {
@@ -331,4 +338,57 @@ pub fn ensure_no_failures(failed: usize) -> Result<()> {
         bail!("contract replay: {failed} failed step(s); see per-file differences above");
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::{Router, http::HeaderMap, routing::post};
+
+    /// Q45 must still exercise every explicitly recorded cookie request after clearing.
+    #[tokio::test]
+    async fn explicit_fixture_cookie_replays_rejected_ticket_after_clearing() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let router = Router::new().route("/probe", post(|headers: HeaderMap| async move {
+            assert_eq!(headers["cookie"], "Lingarr.Auth=rejected-ticket");
+            (
+                axum::http::StatusCode::UNAUTHORIZED,
+                [("set-cookie", "Lingarr.Auth=; Max-Age=0; Path=/")],
+                axum::Json(serde_json::json!({"message":"Authentication required","authenticated":false})),
+            )
+        }));
+        let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        let mut session = Session::new(base, Normalizer::new()).unwrap();
+        session.last_issued_cookie = Some("Lingarr.Auth=rejected-ticket".into());
+        let mut step: Step = serde_json::from_value(serde_json::json!({
+            "request":{"method":"POST","path":"/probe","headers":{"cookie":"<cookie>"}},
+            "response":{"status":401,"body":null}
+        }))
+        .unwrap();
+        for _ in 0..3 {
+            let response = session.send(&step).await.unwrap();
+            assert_eq!(response.status, 401);
+            assert_eq!(response.headers["set-cookie"], normalize::COOKIE_CLEARED);
+            assert!(session.cookie.is_none());
+            assert!(session.subscription.is_none());
+            assert!(session.rx.try_recv().is_err());
+        }
+        // An anonymous fixture request must not inherit the saved ticket.
+        step.request.headers.clear();
+        let anonymous = Router::new().route(
+            "/anonymous",
+            post(|headers: HeaderMap| async move {
+                assert!(!headers.contains_key("cookie"));
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        session.base = format!("http://{}", listener.local_addr().unwrap());
+        let anonymous_server =
+            tokio::spawn(async move { axum::serve(listener, anonymous).await.unwrap() });
+        step.request.path = "/anonymous".into();
+        assert_eq!(session.send(&step).await.unwrap().status, 200);
+        server.abort();
+        anonymous_server.abort();
+    }
 }

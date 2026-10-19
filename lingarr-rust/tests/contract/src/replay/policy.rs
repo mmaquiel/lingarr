@@ -132,9 +132,7 @@ impl Policy {
                         && (actual.body.is_null()
                             || message(&actual.body)
                             || actual.body
-                                == json!({"message":"Authentication required","authenticated":false})
-                            || actual.body
-                                == json!({"message":"Onboarding required","onboardingRequired":true})) =>
+                                == json!({"message":"Authentication required","authenticated":false})) =>
                 {
                     expected.status = actual.status;
                     expected.headers.clear();
@@ -165,13 +163,9 @@ impl Policy {
                     expected.body =
                         json!({"message":"Authentication required","authenticated":false});
                     expected.headers.clear();
-                    if index == 31
-                        && actual.headers.get("set-cookie").map(String::as_str) == Some("<cleared>")
-                    {
-                        expected
-                            .headers
-                            .insert("set-cookie".into(), "<cleared>".into());
-                    }
+                    expected
+                        .headers
+                        .insert("set-cookie".into(), "<cleared>".into());
                 }
                 "single-target" if actual.status == 400 && message(&actual.body) => {
                     message_error(&mut expected, 400)
@@ -217,7 +211,7 @@ impl Policy {
                 {
                     if expected.status == 400 && message(&actual.body) {
                         expected.content_type = Some("application/json".into());
-                        expected.body = json!({"message":"<text>"});
+                        expected.body = json!({"message":expected.body});
                     } else if expected.status == 200 && step.request.method == "GET" {
                         expected.content_type = Some("application/json".into());
                         if message(&actual.body) {
@@ -477,6 +471,39 @@ mod tests {
         let (expected, _) = p.expected("02-settings.json", 15, &fixture, &actual);
         assert_eq!(expected.status, 200);
     }
+    #[test]
+    fn settings_error_envelopes_preserve_the_recorded_message() {
+        let p = Policy::load().unwrap();
+        let fixture: Fixture =
+            serde_json::from_str(include_str!("../../fixtures/02-settings.json")).unwrap();
+        for index in [3, 6, 8, 12] {
+            let mut actual = fixture.steps[index].response.clone();
+            actual.content_type = Some("application/json".into());
+            actual.body = json!({"message":actual.body});
+            let (expected, used) = p.expected("02-settings.json", index, &fixture, &actual);
+            assert_eq!(expected, actual);
+            assert_eq!(used.len(), 1);
+            actual.body = json!({"message":"Internal error"});
+            let (expected, _) = p.expected("02-settings.json", index, &fixture, &actual);
+            assert!(crate::normalize::shape_eq(&json!(expected), &json!(actual)).is_err());
+        }
+    }
+
+    #[test]
+    fn anonymous_signup_does_not_allow_lost_onboarding_state() {
+        let p = Policy::load().unwrap();
+        let fixture: Fixture =
+            serde_json::from_str(include_str!("../../fixtures/01-onboarding-auth.json")).unwrap();
+        let mut actual = fixture.steps[42].response.clone();
+        actual.status = 403;
+        actual.content_type = Some("application/json".into());
+        actual.headers.clear();
+        actual.body = json!({"message":"Onboarding required","onboardingRequired":true});
+        let (expected, used) = p.expected("01-onboarding-auth.json", 42, &fixture, &actual);
+        assert!(used.is_empty());
+        assert!(crate::normalize::shape_eq(&json!(expected), &json!(actual)).is_err());
+    }
+
     /// Capability-only rows never exempt their recorded response (09 Q2 / decision 10).
     #[test]
     fn capability_rows_grant_no_response_bypass_and_selectors_exist() {
@@ -537,7 +564,7 @@ mod tests {
             json!({"local_ai_api_key":"contract-local-key"})
         );
     }
-    /// 09 Q45: deleted sessions are rejected; only logout may optionally clear the cookie.
+    /// 09 Q45: every deleted-session rejection must clear the cookie.
     #[test]
     fn deleted_user_cookie_allowance_is_exact_and_scoped() {
         let p = Policy::load().unwrap();
@@ -551,21 +578,35 @@ mod tests {
             actual.content_type = Some("application/json".into());
             actual.body = json!({"message":"Authentication required","authenticated":false});
             actual.headers.clear();
-            let (expected, used) = p.expected(file, index, &fixture, &actual);
-            assert_eq!(expected, actual);
-            assert_eq!(used, vec!["deleted-user-cookie (09 Q45)"]);
             actual
                 .headers
                 .insert("set-cookie".into(), "<cleared>".into());
-            let (expected, _) = p.expected(file, index, &fixture, &actual);
-            assert_eq!(expected.headers == actual.headers, index == 31);
+            let (expected, used) = p.expected(file, index, &fixture, &actual);
+            assert_eq!(expected, actual);
+            assert_eq!(used, vec!["deleted-user-cookie (09 Q45)"]);
+            for marker in [None, Some("<cookie>")] {
+                actual.headers.clear();
+                if let Some(marker) = marker {
+                    actual.headers.insert("set-cookie".into(), marker.into());
+                }
+                let (expected, _) = p.expected(file, index, &fixture, &actual);
+                assert_eq!(expected.headers["set-cookie"], "<cleared>");
+                assert_ne!(expected.headers, actual.headers, "Q45 requires clearing");
+            }
             actual
                 .headers
-                .insert("set-cookie".into(), "<cookie>".into());
-            let (expected, _) = p.expected(file, index, &fixture, &actual);
-            assert!(expected.headers.is_empty(), "Q45 never permits renewal");
-            actual.headers.clear();
-            actual.body = json!({"message":"different","authenticated":true,"extra":true});
+                .insert("set-cookie".into(), "<cleared>".into());
+            for body in [
+                json!({"message":"different","authenticated":false}),
+                json!({"message":"Authentication required","authenticated":true}),
+                json!({"message":"Authentication required","authenticated":false,"extra":true}),
+            ] {
+                actual.body = body;
+                let (expected, _) = p.expected(file, index, &fixture, &actual);
+                assert!(crate::normalize::shape_eq(&json!(expected), &json!(actual)).is_err());
+            }
+            actual.body = json!({"message":"Authentication required","authenticated":false});
+            actual.content_type = Some("text/plain".into());
             let (expected, _) = p.expected(file, index, &fixture, &actual);
             assert!(crate::normalize::shape_eq(&json!(expected), &json!(actual)).is_err());
             actual.status = 500;

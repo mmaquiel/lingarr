@@ -2,9 +2,10 @@
 
 ## Status
 
-Done: the replay harness is implemented. Gate 1 remains red on server differences; Gate 2 also
-requires completing the explicitly pending W2-api routes. Server code and recorded JSON fixtures
-were not changed. Branch: `rm/c2-replay`; nothing pushed.
+Done: the replay harness and all four review fixes are implemented. Gate 1 remains red only
+on three newly exposed settings error messages. Gate 2 also requires completing the explicitly
+pending W2-api routes. Server code and recorded JSON fixtures were not changed.
+Branch: `rm/c2-replay`; nothing pushed.
 
 ## Implemented
 
@@ -23,14 +24,16 @@ were not changed. Branch: `rm/c2-replay`; nothing pushed.
   subscription across sliding renewal, incremental byte framing (LF/CR/CRLF, fragmented UTF-8,
   BOM, multiline data, comments, retry/id), per-step waits and 750 ms quiet periods. Disconnects,
   malformed SSE/JSON and timed-out waits fail visibly. Topic interleaving is ignored; ordering
-  and multiplicity inside a topic are preserved. Only extra non-secret SettingUpdate events
-  and the scoped Q27/Q40 alternatives are accepted.
+  and multiplicity inside a topic are preserved. Extra non-secret SettingUpdate events require
+  a successful settings write, a written or related derived key, and at most one event per key
+  per step (including matched recorded events). Scoped Q27/Q40 alternatives remain accepted.
 - `tests/contract/allow.json`: 21 README rows plus default-provider, directory-error, dropped-provider-key and Q45 entries,
   with exact file/step selectors, permitted changes and 09 citations. Mapping binding errors
   also use the frozen JSON error envelope. Capability-only rows exempt no response. Status,
   body and event changes remain narrowly constrained. Q45 permits only the exact deleted-user
-  401 response at `01` steps 29–31; logout may omit or clear the cookie. No cookie-renewal
-  exemption was added.
+  401 response at `01` steps 29–31, with a mandatory cleared cookie on every step. Settings
+  400 wrappers keep the recorded message text. The post-onboarding anonymous-signup allowance
+  rejects the onboarding-required body. No cookie-renewal exemption was added.
 - Separate `tests/contract/pending.json`: eight W2-api route prefixes and one explicit dependency
   (`04` step 3 waits for the unfinished sync job wiring). Supported setup requests with pending
   waits are still sent; comparison/waits for that dependent step are pending. Pending routes
@@ -49,358 +52,40 @@ those routes/jobs. Pending results provide no evidence of parity for those endpo
 
 ## Server differences
 
-The replay result and exhaustive remaining failure list below use the new orchestrator decisions.
-All indexes are zero-based. Allowed transformations are applied before comparisons; a step can
-exercise a permitted change (for example Q37) and still fail on an unrelated response cookie.
+The merged w1-cookie fix resolves the prior renewal and clearing differences. Sliding renewal
+still has no allowance: protected responses must not renew cookies before the half-lifetime threshold.
+The deleted-user requests at `01` steps 29–31 each require 401 `application/json`, exactly
+`{"message":"Authentication required","authenticated":false}`, and `set-cookie: "<cleared>"`.
+Omitted or renewed cookies, different messages, extra fields and other response changes fail.
 
-`./ci.sh --contract`: **FAIL**, exit 101, 142.20s (all seven fixtures completed).
+`./ci.sh --contract`: **FAIL**, exit 101, 140.51s (all seven fixtures / 178 steps completed).
 
 | Fixture | Passed | Allowed | Pending | Failed |
 |---|---:|---:|---:|---:|
-| `01-onboarding-auth.json` | 25 | 6 | 2 | 11 |
-| `02-settings.json` | 0 | 0 | 0 | 20 |
-| `03-mapping-directory.json` | 0 | 0 | 2 | 9 |
-| `04-integrations-media.json` | 0 | 0 | 29 | 5 |
-| `05-translation.json` | 0 | 0 | 41 | 2 |
+| `01-onboarding-auth.json` | 35 | 7 | 2 | 0 |
+| `02-settings.json` | 8 | 9 | 0 | 3 |
+| `03-mapping-directory.json` | 7 | 2 | 2 | 0 |
+| `04-integrations-media.json` | 3 | 2 | 29 | 0 |
+| `05-translation.json` | 0 | 2 | 41 | 0 |
 | `06-schedule-webhooks.json` | 0 | 0 | 17 | 0 |
-| `07-system.json` | 2 | 0 | 5 | 2 |
-| **Total** | **27** | **6** | **96** | **49** |
+| `07-system.json` | 3 | 1 | 5 | 0 |
+| **Total** | **56** | **23** | **96** | **3** |
 
-Compared with the previous run, Q45 moves three steps from failed to allowed (52 → 49 failed;
-3 → 6 allowed). The 96 pending steps remain 95 unfinished-route steps plus `04` step 3's
-explicit sync-job wait dependency. No SSE parsing, connection-health, wait or event-comparison
-failures occurred.
-
-**Unallowed — sliding cookie renewal:** the current server still sends `Set-Cookie` on each
-protected cookie-authenticated response. Updated 02 Authorization and 08 Authentication require
-renewal only after **more than half** the seven-day lifetime has passed, matching ASP.NET. This
-short replay never reaches that threshold: expected `/headers` is `{}`, actual is
-`{"set-cookie":"<cookie>"}`. These failures remain visible, with no renewal allowance, pending
-the separate server fix instructed by the orchestrator.
-
-**Allowed — deleted user's cookie (09 Q45):** `01` step 28 deletes the signed-in second user.
-Steps 29–31 now accept exactly status 401, `application/json`, and
-`{"message":"Authentication required","authenticated":false}`. Steps 29/30 expect no response
-cookie; logout step 31 accepts no cookie or the literal `<cleared>` marker. A renewed cookie,
-extra body fields, different message/authentication value, status or content type remain failures;
-events are unchanged. The entry applies only to these three steps and cites 09 Q45.
-
-The current server checks user existence, rejects all three requests in authorization middleware,
-and **does not clear the cookie**, including on logout: its handler is never reached. As instructed,
-the scoped allowance accepts that observed absence as well as a clearing cookie on logout. Q45's
-text also calls for clearing invalid user cookies; that outstanding server detail is recorded here
-for the server owner, rather than changing server code in this task.
-
-```text
-ALLOWED 01-onboarding-auth.json step 29 DELETE /api/auth/users/1: deleted-user-cookie (09 Q45)
-ALLOWED 01-onboarding-auth.json step 30 DELETE /api/auth/users/9999: deleted-user-cookie (09 Q45)
-ALLOWED 01-onboarding-auth.json step 31 POST /api/auth/logout: deleted-user-cookie (09 Q45)
-```
-
-No additional unallowed response or event differences were observed. Supported version endpoints
-pass; request-template and authorised log-stream bodies match after allowances, while their extra
-cookies still fail. The unauthorised log stream passes. Q1/Q2 alternatives and extra non-secret
-SettingUpdate events remain accepted.
+All allowed steps cite 09. The 96 pending steps remain 95 unfinished-route steps plus `04`
+step 3's explicit sync-job wait dependency, all owned by W2-api. No SSE parsing, connection-health,
+wait or event-comparison failures occurred.
 
 ### Exhaustive failed steps
 
-Each block is the actual final `Mismatch` output. All remaining failures compare expected
-`/headers` `{}` against actual `{"set-cookie":"<cookie>"}`. Steps 29–31 are now allowed and
-therefore absent from this failure list.
-
-**01-onboarding-auth.json step 12 GET /api/auth/authenticated (signup cookie)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**01-onboarding-auth.json step 17 GET /api/auth/users**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**01-onboarding-auth.json step 20 PUT /api/auth/users/1 (username < 2 → 400)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**01-onboarding-auth.json step 21 PUT /api/auth/users/9999 (unknown user → 404)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**01-onboarding-auth.json step 23 GET /api/auth/users**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**01-onboarding-auth.json step 24 PUT /api/auth/users/2 (duplicate username → 400)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**01-onboarding-auth.json step 25 PUT /api/auth/users/2 (password < 4 → 400)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**01-onboarding-auth.json step 26 PUT /api/auth/users/2**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**01-onboarding-auth.json step 28 DELETE /api/auth/users/2**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**01-onboarding-auth.json step 35 POST /api/auth/apikey/generate (regenerate (Settings → Authentication))**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**01-onboarding-auth.json step 37 POST /api/setting (disable auth)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 0 POST /api/setting/multiple/get (G3: initial settings load)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 1 POST /api/setting/multiple/encrypted/get (G3: encrypted settings come back decrypted (api_key))**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 2 GET /api/setting/theme**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 3 GET /api/setting/no_such_key (unknown key → 400)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 4 POST /api/setting**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 5 GET /api/setting/theme**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 6 POST /api/setting (unknown key → 400)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 7 POST /api/setting/multiple/set**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 8 POST /api/setting/multiple/set (any unknown key → 400 and nothing written)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 9 POST /api/setting/multiple/get (theme unchanged; missing keys omitted)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 10 POST /api/setting/encrypted (PascalCase body (what the SPA sends))**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 11 POST /api/setting/encrypted (camelCase body)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 12 POST /api/setting/encrypted (unknown key → 400)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 13 POST /api/setting/multiple/encrypted/get**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 14 POST /api/setting/multiple/get (plain read of an encrypted key returns the ciphertext)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 15 POST /api/setting/multiple/set (09 Q37: accepted by .NET; the Rust server rejects it with 400)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 16 POST /api/setting/multiple/set**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 17 POST /api/setting (primary service LocalAI (OpenAI-compatible endpoint of the mock))**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 18 POST /api/setting/multiple/set (translation configuration used by 05)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**02-settings.json step 19 POST /api/setting/multiple/get**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**03-mapping-directory.json step 0 GET /api/mapping/get (empty)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**03-mapping-directory.json step 1 POST /api/mapping/set (mediaType as a number)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**03-mapping-directory.json step 2 GET /api/mapping/get**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**03-mapping-directory.json step 3 POST /api/mapping/set (replaces all rows)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**03-mapping-directory.json step 4 GET /api/mapping/get**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**03-mapping-directory.json step 5 POST /api/mapping/set (invalid mediaType → 400)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**03-mapping-directory.json step 6 GET /api/directory/get (sub-directories only, sorted)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**03-mapping-directory.json step 7 GET /api/directory/get**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**03-mapping-directory.json step 8 GET /api/directory/get (missing → 404)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**04-integrations-media.json step 0 POST /api/setting**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**04-integrations-media.json step 1 POST /api/setting/encrypted (url + key complete: radarr_settings_completed, SyncMovieJob scheduled in 1 min)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**04-integrations-media.json step 2 POST /api/setting**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**04-integrations-media.json step 4 POST /api/setting/multiple/get**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**04-integrations-media.json step 5 POST /api/setting/multiple/encrypted/get**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**05-translation.json step 5 POST /api/setting**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**05-translation.json step 7 POST /api/setting**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**07-system.json step 1 GET /api/requesttemplate/defaults**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
-
-**07-system.json step 5 GET /api/logs/stream (first buffered entry, compared by shape)**
-
-```text
-/headers: key sets differ: missing [], unexpected ["set-cookie"] (expected {}, actual {"set-cookie":"<cookie>"})
-```
+All remaining differences are `02-settings.json` HTTP 400 message text. The message wrapper
+is allowed; the recorded string is preserved exactly under fix brief decision 3 / 02 §Settings.
+No additional allowance was added and server code was not changed.
+
+| Step / request | Expected `/body/message` | Actual `/body/message` |
+|---|---|---|
+| 6 — `POST /api/setting` | `Setting not found or could not be updated.` | `Setting not found` |
+| 8 — `POST /api/setting/multiple/set` | `Some settings were not found or could not be updated.` | `Setting not found` |
+| 12 — `POST /api/setting/encrypted` | `Setting could not be updated.` | `Setting not found` |
 
 ## Spec gaps
 
@@ -420,16 +105,14 @@ therefore absent from this failure list.
 - C1 still writes and reads `deepl_api_key` in `02` steps 11/13, although 07's Rust baseline
   explicitly drops it (09 decisions 9/12). Accept 400 `Setting not found` for that write and
   omit only that key from the expected decrypted read. The LocalAI key stays strictly checked.
-- Resolved by the orchestrator: 02/08 now require renewal only after more than half the cookie
-  lifetime; 09 Q45 requires checking that the user still exists. The scoped Q45 allowance follows
-  the instructed 401/no-cookie-or-cleared-logout effect. The current server omits clearing on
-  rejection, despite Q45's clearing requirement; the observed omission is noted above.
+- Resolved by the orchestrator and merged server fix: 02/08 require renewal only after more
+  than half the cookie lifetime; 09 Q45 requires checking that the user still exists and clearing
+  rejected tickets. The harness now enforces clearing on all three deleted-user steps.
 
 ## Requested changes
 
-- Server owner: apply the separately assigned half-lifetime renewal fix; these differences stay
-  failures. Also review the missing clearing of deleted-user cookies against Q45. The harness
-  accepts absent/cleared logout cookies as instructed and does not change server code.
+- Server owner: preserve the three recorded settings write-error messages listed above
+  (fix brief decision 3 / 02 §Settings). They remain failures under the exact wrapper allowance.
 - Orchestrator: reconcile the stale completed-cancel descriptions and make the indirect DTO/error
   allowance citations explicit in 09 if dedicated ids are desired.
 - W2-api: implement the pending routes/job wiring, then remove the corresponding pending entries
@@ -441,15 +124,37 @@ therefore absent from this failure list.
 ## Tests
 
 - `./ci.sh --quick -p lingarr-contract`: PASS — formatting, Clippy on all crate targets with
-  warnings denied, 37 unit tests, recorder target, ignored replay discovery and doc tests.
-  Eleven new unit tests cover allowance selectors/citations and strict scope, explicit pending
-  matching and prefix boundaries, capability-only rows, SSE framing, per-topic ordering and
-  duplicate counts, additive non-secret settings, Q27/Q40 events, the removed-provider setting,
-  and the exact/scoped Q45 response and cookie alternatives (including rejection of renewal and
-  unrelated errors). Existing 26 tests retained.
-- `./ci.sh --contract`: final result recorded in the summary above; expected nonzero while the
-  listed unallowed server differences remain. This executes the documented ignored integration
-  test against a real fresh Rust process, not an in-process router or .NET server.
-- `cargo machete tests/contract`: PASS — no unused dependencies.
-- `bash -n ci.sh` and `git diff --check`: PASS.
-- No containers or .NET recorder were run. No tests were ported or recorded fixtures regenerated.
+  warnings denied, 44 unit tests, recorder target, ignored replay discovery and doc tests.
+- `./ci.sh --contract`: FAIL — final per-file result and all three failures above; real fresh
+  Rust process. The new exact-message check exposes server differences previously hidden
+  by `<text>`; no cookie, SSE or infrastructure failures remain.
+- `git diff --check`: PASS.
+- No containers or .NET recorder were run. No recorded JSON fixtures regenerated; no server,
+  workspace dependency, pending list or `shape_eq` changes.
+
+## Review fixes
+
+All four findings in `c2-replay.review.md` are addressed:
+
+1. **Q45:** require `<cleared>` on `01` steps 29, 30 and 31, alongside the exact 401 JSON
+   envelope. Regression coverage rejects missing/renewed cookies, wrong body fields, wrong
+   content type and unrelated statuses, and checks selectors stay limited to those three steps.
+   The session keeps the last issued ticket for explicitly recorded `<cookie>` requests so the
+   second and third rejection still reach the server after clearing; the active SSE session
+   ends on clearing. A loopback HTTP test checks repeated clearing and anonymous requests.
+2. **Extra SettingUpdate:** pass the actual response status and step request to the event
+   comparator. Only 2xx `POST /api/setting`, `/api/setting/encrypted` and `/api/setting/multiple/set`
+   can add events. Keys must be written or derived by 04's reactions (Radarr/Sonarr completion,
+   service-to-batch, batch-to-context); secret keys are excluded. Count every observed key before
+   matching so duplicates fail even if one copy matched the recording or arrived later.
+   Tests reject GET/POST reads, unrelated routes, unsuccessful or absent responses, unknown-key
+   and atomic failed writes, Q37 rejection, unrelated keys, every secret key, malformed payloads,
+   and duplicates in either arrival order. Successful writes and related derived keys pass.
+3. **Settings 400 envelope:** wrap the recorded string as `{"message": <recorded string>}`.
+   Each of `02` steps 3, 6, 8 and 12 rejects a substituted `Internal error` message.
+4. **Anonymous signup:** remove the onboarding-required alternative. A regression test rejects
+   that 403 body after onboarding (09 Q2).
+
+Updated the fixture README and allow-list descriptions to match these constraints. The prior
+reviewed replay had 27 passed / 6 allowed / 96 pending / 49 failed; all 49 cookie-renewal
+failures are resolved by the merged server fix without adding a renewal allowance.

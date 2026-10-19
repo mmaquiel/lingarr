@@ -42,7 +42,9 @@ See the `lingarr_contract::fixture` docs. In short, each file is
   the path mappings, `04` the synced media that `05` translates.
 - **Credentials.** `request.headers` holds `cookie: "<cookie>"` when the session cookie was sent,
   and `x-api-key: "<apikey>"` (or a literal wrong key). No header means no credentials. The
-  cookie is the last one a response set. `response.headers["set-cookie"]` is `"<cookie>"` when a
+  explicit `<cookie>` request uses the last issued session ticket, including replay of a rejected
+  ticket after clearing (09 Q45). Clearing ends the active session/SSE subscription; anonymous
+  fixture requests still send no cookie. `response.headers["set-cookie"]` is `"<cookie>"` when a
   session cookie was set and `"<cleared>"` when it was removed.
 - **Waits.** After a step, wait until each `waitFor` condition has matched `count` events received
   since the step started. The payload is a subset match. Then wait until no event has arrived for
@@ -158,8 +160,14 @@ fixture; session cookies and generated API keys are tracked across files. After 
 Sliding cookie renewal keeps the live subscription to avoid losing events during settings writes.
 Wait conditions use events received during the step and are followed by 750 ms of silence.
 Topic interleaving is ignored; duplicates and arrival order within each topic are checked.
-Extra non-secret `SettingUpdate` events are additive under 03. Stream disconnects, malformed
-frames, timeouts and unrecognised events are failures.
+Extra non-secret `SettingUpdate` events are additive under 03 only for a settings set route
+(`POST /api/setting`, `/api/setting/encrypted`, `/api/setting/multiple/set`) returning 2xx.
+Each key must be written by that request or derived from it under 04 §Setting reactions:
+Radarr/Sonarr URL or key → the corresponding `*_settings_completed`, `service_type` →
+`use_batch_translation`, and `use_batch_translation` → `ai_context_prompt_enabled`. A key may
+occur only once per step, including recorded events. Reads, failed writes (including Q37),
+unrelated keys, secret keys and duplicate extras fail. Stream disconnects, malformed frames,
+timeouts and unrecognised events are failures.
 
 `../allow.json` contains one decision-cited, scoped entry for every C2 table row, plus the
 `service_type` default change from 09 decision 1 and the exact directory-error JSON wrapper
@@ -170,9 +178,10 @@ the 07 baseline catalogue: 400 on write and omission on read. Allowances adapt o
 and permitted alternatives before the unchanged `shape_eq` comparison. Rows which describe extra
 API capability (authenticated API-key generation, optional `service`) grant no response bypass.
 `01` steps 29–31 accept 09 Q45's exact 401 JSON body (`message: "Authentication required"`,
-`authenticated: false`) after the signed-in user is deleted. Steps 29/30 accept no cookie;
-logout step 31 accepts no cookie or a cleared cookie, never a renewed cookie. The current
-server rejects these requests before the logout handler and sends no clearing cookie.
+`authenticated: false`) after the signed-in user is deleted. All three steps require a cleared
+cookie (`set-cookie: "<cleared>"`); omitted or renewed cookies fail. Settings 400 message wrappers
+preserve the recorded error string. Anonymous signup after onboarding does not accept the
+onboarding-required response.
 Sliding renewal remains checked against 02/08's half-lifetime rule and is not allow-listed.
 The table's completed-cancel row conflicts with 09 Q28: replay follows Q28 (400, preserve state).
 Some DTO/error rows have no dedicated Q id; their entries cite 09 decision 16's frozen

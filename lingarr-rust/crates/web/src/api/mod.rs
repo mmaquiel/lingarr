@@ -5,8 +5,7 @@
 //! non-2xx response becomes an [`ApiError`] carrying the body's `message`. Requests go
 //! through `transport` (the browser's `fetch`, or a scripted fake in native tests).
 //!
-//! One module per API area holds the calls pages need. Wave 2 tasks add their calls to the
-//! module of their area (and only there).
+//! API calls are grouped by area in the modules below; page modules use these typed helpers.
 
 pub mod auth;
 pub mod directory;

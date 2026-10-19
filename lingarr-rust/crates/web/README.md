@@ -33,20 +33,12 @@ Tests: `cargo test -p lingarr-web` runs the pure-logic unit tests natively (vali
 | `src/state/keys.rs` | setting key constants (copy of the 07 catalogue) |
 | `src/validation.rs` | G8 validators (`Validator`), G7 save rules |
 | `src/components/` | `layout/` (main layout, sidebar, header, settings sub-nav, auth layout), `inputs` (text/number/url/cron/password, toggle, select; plain and `Setting*` autosave versions), `ui` (button, card, badge, status message, loading/error/empty), `dialog` (modal, confirm), `table` (table, sort header, pagination), `icons`, `notifications` |
-| `src/pages/` | one file per page; placeholders carry `// TODO(W2-web-…)` |
+| `src/pages/` | one file or folder per page; routes are registered in `src/router.rs` |
 | `style/main.css` | Tailwind entry and the theme tokens (one class per G6 theme) |
 
-## How to add a page (Wave 2)
+## How to add a page
 
-Each Wave 2 task owns its page files and its API modules, so tasks don't touch each other's files:
-
-| Task | Files |
-|---|---|
-| W2-web-media | `pages/dashboard.rs`, `pages/media/*`, `api/media.rs`, `api/statistics.rs` |
-| W2-web-translations | `pages/translations/*`, `api/translations.rs` (keep `active()`) |
-| W2-web-settings | `pages/settings/*` except `authentication.rs`; `api/{schedule,mapping,directory,logs,templates}.rs`; add the `translate/languages` and `translate/models` calls in a new `api/translate.rs` (declare it in `api/mod.rs`) |
-
-1. **Replace the placeholder** in your page file (search for `TODO(W2-web-…)`). The route already exists in `src/router.rs`; you only edit the router to add a route that's missing. Split a big page into more files next to it (e.g. `pages/media/shows/season.rs`) and declare them in that folder's `mod.rs`.
+1. **Page module**: create a module under `src/pages/`, using one file for a small page or a folder with a `mod.rs` and supporting files for a larger page. Declare it in `src/pages/mod.rs` (or its parent module), then register its route in `src/router.rs`.
 2. **API calls**: add typed functions to your area's module in `src/api/`, using `Client::new()` and `lingarr-types` payloads, e.g.
    ```rust
    pub async fn movies(q: &ListQuery) -> ApiResult<PagedResult<MovieResponse>> {

@@ -224,6 +224,11 @@ impl SonarrClient {
     pub async fn get_shows(&self) -> Result<Option<Vec<SonarrShow>>> {
         self.0.get(IntegrationKind::Show, "/api/v3/series/").await
     }
+    pub async fn get_show(&self, id: i32) -> Result<Option<SonarrShow>> {
+        self.0
+            .get(IntegrationKind::Show, &format!("/api/v3/series/{id}"))
+            .await
+    }
     pub async fn get_episodes(
         &self,
         series: i32,

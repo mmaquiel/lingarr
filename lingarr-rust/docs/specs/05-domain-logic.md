@@ -35,7 +35,12 @@ Fields consumed — Radarr movie: `id,title,path,rootFolderPath,added,hasFile,mo
 
 **Removal**: after a full movie sync, movies whose Radarr id is absent are deleted (with images). After a full show sync, absent shows are deleted (with seasons, episodes, images).
 
-**Get-or-sync by external id** (used by webhooks and `/translate/content`):
+**Import refresh** (webhook jobs). A previous sync may point to a different file. Refresh from the upstream service and commit the upsert before discovering subtitles.
+
+- Radarr fetches `GET /api/v3/movie/{movieId}` and applies the single-movie upsert. If the movie is missing or has no file, skip processing even if an old row exists.
+- Sonarr fetches `GET /api/v3/series/{seriesId}` using the webhook’s series ID. Sync all seasons and episodes in that series once. Resolve local episode IDs by filtering on both the series ID and the supplied Sonarr episode IDs. Duplicate IDs in the payload cannot cause repeated processing of the same row. This path does not require an embedded series object in an episode response.
+
+**Get-or-sync by external id** (used by `/translate/content`):
 - Movie: lookup by `radarr_id`; if absent, fetch `movie/{id}`; if unknown or `hasFile=false` → return 0; else upsert and return its id (errors, incl. 404, → 0).
 - Episode: lookup by `sonarr_id`; if absent fetch episode (+embedded series); missing → 0; sync the **whole series** (`SyncShow`) and return the matching episode id or 0. On a 404 from Sonarr: fetch all series, sync them all (full resync), look the episode up again, else 0.
 

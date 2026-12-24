@@ -909,9 +909,9 @@ async fn webhook_filters_events_and_preserves_minimal_catalogue_arguments() {
         assert_eq!(request.lock.unwrap().timeout, Duration::from_secs(120));
     }
 }
-// 04 §Webhook processing, 05 §2: get-or-sync even when no local row exists.
+// Refresh imports even when no local row exists.
 #[tokio::test]
-async fn webhook_get_or_sync_processes_download_and_unknown_media_finishes() {
+async fn webhook_refresh_processes_download_and_unknown_media_finishes() {
     for db in test_databases().await.unwrap() {
         let mut h = harness(&db);
         let m = seed(&db, &h, "webhook").await;
@@ -954,10 +954,9 @@ async fn webhook_get_or_sync_processes_download_and_unknown_media_finishes() {
         assert_eq!(
             sync.calls(),
             [
-                FakeMediaSyncCall::Movie(900),
-                FakeMediaSyncCall::Episode(901),
-                FakeMediaSyncCall::Episode(902),
-                FakeMediaSyncCall::Movie(999)
+                FakeMediaSyncCall::RefreshMovie(900),
+                FakeMediaSyncCall::RefreshEpisodes(1, vec![901, 902]),
+                FakeMediaSyncCall::RefreshMovie(999)
             ]
         );
         assert_eq!(all_requests(&db).await.len(), 2);
@@ -1660,7 +1659,7 @@ async fn automated_episode_rotation_and_date_added_fallback() {
         db.close().await.unwrap();
     }
 }
-// 04 §Webhook processing, 05 §2: actual get-or-sync imports a previously absent movie.
+// A Radarr import also works for a previously absent movie.
 #[tokio::test]
 async fn webhook_missing_movie_imports_through_integrations() {
     use lingarr_integrations::{ArrMediaSync, IntegrationClient};
@@ -1716,6 +1715,161 @@ async fn webhook_missing_movie_imports_through_integrations() {
         db.close().await.unwrap();
     }
 }
+#[tokio::test]
+async fn webhook_refreshes_indexed_media_and_queues_embedded_ass() {
+    use lingarr_integrations::{ArrMediaSync, IntegrationClient};
+    use lingarr_media::{FfmpegError, FfmpegRunner, SubtitleStream};
+    use serde_json::json;
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::path};
+
+    struct EmbeddedAss;
+    impl FfmpegRunner for EmbeddedAss {
+        fn probe<'a>(
+            &'a self,
+            _: &'a Path,
+        ) -> BoxFuture<'a, std::result::Result<Vec<SubtitleStream>, FfmpegError>> {
+            Box::pin(async {
+                Ok(vec![SubtitleStream {
+                    index: 1,
+                    codec: "ass".into(),
+                    language: "eng".into(),
+                }])
+            })
+        }
+
+        fn extract<'a>(
+            &'a self,
+            _: &'a Path,
+            _: u32,
+            output: &'a Path,
+        ) -> BoxFuture<'a, std::result::Result<(), FfmpegError>> {
+            Box::pin(async move { Ok(tokio::fs::write(output, "extracted ASS").await?) })
+        }
+    }
+
+    for db in test_databases().await.unwrap() {
+        let mut h = harness(&db);
+        let server = MockServer::start().await;
+        for (url, key) in [
+            (settings::RADARR_URL, settings::RADARR_API_KEY),
+            (settings::SONARR_URL, settings::SONARR_API_KEY),
+        ] {
+            h.settings.set(url, &server.uri()).await.unwrap();
+            h.settings.set_encrypted(key, "fixture-key").await.unwrap();
+        }
+
+        let old_movie = seed(&db, &h, "indexed-movie").await;
+        let old_episode = episode(&db, Some("old-path".into()), Some("Old".into())).await;
+        let season = seasons::Entity::find_by_id(old_episode.season_id)
+            .one(db.db())
+            .await
+            .unwrap()
+            .unwrap();
+        let show = shows::Entity::find_by_id(season.show_id)
+            .one(db.db())
+            .await
+            .unwrap()
+            .unwrap();
+
+        let dir = h.dir.path().join("import");
+        std::fs::create_dir(&dir).unwrap();
+        for name in [
+            "ImportedMovie.mkv",
+            "ImportedEpisode.mkv",
+            "OtherEpisode.mkv",
+        ] {
+            std::fs::write(dir.join(name), "").unwrap();
+        }
+        let other_id = old_episode.sonarr_id + 1;
+        let movie = json!({
+            "id": old_movie.radarr_id, "title": "Imported Movie", "added": "2020-01-01T00:00:00Z",
+            "hasFile": true, "movieFile": {"path": dir.join("ImportedMovie.mkv")}
+        });
+        let series = json!({
+            "id": show.sonarr_id, "title": "Imported Series", "path": dir,
+            "seasons": [{"seasonNumber": season.season_number}]
+        });
+        let episodes = json!([
+            {"id": old_episode.sonarr_id, "episodeNumber": 1, "title": "Imported Episode",
+             "seasonNumber": season.season_number, "hasFile": true},
+            {"id": other_id, "episodeNumber": 2, "title": "Other Episode",
+             "seasonNumber": season.season_number, "hasFile": true}
+        ]);
+        for (route, response) in [
+            (format!("/api/v3/movie/{}", old_movie.radarr_id), movie),
+            (format!("/api/v3/series/{}", show.sonarr_id), series),
+            ("/api/v3/episode".into(), episodes),
+            (
+                format!("/api/v3/episode/{}", old_episode.sonarr_id),
+                json!({"episodeFile": {"path": dir.join("ImportedEpisode.mkv")}}),
+            ),
+            (
+                format!("/api/v3/episode/{other_id}"),
+                json!({"episodeFile": {"path": dir.join("OtherEpisode.mkv")}}),
+            ),
+        ] {
+            Mock::given(path(route))
+                .respond_with(ResponseTemplate::new(200).set_body_json(response))
+                .expect(1)
+                .mount(&server)
+                .await;
+        }
+
+        let deps = &mut Arc::get_mut(&mut h.service.inner).unwrap().deps;
+        deps.media = Arc::new(MediaService::new(
+            deps.languages.clone(),
+            Arc::new(EmbeddedAss),
+            deps.cache_root.clone(),
+        ));
+        let sync = Arc::new(ArrMediaSync::new(
+            db.db().clone(),
+            h.settings.clone(),
+            IntegrationClient::http_client().unwrap(),
+        ));
+        h.service = service_with(&h, h.queue.clone(), sync);
+        let registry = registry(&h, Arc::new(SyncFake::default()));
+        for args in [
+            WebhookJobArgs::Radarr {
+                movie_id: old_movie.radarr_id,
+            },
+            WebhookJobArgs::Sonarr {
+                series_id: show.sonarr_id,
+                episode_ids: vec![old_episode.sonarr_id],
+            },
+        ] {
+            let (result, _) = run(
+                &registry,
+                JobKind::Webhook,
+                serde_json::to_value(args).unwrap(),
+                &h,
+                CancellationToken::new(),
+            )
+            .await;
+            result.unwrap();
+        }
+
+        let requests = all_requests(&db).await;
+        assert_eq!(requests.len(), 2);
+        for (media_type, id, filename) in [
+            (MediaType::Movie, old_movie.id, "ImportedMovie.en.ass"),
+            (MediaType::Episode, old_episode.id, "ImportedEpisode.en.ass"),
+        ] {
+            assert!(requests.iter().any(|request| {
+                request.media_type == media_type.into()
+                    && request.media_id == Some(id)
+                    && request.source_language == "en"
+                    && request.target_language == "ro"
+                    && request
+                        .subtitle_to_translate
+                        .as_deref()
+                        .is_some_and(|path| path.ends_with(filename))
+            }));
+        }
+        server.verify().await;
+        db.close().await.unwrap();
+    }
+}
+
 // 04 §Automated translation + 05 §5/§7, Q30/Q40: all wired handlers share one real
 // queue and lifecycle gate. A fast failed translation cannot leave a memoized hash.
 #[tokio::test]

@@ -17,6 +17,16 @@ pub trait MediaSync: Send + Sync {
     /// all series) if needed; `None` as for movies (05 §2 “Get-or-sync by external id”).
     fn get_or_sync_episode(&self, sonarr_id: i32) -> BoxFuture<'_, Option<i32>>;
 
+    /// Fetch and sync the current Radarr movie, even when it is already indexed.
+    fn refresh_imported_movie(&self, radarr_id: i32) -> BoxFuture<'_, Result<Option<i32>>>;
+
+    /// Refresh the Sonarr series once and return local IDs for the imported episodes.
+    fn refresh_imported_episodes(
+        &self,
+        series_id: i32,
+        episode_ids: Vec<i32>,
+    ) -> BoxFuture<'_, Result<Vec<i32>>>;
+
     /// Full movie sync: upsert all movies, then delete movies Radarr no longer has (05 §2;
     /// 04 `SyncMovieJob`). Not configured → `Ok(())` without changes.
     fn sync_movies(&self) -> BoxFuture<'_, Result<()>>;
@@ -27,12 +37,16 @@ pub trait MediaSync: Send + Sync {
 }
 
 /// A call recorded by [`FakeMediaSync`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FakeMediaSyncCall {
     /// `get_or_sync_movie(radarr_id)`.
     Movie(i32),
     /// `get_or_sync_episode(sonarr_id)`.
     Episode(i32),
+    /// `refresh_imported_movie(radarr_id)`.
+    RefreshMovie(i32),
+    /// `refresh_imported_episodes(series_id, episode_ids)`.
+    RefreshEpisodes(i32, Vec<i32>),
     /// `sync_movies()`.
     SyncMovies,
     /// `sync_shows()`.
@@ -87,6 +101,25 @@ impl MediaSync for FakeMediaSync {
         self.record(FakeMediaSyncCall::Episode(sonarr_id));
         let id = self.episodes.get(&sonarr_id).copied();
         Box::pin(async move { id })
+    }
+
+    fn refresh_imported_movie(&self, radarr_id: i32) -> BoxFuture<'_, Result<Option<i32>>> {
+        self.record(FakeMediaSyncCall::RefreshMovie(radarr_id));
+        let id = self.movies.get(&radarr_id).copied();
+        Box::pin(async move { Ok(id) })
+    }
+
+    fn refresh_imported_episodes(
+        &self,
+        series_id: i32,
+        episode_ids: Vec<i32>,
+    ) -> BoxFuture<'_, Result<Vec<i32>>> {
+        let ids = episode_ids
+            .iter()
+            .filter_map(|id| self.episodes.get(id).copied())
+            .collect();
+        self.record(FakeMediaSyncCall::RefreshEpisodes(series_id, episode_ids));
+        Box::pin(async move { Ok(ids) })
     }
 
     fn sync_movies(&self) -> BoxFuture<'_, Result<()>> {

@@ -10,7 +10,7 @@ use lingarr_db::entities::{episodes, images, movies, seasons, shows};
 use lingarr_types::enums::MediaType;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, DatabaseTransaction, EntityTrait,
-    IntoActiveModel, QueryFilter, Set, TransactionTrait,
+    IntoActiveModel, JoinType, QueryFilter, QuerySelect, RelationTrait, Set, TransactionTrait,
 };
 use std::{
     collections::{BTreeMap, HashSet},
@@ -529,10 +529,7 @@ impl ArrMediaSync {
         {
             return Ok(Some(row.id));
         }
-        match self.movies.client.get_movie(id).await? {
-            Some(movie) => self.movies.sync_movie(&movie).await,
-            None => Ok(None),
-        }
+        self.refresh_imported_movie(id).await
     }
     async fn episode_id(&self, id: i32) -> Result<Option<i32>> {
         Ok(episodes::Entity::find()
@@ -630,6 +627,41 @@ impl MediaSync for ArrMediaSync {
                     None
                 }
             }
+        })
+    }
+    fn refresh_imported_movie(&self, id: i32) -> BoxFuture<'_, Result<Option<i32>>> {
+        Box::pin(async move {
+            match self.movies.client.get_movie(id).await {
+                Ok(Some(movie)) => self.movies.sync_movie(&movie).await,
+                Ok(None) | Err(LingarrError::Http { status: 404, .. }) => Ok(None),
+                Err(error) => Err(error),
+            }
+        })
+    }
+    fn refresh_imported_episodes(
+        &self,
+        series_id: i32,
+        episode_ids: Vec<i32>,
+    ) -> BoxFuture<'_, Result<Vec<i32>>> {
+        Box::pin(async move {
+            let show = match self.shows.client.get_show(series_id).await {
+                Ok(Some(show)) => show,
+                Ok(None) | Err(LingarrError::Http { status: 404, .. }) => return Ok(Vec::new()),
+                Err(error) => return Err(error),
+            };
+            self.shows.sync_show(&show).await?;
+
+            episodes::Entity::find()
+                .join(JoinType::InnerJoin, episodes::Relation::Seasons.def())
+                .join(JoinType::InnerJoin, seasons::Relation::Shows.def())
+                .filter(shows::Column::SonarrId.eq(series_id))
+                .filter(episodes::Column::SonarrId.is_in(episode_ids))
+                .select_only()
+                .column(episodes::Column::Id)
+                .into_tuple::<i32>()
+                .all(&self.db)
+                .await
+                .map_err(LingarrError::database)
         })
     }
     fn sync_movies(&self) -> BoxFuture<'_, Result<()>> {

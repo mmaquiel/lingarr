@@ -417,68 +417,58 @@ async fn webhook_validation_and_image_stream_ranges() {
             .mount(&upstream)
             .await;
         let s = Server::start(state, temp, false).await;
-        for area in ["radarr", "sonarr"] {
+        let mut expected_jobs = 0;
+        for (area, payload) in [
+            ("radarr", json!({"movie":{"id":1}})),
+            ("sonarr", json!({"series":{"id":1},"episodes":[{"id":2}]})),
+        ] {
+            let url = format!("/api/webhook/{area}");
             assert_eq!(
-                s.post(&format!("/api/webhook/{area}"), json!({"eventType":"Test"}))
-                    .await
-                    .status(),
-                200
-            );
-            assert_eq!(
-                s.post(
-                    &format!("/api/webhook/{area}"),
-                    json!({"eventType":"Download"})
-                )
-                .await
-                .status(),
+                s.post(&url, json!({"eventType":"Download"})).await.status(),
                 400
             );
+
+            let ignored = "Webhook ignored. Only Download events trigger processing.";
+            for (event, expected) in [
+                (Some("Test"), "Test webhook received successfully"),
+                (None, ignored),
+                (Some("Rename"), ignored),
+                (
+                    Some("Download"),
+                    "Webhook received and queued for processing",
+                ),
+            ] {
+                let mut body = if event == Some("Test") {
+                    json!({})
+                } else {
+                    payload.clone()
+                };
+                if let Some(event) = event {
+                    body["eventType"] = json!(event);
+                }
+                let response = s.post(&url, body).await;
+                assert_eq!(response.status(), 200);
+                assert_eq!(
+                    response.json::<Value>().await.unwrap(),
+                    json!({"message": expected})
+                );
+
+                if event == Some("Download") {
+                    expected_jobs += 1;
+                }
+                let jobs = s
+                    .state
+                    .queue
+                    .list_jobs(lingarr_core::jobs::JobFilter {
+                        states: vec![],
+                        job_type: None,
+                        limit: 1000,
+                    })
+                    .await
+                    .unwrap();
+                assert_eq!(jobs.len(), expected_jobs, "{area} {event:?}");
+            }
         }
-        assert!(
-            s.state
-                .queue
-                .list_jobs(lingarr_core::jobs::JobFilter {
-                    states: vec![],
-                    job_type: None,
-                    limit: 1000
-                })
-                .await
-                .unwrap()
-                .is_empty()
-        );
-        for event in ["Rename", "Download"] {
-            assert_eq!(
-                s.post(
-                    "/api/webhook/radarr",
-                    json!({"eventType":event,"movie":{"id":1}})
-                )
-                .await
-                .status(),
-                200
-            );
-            assert_eq!(
-                s.post(
-                    "/api/webhook/sonarr",
-                    json!({"eventType":event,"series":{"id":1},"episodes":[{"id":2}]})
-                )
-                .await
-                .status(),
-                200
-            );
-        }
-        assert_eq!(
-            s.state
-                .queue
-                .list_jobs(lingarr_core::jobs::JobFilter {
-                    states: vec![],
-                    job_type: None,
-                    limit: 1000
-                })
-                .await
-                .unwrap()
-                .len(),
-            2
-        );
         for area in ["movie", "show"] {
             assert_eq!(
                 s.get(&format!("/api/image/{area}/invalid")).await.status(),

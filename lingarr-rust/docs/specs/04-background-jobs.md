@@ -74,9 +74,11 @@ Settings read: `automation_enabled, translation_cycle, max_translations_per_run,
 
 ## Webhook processing (`WebhookJob`)
 
-- **Rust (09 Q35 FIX):** only import/upgrade events (`eventType == "Download"` for both Radarr and Sonarr) enqueue work; `Test` and every other event type answer 200 without doing anything.
-- `WebhookJob` reports `Processing` and exactly one final state like every other job (09 Q40 FIX).
+Only `Download` events enqueue a job. See [webhook responses](02-http-api.md) for validation and ignored events.
 
-- **Radarr** `{movie:{id,title}}`: resolve local movie id via “get-or-sync” (05 §2); 0 → warn and stop. Load movie; run media processor for it. Errors logged and rethrown (job retry ×3).
-- **Sonarr** `{series, episodes:[{id}]}`: for each episode id: get-or-sync episode (05 §2), skip if 0, load episode, run media processor. Errors rethrown.
+1. Refresh the imported media even when the previous library sync already indexed it. Radarr refreshes one movie. Sonarr refreshes the series once per job attempt, then selects the episodes listed in the webhook that belong to that series. See [import refresh](05-domain-logic.md).
+2. Run the media subtitle processor for each resolved local ID. It reloads the mapped path and filename, discovers embedded MKV tracks (including ASS) and sidecars, and applies source selection and duplicate checks before queuing translations. Webhooks bypass scheduled inclusion and age filters.
+3. If no local IDs resolve, log a warning and finish without translation. A missing upstream movie or series (404) counts as unresolved. Other refresh or processing errors fail the attempt and allow up to three retries.
+
+- `WebhookJob` reports `Processing` and exactly one final state per attempt (09 Q40).
 - Only one webhook job executes at a time (lock 2 min).

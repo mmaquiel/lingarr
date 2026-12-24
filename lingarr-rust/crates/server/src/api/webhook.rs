@@ -2,6 +2,7 @@
 use super::{ApiJson, Result, invalid, message};
 use crate::app::AppState;
 use axum::{Json, Router, extract::State, routing::post};
+use lingarr_core::jobs::JobId;
 use lingarr_translation::webhooks::WebhookJob;
 use lingarr_types::{error::ErrorBody, webhook::*};
 pub fn routes() -> Router<AppState> {
@@ -9,6 +10,13 @@ pub fn routes() -> Router<AppState> {
         .route("/radarr", post(radarr))
         .route("/sonarr", post(sonarr))
 }
+fn enqueue_response(job: Option<JobId>) -> Json<ErrorBody> {
+    match job {
+        Some(_) => message("Webhook received and queued for processing"),
+        None => message("Webhook ignored. Only Download events trigger processing."),
+    }
+}
+
 async fn radarr(
     State(s): State<AppState>,
     ApiJson(p): ApiJson<RadarrWebhookPayload>,
@@ -19,8 +27,8 @@ async fn radarr(
     if p.movie.as_ref().is_none_or(|m| m.id <= 0) {
         return Err(invalid("Invalid webhook payload: missing movie data"));
     }
-    WebhookJob::enqueue_radarr(s.jobs.as_ref(), &p).await?;
-    Ok(message("Webhook received and queued for processing"))
+    let job = WebhookJob::enqueue_radarr(s.jobs.as_ref(), &p).await?;
+    Ok(enqueue_response(job))
 }
 async fn sonarr(
     State(s): State<AppState>,
@@ -39,6 +47,6 @@ async fn sonarr(
             "Invalid webhook payload: missing series or episode data",
         ));
     }
-    WebhookJob::enqueue_sonarr(s.jobs.as_ref(), &p).await?;
-    Ok(message("Webhook received and queued for processing"))
+    let job = WebhookJob::enqueue_sonarr(s.jobs.as_ref(), &p).await?;
+    Ok(enqueue_response(job))
 }

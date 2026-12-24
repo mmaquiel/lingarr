@@ -97,37 +97,46 @@ impl WebhookJob {
     }
     async fn execute(&self, ctx: &JobContext, args: WebhookJobArgs) -> Result<()> {
         let sync = &self.jobs.requests.inner.deps.media_sync;
-        let (kind, ids) = match args {
-            WebhookJobArgs::Radarr { movie_id } if movie_id > 0 => {
-                (MediaType::Movie, vec![movie_id])
-            }
-            WebhookJobArgs::Sonarr {
-                series_id,
-                episode_ids,
-            } if series_id > 0
-                && !episode_ids.is_empty()
-                && episode_ids.iter().all(|id| *id > 0) =>
-            {
-                (MediaType::Episode, episode_ids)
-            }
-            _ => {
-                return Err(LingarrError::InvalidInput(
+        let refresh = async {
+            match args {
+                WebhookJobArgs::Radarr { movie_id } if movie_id > 0 => {
+                    let id = sync.refresh_imported_movie(movie_id).await?;
+                    Ok((MediaType::Movie, id.into_iter().collect::<Vec<_>>()))
+                }
+                WebhookJobArgs::Sonarr {
+                    series_id,
+                    episode_ids,
+                } if series_id > 0
+                    && !episode_ids.is_empty()
+                    && episode_ids.iter().all(|id| *id > 0) =>
+                {
+                    let ids = sync
+                        .refresh_imported_episodes(series_id, episode_ids)
+                        .await?;
+                    Ok((MediaType::Episode, ids))
+                }
+                _ => Err(LingarrError::InvalidInput(
                     "Invalid webhook media ids".into(),
-                ));
+                )),
             }
         };
-        for external_id in ids {
+        let (kind, ids) = tokio::select! {
+            biased;
+            () = ctx.cancel.cancelled() => return Err(LingarrError::Cancelled),
+            result = refresh => result.map_err(|error| match error {
+                LingarrError::Http { status, .. } => LingarrError::Http {
+                    status,
+                    body: "Import refresh failed".into(),
+                },
+                error => error,
+            })?,
+        };
+        if ids.is_empty() {
+            tracing::warn!(?kind, "Webhook media could not be resolved after refresh");
+        }
+        for id in ids {
             check(&ctx.cancel)?;
-            let id = tokio::select! {
-                biased;
-                () = ctx.cancel.cancelled() => return Err(LingarrError::Cancelled),
-                result = async { if kind == MediaType::Movie { sync.get_or_sync_movie(external_id).await } else { sync.get_or_sync_episode(external_id).await } } => result,
-            };
-            if let Some(id) = id {
-                self.jobs.processor.process(id, kind, &ctx.cancel).await?;
-            } else {
-                tracing::warn!(external_id, ?kind, "Webhook media could not be resolved");
-            }
+            self.jobs.processor.process(id, kind, &ctx.cancel).await?;
         }
         Ok(())
     }

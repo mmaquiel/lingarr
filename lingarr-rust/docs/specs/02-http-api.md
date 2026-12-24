@@ -103,11 +103,18 @@ POST `/all` `{path}` → `[Subtitle]` for that directory (recursive, plus embedd
 
 ## Webhooks — `/api/webhook`
 
-The `eventType` field decides whether work is queued (09 Q35 FIX). `Test` answers 200 `{message:"Test webhook received successfully"}` and does nothing, also without media ids. Other non-`Download` events are accepted with the same 200 and queue nothing. Only `Download` (import/upgrade) validates the ids and enqueues a job.
+Only `eventType: "Download"` queues an import or upgrade (09 Q35). The response describes whether the server queued a webhook job. Subtitle discovery and translation run asynchronously.
 
-| POST `/radarr` | body `{eventType?,movie:{id,title}}`; for `Download`: 400 `{message}` if movie missing or `id<=0`; else enqueue webhook job (queue `webhook`) → 200 `{message:"Webhook received and queued for processing"}` |
+| Event | HTTP response |
 |---|---|
-| POST `/sonarr` | body `{eventType?,series:{id,title}, episodes:[{id}]}`; for `Download`: 400 if series missing/id<=0 or no episodes with a positive id; else enqueue → 200 same message |
+| `Test`, even without media IDs | 200 `{"message":"Test webhook received successfully"}` |
+| `Download` with valid IDs and successful enqueue | 200 `{"message":"Webhook received and queued for processing"}` |
+| Other or missing `eventType` with a valid media payload | 200 `{"message":"Webhook ignored. Only Download events trigger processing."}` |
+
+For every event except `Test`, the handlers validate the media payload before checking whether to enqueue. Invalid payloads return 400 with a `message` field.
+
+- `POST /radarr` requires a positive `movie.id`.
+- `POST /sonarr` requires a positive `series.id` and a nonempty `episodes` array. For `Download`, the job receives only positive episode IDs. If none qualify, the request returns 400.
 
 ## Mapping — `/api/mapping`
 GET `/get` → `[{sourcePath,destinationPath,mediaType:"Movie"|"Show"}]`, in ascending primary-key order. POST `/set` with the same shape list (mediaType accepted as enum string or number) → **replaces all rows** → 200.

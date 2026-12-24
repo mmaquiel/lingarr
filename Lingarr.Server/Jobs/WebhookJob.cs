@@ -39,7 +39,7 @@ public class WebhookJob
 
         try
         {
-            var movieId = await _mediaService.GetMovieIdOrSyncFromRadarrMovieId(payload.Movie.Id);
+            var movieId = await _mediaService.GetMovieIdOrSyncFromRadarrMovieId(payload.Movie.Id, refresh: true);
             if (movieId == 0)
             {
                 _logger.LogWarning("Failed to sync or find movie with Radarr ID {RadarrId}. Movie may not have a file yet.",
@@ -77,24 +77,21 @@ public class WebhookJob
 
         try
         {
-            foreach (var episode in payload.Episodes)
+            var show = await _mediaService.SyncSonarrShow(payload.Series.Id);
+            if (show == null)
             {
-                var episodeId = await _mediaService.GetEpisodeIdOrSyncFromSonarrEpisodeId(episode.Id);
-                if (episodeId == 0)
-                {
-                    _logger.LogWarning("Failed to sync or find episode with Sonarr ID {SonarrEpisodeId}. Episode may not have a file yet.",
-                        episode.Id);
-                    continue;
-                }
-                
-                var episodeEntity = await _dbContext.Episodes.FirstOrDefaultAsync(e => e.Id == episodeId);
-                if (episodeEntity == null)
-                {
-                    _logger.LogError("Episode with ID {EpisodeId} not found in database after sync", episodeId);
-                    continue;
-                }
+                _logger.LogWarning("Failed to sync series with Sonarr ID {SonarrSeriesId}", payload.Series.Id);
+                return;
+            }
 
-                await _mediaSubtitleProcessor.ProcessMedia(episodeEntity, MediaType.Episode);
+            var importedEpisodeIds = payload.Episodes.Select(episode => episode.Id).ToHashSet();
+            var importedEpisodes = show.Seasons
+                .SelectMany(season => season.Episodes)
+                .Where(episode => importedEpisodeIds.Contains(episode.SonarrId));
+
+            foreach (var episode in importedEpisodes)
+            {
+                await _mediaSubtitleProcessor.ProcessMedia(episode, MediaType.Episode);
             }
 
             _logger.LogInformation("Completed processing Sonarr webhook for series: {SeriesTitle}", payload.Series.Title);

@@ -108,17 +108,18 @@ public class MediaService : IMediaService
     }
 
     /// <inheritdoc />
-    public async Task<int> GetMovieIdOrSyncFromRadarrMovieId(int movieId)
+    public async Task<int> GetMovieIdOrSyncFromRadarrMovieId(int movieId, bool refresh = false)
     {
-        var movie = await _dbContext.Movies.Where(s => s.RadarrId == movieId).FirstOrDefaultAsync();
-        if (movie != null)
+        if (!refresh)
         {
-            return movie.Id;
+            var movie = await _dbContext.Movies.FirstOrDefaultAsync(m => m.RadarrId == movieId);
+            if (movie != null)
+            {
+                return movie.Id;
+            }
         }
         var defaultInclude = await _settingService.GetSetting(SettingKeys.Integration.RadarrDefaultInclude) == "true";
 
-        // Movie not found, maybe out of sync.
-        // Sync the movie
         try
         {
             var movieFetched = await _radarrService.GetMovie(movieId);
@@ -143,11 +144,24 @@ public class MediaService : IMediaService
             _logger.LogWarning("Movie with Radarr ID {MovieId} not found in Radarr (404)", movieId);
             return 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!refresh)
         {
             _logger.LogError(ex, "Failed to fetch or sync movie with Radarr ID {MovieId}", movieId);
             return 0;
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<Show?> SyncSonarrShow(int seriesId)
+    {
+        var show = await _sonarrService.GetShow(seriesId);
+        if (show == null)
+        {
+            return null;
+        }
+
+        var defaultInclude = await _settingService.GetSetting(SettingKeys.Integration.SonarrDefaultInclude) == "true";
+        return await _showSyncService.SyncShow(show, defaultInclude);
     }
 
     /// <inheritdoc />

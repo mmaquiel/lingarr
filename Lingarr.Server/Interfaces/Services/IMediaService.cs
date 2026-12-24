@@ -50,15 +50,17 @@ public interface IMediaService
         int pageSize);
 
     /// <summary>
-    /// Retrieves a movie id (lingarr's id) from the database with a Radarr movie id.
-    /// If it is not in the database, it will try to sync the Movie with Radarr
-    /// If the Movie is not found in Rdarr either, 0 will be returned
+    /// Retrieves the Lingarr movie ID for a Radarr movie, syncing it if needed or requested.
     /// </summary>
-    /// <param name="movieId">The Sonarr episode id to search with</param>
-    /// <returns>
-    /// A task result containing the lingarr's episode id
-    /// </returns>
-    Task<int> GetMovieIdOrSyncFromRadarrMovieId(int movieId);
+    /// <param name="movieId">The Radarr movie ID.</param>
+    /// <param name="refresh">Refresh the movie even if it is already indexed.</param>
+    /// <returns>The Lingarr movie ID, or zero if the movie could not be found or synced.</returns>
+    Task<int> GetMovieIdOrSyncFromRadarrMovieId(int movieId, bool refresh = false);
+
+    /// <summary>
+    /// Refreshes an imported series and its episodes from Sonarr.
+    /// </summary>
+    Task<Show?> SyncSonarrShow(int seriesId);
 
     /// <summary>
     /// Retrieves an episode id (lingarr's id) from the database with a Sonarr episode id.

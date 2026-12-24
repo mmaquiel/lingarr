@@ -26,6 +26,17 @@ public class SonarrService : ISonarrService
             });
     }
     
+    public Task<SonarrShow?> GetShow(int seriesId)
+    {
+        return _integrationService.GetApiResponse<SonarrShow>(
+            $"/api/v3/series/{seriesId}",
+            new IntegrationSettingKeys
+            {
+                Url = "sonarr_url",
+                ApiKey = "sonarr_api_key"
+            });
+    }
+
     /// <inheritdoc />
     public async Task<List<SonarrEpisode>?> GetEpisodes(int seriesNumber, int seasonNumber)
     {
